@@ -3,19 +3,23 @@ namespace DustInTheWind.TradingBacktest.Domain.Strategies;
 /// <summary>
 /// A strategy that trades at random. On each bar, it opens a position with a random side, about once every
 /// <see cref="AverageBarsBetweenPositions"/> bars, and closes it <see cref="MinBarsHeld"/> to
-/// <see cref="MaxBarsHeld"/> bars later. Positions may overlap. They are opened and closed at the open of their bar,
-/// except those still open at the end of the bars, which are closed at the close of the last bar.
+/// <see cref="MaxBarsHeld"/> bars later, counting the bars of every call. Positions may overlap. They are opened and
+/// closed at the open of their bar, except those closed as remaining, at the close of the last bar.
 /// The numbers come from <see cref="Random.Shared"/>.
 /// </summary>
 public sealed class RandomStrategy : IStrategy
 {
+	private readonly List<(Position Position, int CloseBarIndex)> openPositions = [];
+	private Bar? lastBar;
+	private int barIndex;
+
 	/// <summary>
 	/// The average number of bars between two positions being opened.
 	/// </summary>
 	public const int AverageBarsBetweenPositions = 60;
 
 	/// <summary>
-	/// The fewest bars a position is held, unless the bars end first.
+	/// The fewest bars a position is held, unless it is closed as remaining first.
 	/// </summary>
 	public const int MinBarsHeld = 30;
 
@@ -25,13 +29,10 @@ public sealed class RandomStrategy : IStrategy
 	public const int MaxBarsHeld = 60;
 
 	/// <inheritdoc/>
-	public IReadOnlyList<Position> CreatePositions(IEnumerable<Bar> bars)
+	public IReadOnlyList<Position> CreatePositions(IEnumerable<Bar> bars, bool closeRemainingPositions = false)
 	{
 		Random random = Random.Shared;
 		List<Position> positions = [];
-		List<(Position Position, int CloseBarIndex)> openPositions = [];
-		Bar? lastBar = null;
-		int barIndex = 0;
 
 		foreach (Bar bar in bars)
 		{
@@ -59,14 +60,28 @@ public sealed class RandomStrategy : IStrategy
 			barIndex++;
 		}
 
-		if (lastBar is not null)
+		if (closeRemainingPositions)
 		{
-			foreach ((Position position, _) in openPositions)
-			{
-				position.Close(lastBar.Time, lastBar.Close);
-			}
+			CloseRemainingPositions();
 		}
 
 		return positions;
+	}
+
+	/// <inheritdoc/>
+	public void CloseRemainingPositions()
+	{
+		// With no bar given yet, no position was opened either.
+		if (lastBar is null)
+		{
+			return;
+		}
+
+		foreach ((Position position, _) in openPositions)
+		{
+			position.Close(lastBar.Time, lastBar.Close);
+		}
+
+		openPositions.Clear();
 	}
 }

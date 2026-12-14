@@ -25,7 +25,7 @@ public sealed class RunBacktestUseCase
 		List<Bar> bars = CreateRandomBars();
 		IStrategy strategy = new RandomStrategy();
 
-		return strategy.CreatePositions(bars)
+		return strategy.CreatePositions(bars, closeRemainingPositions: true)
 			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
 			.ToList();
 	}
