@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project per layer:
 
-- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, and the strategies in `Strategies/`: `IStrategy`, which creates the positions, and its first implementation, `RandomStrategy`. `RandomStrategy` uses `Random.Shared` directly: a temporary exception to the domain's purity, to be changed later. There is no port for randomness.
-- `sources/TradingBacktest.UseCases`: `RunBacktest`, which for now runs `RandomStrategy` with no bars. A port for the bars will come later.
+- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, and the strategies in `Strategies/`: `IStrategy`, which goes through the bars and creates the positions, and its first implementation, `RandomStrategy`. `RandomStrategy` uses `Random.Shared` directly: a temporary exception to the domain's purity, to be changed later. There is no port for randomness.
+- `sources/TradingBacktest.UseCases`: `RunBacktest`, which for now runs `RandomStrategy` on 1000 random bars it makes up itself. A port for the bars will replace them.
 - `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest` command runs `RunBacktest` and displays the positions as a table.
 - `sources/TradingBacktest.Cli`: the composition root and the executable.
 
