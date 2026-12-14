@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<AssemblyName>trading-backtest</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Cli</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ConsoleTools.Commando.Setup.Microsoft" />
+	</ItemGroup>
+
+</Project>

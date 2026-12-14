@@ -1,0 +1,11 @@
+<Project>
+
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageVersion Include="ConsoleTools.Commando.Setup.Microsoft" Version="2.1.0" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,33 @@
+using DustInTheWind.ConsoleTools;
+using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
+
+namespace DustInTheWind.TradingBacktest.Cli;
+
+/// <summary>
+/// The composition root: the only place that knows which adapter implements each port.
+/// </summary>
+internal static class Program
+{
+	private static async Task Main(string[] args)
+	{
+		Application application = ApplicationBuilder.Create()
+			.RegisterCommandsFrom(typeof(Program).Assembly)
+			.HandleExceptions(HandleUnexpectedException)
+			.Build();
+
+		await application.RunAsync(args);
+	}
+
+	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
+	{
+#if DEBUG
+		CustomConsole.WriteLineError(e.Exception);
+#else
+		CustomConsole.WriteLineError(e.Exception.Message);
+#endif
+
+		Environment.ExitCode = 1;
+		e.IsHandled = true;
+	}
+}

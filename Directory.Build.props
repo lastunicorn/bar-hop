@@ -1,6 +1,12 @@
 <Project>
 
 	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+
+	<PropertyGroup>
 		<Company>Dust in the Wind</Company>
 		<Product>Trading Backtest</Product>
 		<Copyright>Copyright © 2026 Dust in the Wind</Copyright>

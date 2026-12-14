@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repository
 
-This is a fresh start of the C# trading backtest application. It has no projects yet: `TradingBacktest.slnx` is empty and there are no commits. So far it holds the architecture blueprint (`doc/desired architecture/`), the code style (`.editorconfig`) and the shared MSBuild settings (`Directory.Build.props`).
+This is a fresh start of the C# trading backtest application. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project so far: `sources/TradingBacktest.Cli`, an empty [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) console app with no commands of its own yet.
 
 Sibling folders outside this repo:
 
@@ -18,14 +18,26 @@ The default SDK is .NET 10 (10.0.116). There is no `global.json` yet. `.slnx` is
 ```bash
 dotnet build TradingBacktest.slnx
 dotnet test TradingBacktest.slnx
-dotnet sln TradingBacktest.slnx add path/to/Project.csproj
+dotnet run --project sources/TradingBacktest.Cli -- help
+dotnet sln TradingBacktest.slnx add sources/<Project>/<Project>.csproj
 ```
 
-Every new project must be added to the solution. No test framework or test runner has been chosen yet, so fill in how to run a single test once the first test project exists.
+Projects live in `sources/<Project>/`, and every new project must be added to the solution. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only.
+
+MSBuild settings are shared:
+
+- **`Directory.Build.props`** sets `net10.0`, nullable reference types, implicit usings and the package metadata for every project.
+- **`Directory.Packages.props`** holds every package version, through central package management. A `.csproj` lists `<PackageReference Include="..." />` with no version.
+
+No test framework or test runner has been chosen yet, so fill in how to run a single test once the first test project exists.
 
 ## Architecture
 
 The blueprint is `doc/desired architecture/`. The language-neutral chapters are at its root, and the C# forms are in `csharp/`. Its links to `typescript/` have no target here. Any change to the blueprint must be recorded, with its reason, in a decision record. None exist yet.
+
+The root namespace is `DustInTheWind.TradingBacktest`.
+
+`TradingBacktest.Cli` is both the UI and the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in its own assembly. Adapters and use cases will be registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
 
 The parts are the domain, ports, adapters, use cases with their shared steps, the UI (any primary adapter, such as a CLI) and the composition root. Source dependencies point only inward:
 

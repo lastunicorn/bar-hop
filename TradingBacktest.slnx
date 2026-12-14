@@ -1,1 +1,3 @@
-<Solution/>
+<Solution>
+  <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />
+</Solution>
