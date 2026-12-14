@@ -12,19 +12,13 @@ public sealed class Bar
 	public Bar(DateTime time, decimal open, decimal high, decimal low, decimal close)
 	{
 		if (low > high)
-		{
 			throw new ArgumentException($"The low ({low}) is above the high ({high}).", nameof(low));
-		}
 
 		if (open < low || open > high)
-		{
 			throw new ArgumentException($"The open ({open}) is outside the low-high range ({low} - {high}).", nameof(open));
-		}
 
 		if (close < low || close > high)
-		{
 			throw new ArgumentException($"The close ({close}) is outside the low-high range ({low} - {high}).", nameof(close));
-		}
 
 		Time = time;
 		Open = open;

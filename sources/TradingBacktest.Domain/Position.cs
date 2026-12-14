@@ -13,9 +13,7 @@ public sealed class Position
 	public Position(Side side, DateTime openTime, decimal openPrice)
 	{
 		if (!Enum.IsDefined(side))
-		{
 			throw new ArgumentException($"Unknown side: {side}.", nameof(side));
-		}
 
 		Side = side;
 		OpenTime = openTime;
@@ -67,14 +65,10 @@ public sealed class Position
 	public void Close(DateTime closeTime, decimal closePrice)
 	{
 		if (IsClosed)
-		{
 			throw new InvalidOperationException($"The position opened at {OpenTime} is already closed.");
-		}
 
 		if (closeTime < OpenTime)
-		{
 			throw new ArgumentException($"The close time ({closeTime}) is before the open time ({OpenTime}).", nameof(closeTime));
-		}
 
 		CloseTime = closeTime;
 		ClosePrice = closePrice;

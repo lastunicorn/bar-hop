@@ -39,12 +39,10 @@ public sealed class RandomStrategy : IStrategy
 			foreach ((Position position, int closeBarIndex) in openPositions)
 			{
 				if (closeBarIndex == barIndex)
-				{
 					position.Close(bar.Time, bar.Open);
-				}
 			}
 
-			openPositions.RemoveAll(openPosition => openPosition.Position.IsClosed);
+			openPositions.RemoveAll(x => x.Position.IsClosed);
 
 			if (random.Next(AverageBarsBetweenPositions) == 0)
 			{
@@ -61,9 +59,7 @@ public sealed class RandomStrategy : IStrategy
 		}
 
 		if (closeRemainingPositions)
-		{
 			CloseRemainingPositions();
-		}
 
 		return positions;
 	}
@@ -73,14 +69,10 @@ public sealed class RandomStrategy : IStrategy
 	{
 		// With no bar given yet, no position was opened either.
 		if (lastBar is null)
-		{
 			return;
-		}
 
 		foreach ((Position position, _) in openPositions)
-		{
 			position.Close(lastBar.Time, lastBar.Close);
-		}
 
 		openPositions.Clear();
 	}
