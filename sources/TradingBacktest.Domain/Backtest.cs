@@ -22,20 +22,15 @@ public sealed class Backtest(IStrategy strategy)
 	public IReadOnlyList<Position> Positions => positions;
 
 	/// <summary>
-	/// Goes through the bars, after those given in earlier calls.
+	/// Goes through the bars, after those given in earlier calls. The positions still open after them stay open,
+	/// until later bars or <see cref="CloseRemainingPositions"/> close them.
 	/// </summary>
 	/// <param name="bars">The bars, in chronological order. They are enumerated once.</param>
-	/// <param name="closeRemainingPositions">
-	/// Whether to close the positions still open after the bars, as <see cref="CloseRemainingPositions"/> does.
-	/// </param>
 	/// <exception cref="InvalidOperationException">The strategy asked to close a position that is not open.</exception>
-	public void Process(IEnumerable<Bar> bars, bool closeRemainingPositions = false)
+	public void Process(IEnumerable<Bar> bars)
 	{
 		foreach (Bar bar in bars)
 			ProcessBar(bar);
-
-		if (closeRemainingPositions)
-			CloseRemainingPositions();
 	}
 
 	private void ProcessBar(Bar bar)

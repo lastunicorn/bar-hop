@@ -33,8 +33,8 @@ openPositions.RemoveAll(x => x.Position.IsClosed);
 Braces go on their own line. Prefer none around a body made of a single statement, in an `if`, `else`, `for`, `foreach`, `while` or `using`:
 
 ```csharp
-if (closeRemainingPositions)
-	CloseRemainingPositions();
+if (lastBar is null)
+	return;
 ```
 
 A body whose single statement spans several lines keeps its braces, as `csharp_prefer_braces = when_multiline` in `.editorconfig` asks. That includes a statement holding a body of its own:
@@ -54,12 +54,8 @@ When a method calls other methods of the same class, place them right after it, 
 When a called method calls others in turn, they follow it the same way, before the next method of its caller: the class reads from top to bottom, depth first. A method called from several places follows the first of them.
 
 ```csharp
-public sealed class Backtest(IStrategy strategy)
-{
-	public void Process(IEnumerable<Bar> bars, bool closeRemainingPositions = false)   // calls ProcessBar, then CloseRemainingPositions
-	private void ProcessBar(Bar bar)                                                   // calls ClosePosition, then OpenPosition
-	private void ClosePosition(Position position, Bar bar)
-	private void OpenPosition(PositionOpening opening, Bar bar)
-	public void CloseRemainingPositions()
-}
+public void Run()        // calls Prepare, then Execute
+private void Prepare()   // calls Load
+private void Load()
+private void Execute()
 ```

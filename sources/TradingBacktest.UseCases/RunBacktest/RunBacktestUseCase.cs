@@ -28,7 +28,8 @@ public sealed class RunBacktestUseCase(StrategyFactory strategyFactory)
 		List<Bar> bars = CreateRandomBars();
 
 		Backtest backtest = new(strategy);
-		backtest.Process(bars, closeRemainingPositions: true);
+		backtest.Process(bars);
+		backtest.CloseRemainingPositions();
 
 		List<PositionRow> positions = backtest.Positions
 			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
