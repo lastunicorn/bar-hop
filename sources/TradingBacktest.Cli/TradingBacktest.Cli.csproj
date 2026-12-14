@@ -10,4 +10,8 @@
 		<PackageReference Include="ConsoleTools.Commando.Setup.Microsoft" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.UseCases\TradingBacktest.UseCases.csproj" />
+	</ItemGroup>
+
 </Project>

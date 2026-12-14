@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.TradingBacktest.UseCases</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.UseCases</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.Domain\TradingBacktest.Domain.csproj" />
+	</ItemGroup>
+
+</Project>

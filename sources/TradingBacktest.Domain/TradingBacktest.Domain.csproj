@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.TradingBacktest.Domain</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Domain</RootNamespace>
+	</PropertyGroup>
+
+</Project>

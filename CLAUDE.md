@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repository
 
-This is a fresh start of the C# trading backtest application. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project so far: `sources/TradingBacktest.Cli`, an empty [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) console app with no commands of its own yet.
+This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project per layer:
+
+- `sources/TradingBacktest.Domain`: `Bar` (OHLC) and `Position`.
+- `sources/TradingBacktest.UseCases`: `RunBacktest`, which for now makes up random positions. A port for the bars and a strategy that opens the positions will replace that.
+- `sources/TradingBacktest.Cli`: a [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) console app whose anonymous (default) command runs `RunBacktest` and displays the positions as a table. Commando 2.1.0 routes an empty command line to `help`, so the default command runs only when it is given some argument.
 
 Sibling folders outside this repo:
 

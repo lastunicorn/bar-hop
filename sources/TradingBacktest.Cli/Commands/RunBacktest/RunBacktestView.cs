@@ -1,0 +1,60 @@
+using System.Diagnostics;
+using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.ConsoleTools.Controls;
+using DustInTheWind.ConsoleTools.Controls.Tables;
+using DustInTheWind.TradingBacktest.Domain;
+using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
+
+namespace DustInTheWind.TradingBacktest.Cli.Commands.RunBacktest;
+
+/// <summary>
+/// Displays the positions opened by the backtest as a table, one row per position.
+/// </summary>
+internal sealed class RunBacktestView : IView<RunBacktestViewModel>
+{
+	private const string TimeFormat = "yyyy-MM-dd HH:mm";
+	private const string Missing = "-";
+
+	/// <summary>
+	/// Displays the positions.
+	/// </summary>
+	public void Display(RunBacktestViewModel viewModel)
+	{
+		if (viewModel.Positions.Count == 0)
+		{
+			Console.WriteLine("The backtest opened no positions.");
+			return;
+		}
+
+		DataGrid dataGrid = new("Positions");
+		dataGrid.Columns.Add(new Column("Side"));
+		dataGrid.Columns.Add(new Column("Open Time"));
+		dataGrid.Columns.Add(new Column("Open Price", HorizontalAlignment.Right));
+		dataGrid.Columns.Add(new Column("Close Time"));
+		dataGrid.Columns.Add(new Column("Close Price", HorizontalAlignment.Right));
+		dataGrid.Columns.Add(new Column("Profit", HorizontalAlignment.Right));
+
+		foreach (PositionRow position in viewModel.Positions)
+		{
+			dataGrid.Rows.Add(
+				FormatSide(position.Side),
+				position.OpenTime.ToString(TimeFormat),
+				position.OpenPrice.ToString(),
+				position.CloseTime?.ToString(TimeFormat) ?? Missing,
+				position.ClosePrice?.ToString() ?? Missing,
+				position.Profit?.ToString() ?? Missing);
+		}
+
+		dataGrid.Display();
+	}
+
+	private static string FormatSide(Side side)
+	{
+		return side switch
+		{
+			Side.Long => "Long",
+			Side.Short => "Short",
+			_ => throw new UnreachableException()
+		};
+	}
+}

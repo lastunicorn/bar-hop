@@ -1,6 +1,8 @@
 using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
+using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DustInTheWind.TradingBacktest.Cli;
 
@@ -13,10 +15,16 @@ internal static class Program
 	{
 		Application application = ApplicationBuilder.Create()
 			.RegisterCommandsFrom(typeof(Program).Assembly)
+			.ConfigureServices(ConfigureServices)
 			.HandleExceptions(HandleUnexpectedException)
 			.Build();
 
 		await application.RunAsync(args);
+	}
+
+	private static void ConfigureServices(IServiceCollection services)
+	{
+		services.AddTransient<RunBacktestUseCase>();
 	}
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
