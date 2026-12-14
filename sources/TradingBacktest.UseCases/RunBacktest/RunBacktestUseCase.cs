@@ -4,10 +4,10 @@ using DustInTheWind.TradingBacktest.Domain.Strategies;
 namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 
 /// <summary>
-/// Runs a backtest on historical data. For now, it runs the <see cref="RandomStrategy"/> on bars it makes up
-/// at random: there is no port to read real bars from yet.
+/// Runs a backtest on historical data: the strategy asked for, created by its name, on bars it makes up at random,
+/// for now, as there is no port to read real bars from yet.
 /// </summary>
-public sealed class RunBacktestUseCase
+public sealed class RunBacktestUseCase(StrategyFactory strategyFactory)
 {
 	private const int BarCount = 1000;
 	private const decimal FirstPrice = 1.10000m;
@@ -17,17 +17,21 @@ public sealed class RunBacktestUseCase
 	private static readonly TimeSpan BarDuration = TimeSpan.FromMinutes(1);
 
 	/// <summary>
-	/// Runs the backtest.
+	/// Runs the backtest of the strategy named in the input.
 	/// </summary>
-	/// <returns>The positions opened, in the order they were opened.</returns>
-	public IReadOnlyList<PositionRow> Execute()
+	public RunBacktestResult Execute(RunBacktestInput input)
 	{
-		List<Bar> bars = CreateRandomBars();
-		IStrategy strategy = new RandomStrategy();
+		IStrategy? strategy = strategyFactory.Create(input.StrategyName);
+		if (strategy is null)
+			return new RunBacktestResult.StrategyNotFound(strategyFactory.Names);
 
-		return strategy.CreatePositions(bars, closeRemainingPositions: true)
+		List<Bar> bars = CreateRandomBars();
+
+		List<PositionRow> positions = strategy.CreatePositions(bars, closeRemainingPositions: true)
 			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
 			.ToList();
+
+		return new RunBacktestResult.Backtested(positions);
 	}
 
 	private static List<Bar> CreateRandomBars()

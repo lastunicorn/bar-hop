@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls;
 using DustInTheWind.ConsoleTools.Controls.Tables;
@@ -8,7 +9,8 @@ using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 namespace DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
 
 /// <summary>
-/// Displays the positions opened by the backtest as a table, one row per position.
+/// Displays the positions opened by the backtest as a table, one row per position,
+/// or why the backtest could not be run.
 /// </summary>
 internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 {
@@ -16,11 +18,29 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 	private const string Missing = "-";
 
 	/// <summary>
-	/// Displays the positions.
+	/// Displays the outcome of the backtest.
 	/// </summary>
 	public void Display(RunBacktestViewModel viewModel)
 	{
-		if (viewModel.Positions.Count == 0)
+		switch (viewModel.Result)
+		{
+			case RunBacktestResult.Backtested backtested:
+				DisplayPositions(backtested.Positions);
+				break;
+
+			case RunBacktestResult.StrategyNotFound strategyNotFound:
+				string knownNames = string.Join(", ", strategyNotFound.KnownStrategyNames);
+				CustomConsole.WriteLineError($"There is no strategy named '{viewModel.StrategyName}'. The strategies are: {knownNames}.");
+				break;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static void DisplayPositions(IReadOnlyList<PositionRow> positions)
+	{
+		if (positions.Count == 0)
 		{
 			Console.WriteLine("The backtest opened no positions.");
 			return;
@@ -34,7 +54,7 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 		dataGrid.Columns.Add(new Column("Close Price", HorizontalAlignment.Right));
 		dataGrid.Columns.Add(new Column("Profit", HorizontalAlignment.Right));
 
-		foreach (PositionRow position in viewModel.Positions)
+		foreach (PositionRow position in positions)
 		{
 			dataGrid.Rows.Add(
 				FormatSide(position.Side),

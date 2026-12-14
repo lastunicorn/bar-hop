@@ -6,10 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project per layer:
 
-- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, and the strategies in `Strategies/`: `IStrategy`, which goes through the bars and creates the positions, and its first implementation, `RandomStrategy`. A strategy keeps its open positions between calls, so it can be given its bars over several calls; the remaining ones are closed on request. `RandomStrategy` uses `Random.Shared` directly: a temporary exception to the domain's purity, to be changed later. There is no port for randomness.
-- `sources/TradingBacktest.UseCases`: `RunBacktest`, which for now runs `RandomStrategy` on 1000 random bars it makes up itself. A port for the bars will replace them.
-- `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest` command runs `RunBacktest` and displays the positions as a table.
-- `sources/TradingBacktest.Cli`: the composition root and the executable.
+- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, and the strategies in `Strategies/`: `IStrategy`, which goes through the bars and creates the positions, and its first implementation, `RandomStrategy`. Each strategy is named by its `[Strategy("name")]` attribute, and `StrategyFactory` creates one by its name, ignoring case. A strategy keeps its open positions between calls, so it can be given its bars over several calls; the remaining ones are closed on request. `RandomStrategy` uses `Random.Shared` directly: a temporary exception to the domain's purity, to be changed later. There is no port for randomness.
+- `sources/TradingBacktest.UseCases`: `RunBacktest`, which creates the strategy named in its input through `StrategyFactory` and, for now, runs it on 1000 random bars it makes up itself. A port for the bars will replace them. An unknown name is returned as `RunBacktestResult.StrategyNotFound`.
+- `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest --strategy <name>` command runs `RunBacktest` and displays the positions as a table.
+- `sources/TradingBacktest.Cli`: the composition root and the executable. It registers the strategies in `StrategyFactory` by reflection.
 
 Sibling folders outside this repo:
 
@@ -42,7 +42,7 @@ The blueprint is `doc/desired architecture/`. The language-neutral chapters are 
 
 The root namespace is `DustInTheWind.TradingBacktest`.
 
-`TradingBacktest.Cli` is the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in `TradingBacktest.Presentation`, the UI. Adapters and use cases will be registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
+`TradingBacktest.Cli` is the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in `TradingBacktest.Presentation`, the UI. Adapters and use cases are registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. So is the `StrategyFactory`, filled by reflection with every concrete `IStrategy` of the domain's assembly; one without a `StrategyAttribute` stops the application at startup. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
 
 The parts are the domain, ports, adapters, use cases with their shared steps, the UI (any primary adapter, such as a CLI) and the composition root. Source dependencies point only inward:
 

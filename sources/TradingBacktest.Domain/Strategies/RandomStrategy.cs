@@ -7,6 +7,7 @@ namespace DustInTheWind.TradingBacktest.Domain.Strategies;
 /// closed at the open of their bar, except those closed as remaining, at the close of the last bar.
 /// The numbers come from <see cref="Random.Shared"/>.
 /// </summary>
+[Strategy("random")]
 public sealed class RandomStrategy : IStrategy
 {
 	private readonly List<(Position Position, int CloseBarIndex)> openPositions = [];
