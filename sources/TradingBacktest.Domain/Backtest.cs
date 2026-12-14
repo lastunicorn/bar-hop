@@ -59,6 +59,15 @@ public sealed class Backtest(IStrategy strategy)
 		barIndex++;
 	}
 
+	private void ClosePosition(Position position, Bar bar)
+	{
+		if (!openPositions.Remove(position))
+			throw new InvalidOperationException($"The position opened at {position.OpenTime} is not open in this backtest.");
+
+		closeBarIndexes.Remove(position);
+		position.Close(bar.Time, bar.Open);
+	}
+
 	private void OpenPosition(PositionOpening opening, Bar bar)
 	{
 		Position position = new(opening.Side, bar.Time, bar.Open);
@@ -67,15 +76,6 @@ public sealed class Backtest(IStrategy strategy)
 
 		if (opening.CloseAfterBars is int closeAfterBars)
 			closeBarIndexes.Add(position, barIndex + closeAfterBars);
-	}
-
-	private void ClosePosition(Position position, Bar bar)
-	{
-		if (!openPositions.Remove(position))
-			throw new InvalidOperationException($"The position opened at {position.OpenTime} is not open in this backtest.");
-
-		closeBarIndexes.Remove(position);
-		position.Close(bar.Time, bar.Open);
 	}
 
 	/// <summary>

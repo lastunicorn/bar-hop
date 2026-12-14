@@ -1,6 +1,20 @@
 # Code conventions
 
-Conventions for the C# code, on top of what `.editorconfig` sets.
+Conventions for the C# code. `.editorconfig` holds the formatting settings, and checks some of these.
+
+## Files and namespaces
+
+- Indent with tabs. `.cs` files use CRLF line endings and no final newline.
+- Put one type per file, named after it. The records nested in an outcome stay in their parent's file.
+- Namespaces are file-scoped and match the folder.
+- `using` directives go outside the namespace, `System` first.
+
+## Types and members
+
+- Use explicit types, never `var`.
+- Prefer primary constructors.
+- Use expression bodies for properties, accessors and lambdas, but not for methods or constructors.
+- Public types and members carry an XML `<summary>`, as every example in the blueprint does.
 
 ## Lambda parameters
 
@@ -16,7 +30,7 @@ openPositions.RemoveAll(x => x.Position.IsClosed);
 
 ## Braces
 
-Prefer no braces around a body made of a single statement, in an `if`, `else`, `for`, `foreach`, `while` or `using`:
+Braces go on their own line. Prefer none around a body made of a single statement, in an `if`, `else`, `for`, `foreach`, `while` or `using`:
 
 ```csharp
 if (closeRemainingPositions)
@@ -30,5 +44,22 @@ foreach ((Position position, int closeBarIndex) in openPositions)
 {
 	if (closeBarIndex == barIndex)
 		position.Close(bar.Time, bar.Open);
+}
+```
+
+## Method order
+
+When a method calls other methods of the same class, place them right after it, in the order it calls them, so that each one is found just below the code that uses it. Whether they are public or private, static or not, does not matter: the order of the calls comes first.
+
+When a called method calls others in turn, they follow it the same way, before the next method of its caller: the class reads from top to bottom, depth first. A method called from several places follows the first of them.
+
+```csharp
+public sealed class Backtest(IStrategy strategy)
+{
+	public void Process(IEnumerable<Bar> bars, bool closeRemainingPositions = false)   // calls ProcessBar, then CloseRemainingPositions
+	private void ProcessBar(Bar bar)                                                   // calls ClosePosition, then OpenPosition
+	private void ClosePosition(Position position, Bar bar)
+	private void OpenPosition(PositionOpening opening, Bar bar)
+	public void CloseRemainingPositions()
 }
 ```

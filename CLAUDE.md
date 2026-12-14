@@ -75,15 +75,6 @@ The rules that cut across files:
 
 ## Code style
 
-`.editorconfig` governs, and `doc/code-conventions.md` adds the conventions it does not hold, with examples. The ones that matter most:
+`.editorconfig` holds the formatting settings. The conventions, with examples, are in `doc/code-conventions.md`, imported here:
 
-- Indent with tabs. `.cs` files use CRLF line endings and no final newline.
-- Namespaces are file-scoped and match the folder.
-- `using` directives go outside the namespace, `System` first.
-- Use explicit types, never `var`.
-- Braces go on their own line. Leave them out around a body of a single statement on one line; keep them when that statement spans several lines.
-- Name the single parameter of a LINQ lambda `x` when it stands for the item being processed.
-- Prefer primary constructors.
-- Use expression bodies for properties, accessors and lambdas, but not for methods or constructors.
-- Put one type per file, named after it. Nested outcome records stay in their parent's file.
-- Public types and members carry an XML `<summary>`, as every example in the blueprint does.
+@doc/code-conventions.md
