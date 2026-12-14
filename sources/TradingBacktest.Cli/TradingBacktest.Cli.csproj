@@ -11,6 +11,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.Presentation\TradingBacktest.Presentation.csproj" />
 		<ProjectReference Include="..\TradingBacktest.UseCases\TradingBacktest.UseCases.csproj" />
 	</ItemGroup>
 

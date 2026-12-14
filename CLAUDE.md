@@ -8,7 +8,8 @@ This is a fresh start of the C# trading backtest application, built in stages. B
 
 - `sources/TradingBacktest.Domain`: `Bar` (OHLC) and `Position`.
 - `sources/TradingBacktest.UseCases`: `RunBacktest`, which for now makes up random positions. A port for the bars and a strategy that opens the positions will replace that.
-- `sources/TradingBacktest.Cli`: a [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) console app whose anonymous (default) command runs `RunBacktest` and displays the positions as a table. Commando 2.1.0 routes an empty command line to `help`, so the default command runs only when it is given some argument.
+- `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest` command runs `RunBacktest` and displays the positions as a table.
+- `sources/TradingBacktest.Cli`: the composition root and the executable.
 
 Sibling folders outside this repo:
 
@@ -41,7 +42,7 @@ The blueprint is `doc/desired architecture/`. The language-neutral chapters are 
 
 The root namespace is `DustInTheWind.TradingBacktest`.
 
-`TradingBacktest.Cli` is both the UI and the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in its own assembly. Adapters and use cases will be registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
+`TradingBacktest.Cli` is the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in `TradingBacktest.Presentation`, the UI. Adapters and use cases will be registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
 
 The parts are the domain, ports, adapters, use cases with their shared steps, the UI (any primary adapter, such as a CLI) and the composition root. Source dependencies point only inward:
 

@@ -1,6 +1,7 @@
 using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
+using DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
 using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +15,7 @@ internal static class Program
 	private static async Task Main(string[] args)
 	{
 		Application application = ApplicationBuilder.Create()
-			.RegisterCommandsFrom(typeof(Program).Assembly)
+			.RegisterCommandsFrom(typeof(RunBacktestCommand).Assembly)
 			.ConfigureServices(ConfigureServices)
 			.HandleExceptions(HandleUnexpectedException)
 			.Build();

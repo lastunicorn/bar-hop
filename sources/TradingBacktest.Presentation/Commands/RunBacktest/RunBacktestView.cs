@@ -5,7 +5,7 @@ using DustInTheWind.ConsoleTools.Controls.Tables;
 using DustInTheWind.TradingBacktest.Domain;
 using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 
-namespace DustInTheWind.TradingBacktest.Cli.Commands.RunBacktest;
+namespace DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
 
 /// <summary>
 /// Displays the positions opened by the backtest as a table, one row per position.
