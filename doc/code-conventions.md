@@ -14,7 +14,7 @@ Conventions for the C# code. `.editorconfig` holds the formatting settings, and 
 - Use explicit types, never `var`.
 - Prefer primary constructors.
 - Use expression bodies for properties, accessors and lambdas, but not for methods or constructors.
-- Public types and members carry an XML `<summary>`, as every example in the blueprint does.
+- Public types and members carry an XML `<summary>`, as every example in the blueprint does. Test methods are the exception: their name, a sentence in PascalCase (`CreatesANewInstanceAtEachCall`), says what they check.
 
 ## Lambda parameters
 

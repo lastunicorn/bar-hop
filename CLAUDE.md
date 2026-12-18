@@ -11,6 +11,12 @@ This is a fresh start of the C# trading backtest application, built in stages. B
 - `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest --strategy <name>` command runs `RunBacktest` and displays the positions as a table.
 - `sources/TradingBacktest.Cli`: the composition root and the executable. It registers the strategies in `StrategyFactory` by reflection.
 
+It also holds Switchboard, a plug-in library that the application does not use yet. It references nothing of the application, since it will move to its own repo:
+
+- `sources/Switchboard`: `PluginLoader` finds the public classes implementing an interface in the `.dll` files of a directory, each file loaded in a load context of its own, while the assemblies the application has are shared with the plug-ins. `PluginFactory<T>` creates a plug-in by the name its `[Plugin("name")]` attribute gives it, or by its class's name, ignoring case. Two plug-ins with one name throw `PluginNameConflictException`.
+- `sources/Switchboard.Setup.Microsoft`: `AddPlugins<T>`, which loads the plug-ins at once and registers their `PluginFactory<T>` in the Microsoft DI container.
+- `sources/Switchboard.Tests`: the library's tests. Three fixture projects serve them: `Switchboard.Tests.Contract`, the plug-ins' interface; `Switchboard.Tests.Plugins`, plug-ins of it, which the build copies into `plugins/` beside the tests, unreferenced; and `Switchboard.Tests.PluginDependency`, their own dependency.
+
 Sibling folders outside this repo:
 
 - `../trading-backtest-csharp.old` is the previous C# attempt, with its own `CLAUDE.md`. Its conventions are not this repo's.
@@ -24,17 +30,21 @@ The default SDK is .NET 10 (10.0.116). There is no `global.json` yet. `.slnx` is
 dotnet build TradingBacktest.slnx
 dotnet test TradingBacktest.slnx
 dotnet run --project sources/TradingBacktest.Cli -- help
-dotnet sln TradingBacktest.slnx add sources/<Project>/<Project>.csproj
+dotnet sln TradingBacktest.slnx add --in-root sources/<Project>/<Project>.csproj
 ```
 
-Projects live in `sources/<Project>/`, and every new project must be added to the solution. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only.
+Projects live in `sources/<Project>/`, and every new project must be added to the solution, at its root: without `--in-root`, the command puts it in a `/sources/` solution folder. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only.
 
 MSBuild settings are shared:
 
 - **`Directory.Build.props`** sets `net10.0`, nullable reference types, implicit usings and the package metadata for every project.
 - **`Directory.Packages.props`** holds every package version, through central package management. A `.csproj` lists `<PackageReference Include="..." />` with no version.
 
-No test framework or test runner has been chosen yet, so fill in how to run a single test once the first test project exists.
+Tests use xUnit v3, run through VSTest (`xunit.v3.mtp-off` with `xunit.runner.visualstudio`), so that `dotnet test` takes the solution as above, with no `global.json` opting into Microsoft Testing Platform. A test project is an executable (`<OutputType>Exe</OutputType>`) with a global `using Xunit`. To run a single test:
+
+```bash
+dotnet test sources/Switchboard.Tests --filter "FullyQualifiedName~PluginFactoryTests.CreatesANewInstanceAtEachCall"
+```
 
 ## Architecture
 

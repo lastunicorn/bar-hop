@@ -12,4 +12,8 @@
 		<PackageTags>plugin plug-in assembly loading</PackageTags>
 	</PropertyGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="DustInTheWind.Switchboard.Tests" />
+	</ItemGroup>
+
 </Project>
