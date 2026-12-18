@@ -4,14 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repository
 
-This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`), it holds one project per layer:
+This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`) and its decision records (`doc/decisions/`), it holds one project per layer, and the strategies:
 
-- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, `Backtest`, and the strategies in `Strategies/`. A strategy (`IStrategy`) only decides: after each bar, it returns a `BarDecision`, the positions to open (`PositionOpening`, with an optional time limit in bars) and those to close. `Backtest` does the bookkeeping: it carries each decision out at the open of the next bar, closes the positions whose time limit is reached, takes its bars over one or several calls, and closes the remaining positions on request, at the last bar's close. Each strategy is named by its `[Strategy("name")]` attribute, and `StrategyFactory` creates one by its name, ignoring case. `RandomStrategy` uses `Random.Shared` directly: a temporary exception to the domain's purity, to be changed later. There is no port for randomness.
-- `sources/TradingBacktest.UseCases`: `RunBacktest`, which creates the strategy named in its input through `StrategyFactory` and, for now, backtests it on 1000 random bars it makes up itself. A port for the bars will replace them. An unknown name is returned as `RunBacktestResult.StrategyNotFound`.
+- `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, `Backtest`, and in `Strategies/` the contract a strategy implements. A strategy (`IStrategy`) only decides: after each bar, it returns a `BarDecision`, the positions to open (`PositionOpening`, with an optional time limit in bars) and those to close. `Backtest` does the bookkeeping: it carries each decision out at the open of the next bar, closes the positions whose time limit is reached, takes its bars over one or several calls, and closes the remaining positions on request, at the last bar's close.
+- `sources/TradingBacktest.Strategies`: the strategies, as Switchboard plug-ins. Nothing references the project: the Cli's build copies its output into `plugins/`, beside the executable, and the Cli loads the strategies from there. Each one is named by its `[Plugin("name")]` attribute. `RandomStrategy` (`random`) uses `Random.Shared` directly: a temporary exception, to be changed later. There is no port for randomness.
+- `sources/TradingBacktest.UseCases`: `RunBacktest`, which creates the strategy named in its input through `PluginFactory<IStrategy>` and, for now, backtests it on 1000 random bars it makes up itself. A port for the bars will replace them. An unknown name is returned as `RunBacktestResult.StrategyNotFound`.
 - `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest --strategy <name>` command runs `RunBacktest` and displays the positions as a table.
-- `sources/TradingBacktest.Cli`: the composition root and the executable. It registers the strategies in `StrategyFactory` by reflection.
+- `sources/TradingBacktest.Cli`: the composition root and the executable. It loads the strategies from `plugins/` with Switchboard's `AddPlugins<IStrategy>`.
 
-It also holds Switchboard, a plug-in library that the application does not use yet. It references nothing of the application, since it will move to its own repo:
+It also holds Switchboard, the plug-in library that loads the strategies. It references nothing of the application, since it will move to its own repo:
 
 - `sources/Switchboard`: `PluginLoader` finds the public classes implementing an interface in the `.dll` files of a directory, each file loaded in a load context of its own, while the assemblies the application has are shared with the plug-ins. `PluginFactory<T>` creates a plug-in by the name its `[Plugin("name")]` attribute gives it, or by its class's name, ignoring case. Two plug-ins with one name throw `PluginNameConflictException`.
 - `sources/Switchboard.Setup.Microsoft`: `AddPlugins<T>`, which loads the plug-ins at once and registers their `PluginFactory<T>` in the Microsoft DI container.
@@ -48,18 +49,18 @@ dotnet test sources/Switchboard.Tests --filter "FullyQualifiedName~PluginFactory
 
 ## Architecture
 
-The blueprint is `doc/desired architecture/`. The language-neutral chapters are at its root, and the C# forms are in `csharp/`. Its links to `typescript/` have no target here. Any change to the blueprint must be recorded, with its reason, in a decision record. None exist yet.
+The blueprint is `doc/desired architecture/`. The language-neutral chapters are at its root, and the C# forms are in `csharp/`. Its links to `typescript/` have no target here. Any change to the blueprint must be recorded, with its reason, in a numbered decision record in `doc/decisions/`. The only one so far, `0001-strategies-as-plug-ins.md`, puts the strategies in plug-ins outside the domain, and lets `RunBacktestUseCase` depend on Switchboard's `PluginFactory<T>`, which does no I/O.
 
 The root namespace is `DustInTheWind.TradingBacktest`.
 
-`TradingBacktest.Cli` is the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in `TradingBacktest.Presentation`, the UI. Adapters and use cases are registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. So is the `StrategyFactory`, filled by reflection with every concrete `IStrategy` of the domain's assembly; one without a `StrategyAttribute` stops the application at startup. It also catches unexpected exceptions at the top: Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
+`TradingBacktest.Cli` is the composition root. It builds an executable named `trading-backtest`. Its `Program.cs` builds the Commando application and registers the commands found in `TradingBacktest.Presentation`, the UI. Adapters and use cases are registered with `.ConfigureServices(...)` on the same builder, which uses the Microsoft DI container. So are the strategies: `AddPlugins<IStrategy>` loads them from `plugins/` at once and registers their `PluginFactory<IStrategy>`, so two strategies with one name, a missing `plugins/` directory or a strategy that fails to load stop the application at startup. It also catches unexpected exceptions at the top: those of the commands through Commando's handler, and those of the startup in `Main`, since Commando runs `ConfigureServices` at once, outside its handler. Debug builds print the stack trace, Release builds print only the message, and both exit with code 1.
 
 The parts are the domain, ports, adapters, use cases with their shared steps, the UI (any primary adapter, such as a CLI) and the composition root. Source dependencies point only inward:
 
 - **The domain** depends on nothing and is pure: no I/O, clock, randomness, global state or logging. Values such as the current time or a new id come in as arguments.
 - **Ports** depend on nothing except, at most, the domain's simple values.
 - **Adapters** depend on their own port and their technology only.
-- **Use cases** depend on the domain, ports and shared steps.
+- **Use cases** depend on the domain, ports and shared steps. `RunBacktestUseCase` also depends on Switchboard's `PluginFactory<T>`, as decision record 0001 allows.
 - **The UI** depends on use cases only. It never calls the domain, a port or an adapter directly.
 - **The composition root** is the only code that imports adapters.
 

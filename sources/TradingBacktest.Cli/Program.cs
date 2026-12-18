@@ -1,7 +1,7 @@
-using System.Reflection;
 using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
+using DustInTheWind.Switchboard.Setup.Microsoft;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
 using DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
 using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
@@ -16,50 +16,45 @@ internal static class Program
 {
 	private static async Task Main(string[] args)
 	{
-		Application application = ApplicationBuilder.Create()
-			.RegisterCommandsFrom(typeof(RunBacktestCommand).Assembly)
-			.ConfigureServices(ConfigureServices)
-			.HandleExceptions(HandleUnexpectedException)
-			.Build();
+		try
+		{
+			Application application = ApplicationBuilder.Create()
+				.RegisterCommandsFrom(typeof(RunBacktestCommand).Assembly)
+				.ConfigureServices(ConfigureServices)
+				.HandleExceptions(HandleUnexpectedException)
+				.Build();
 
-		await application.RunAsync(args);
+			await application.RunAsync(args);
+		}
+		catch (Exception exception)
+		{
+			// ConfigureServices runs at once, outside HandleExceptions: strategies that fail to load land here.
+			ReportUnexpectedException(exception);
+		}
 	}
 
 	private static void ConfigureServices(IServiceCollection services)
 	{
-		services.AddSingleton(CreateStrategyFactory());
+		// The strategies are plug-ins, which the build copies into plugins/, beside the executable.
+		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
 
 		services.AddTransient<RunBacktestUseCase>();
 	}
 
-	// Registers every strategy found in the domain's assembly, under the name its StrategyAttribute gives it.
-	private static StrategyFactory CreateStrategyFactory()
-	{
-		StrategyFactory strategyFactory = new();
-
-		IEnumerable<Type> strategyTypes = typeof(IStrategy).Assembly.GetTypes()
-			.Where(x => x is { IsClass: true, IsAbstract: false } && x.IsAssignableTo(typeof(IStrategy)));
-
-		foreach (Type strategyType in strategyTypes)
-		{
-			StrategyAttribute strategyAttribute = strategyType.GetCustomAttribute<StrategyAttribute>()
-				?? throw new InvalidOperationException($"The strategy {strategyType.FullName} has no {nameof(StrategyAttribute)}.");
-
-			strategyFactory.Register(strategyAttribute.Name, () => (IStrategy)Activator.CreateInstance(strategyType)!);
-		}
-
-		return strategyFactory;
-	}
-
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
 	{
+		ReportUnexpectedException(e.Exception);
+		e.IsHandled = true;
+	}
+
+	private static void ReportUnexpectedException(Exception exception)
+	{
 #if DEBUG
-		CustomConsole.WriteLineError(e.Exception);
+		CustomConsole.WriteLineError(exception);
 #else
-		CustomConsole.WriteLineError(e.Exception.Message);
+		CustomConsole.WriteLineError(exception.Message);
 #endif
 
 		Environment.ExitCode = 1;
-		e.IsHandled = true;
 	}
 }

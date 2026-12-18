@@ -1,11 +1,15 @@
-namespace DustInTheWind.TradingBacktest.Domain.Strategies;
+using DustInTheWind.Switchboard;
+using DustInTheWind.TradingBacktest.Domain;
+using DustInTheWind.TradingBacktest.Domain.Strategies;
+
+namespace DustInTheWind.TradingBacktest.Strategies;
 
 /// <summary>
 /// A strategy that trades at random. After each bar, about once every <see cref="AverageBarsBetweenPositions"/> bars,
 /// it asks for a position with a random side, to be closed <see cref="MinBarsHeld"/> to <see cref="MaxBarsHeld"/>
 /// bars later. Positions may overlap. The numbers come from <see cref="Random.Shared"/>.
 /// </summary>
-[Strategy("random")]
+[Plugin("random")]
 public sealed class RandomStrategy : IStrategy
 {
 	/// <summary>

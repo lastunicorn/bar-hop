@@ -11,8 +11,35 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Switchboard.Setup.Microsoft\Switchboard.Setup.Microsoft.csproj" />
 		<ProjectReference Include="..\TradingBacktest.Presentation\TradingBacktest.Presentation.csproj" />
 		<ProjectReference Include="..\TradingBacktest.UseCases\TradingBacktest.UseCases.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Built first, but not referenced: the strategies are loaded as plug-ins, from plugins/. -->
+		<ProjectReference Include="..\TradingBacktest.Strategies\TradingBacktest.Strategies.csproj" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<!-- The files of the strategies project's output, which go into plugins/ beside the executable. -->
+	<Target Name="GetStrategiesFiles">
+		<MSBuild Projects="..\TradingBacktest.Strategies\TradingBacktest.Strategies.csproj" Targets="GetTargetPath">
+			<Output TaskParameter="TargetOutputs" ItemName="StrategiesAssembly" />
+		</MSBuild>
+		<PropertyGroup>
+			<StrategiesOutputDir>@(StrategiesAssembly->'%(RootDir)%(Directory)')</StrategiesOutputDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<StrategiesFile Include="$(StrategiesOutputDir)*.*" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="CopyStrategiesToOutput" AfterTargets="Build" DependsOnTargets="GetStrategiesFiles">
+		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
+	</Target>
+
+	<Target Name="CopyStrategiesToPublishDirectory" AfterTargets="Publish" DependsOnTargets="GetStrategiesFiles">
+		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
+	</Target>
 
 </Project>

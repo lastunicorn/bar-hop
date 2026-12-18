@@ -1,4 +1,4 @@
-using DustInTheWind.TradingBacktest.Domain.Strategies;
+using DustInTheWind.Switchboard;
 
 namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 
@@ -6,6 +6,7 @@ namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 /// The input of <see cref="RunBacktestUseCase"/>.
 /// </summary>
 /// <param name="StrategyName">
-/// The name of the strategy to backtest, as its <see cref="StrategyAttribute"/> gives it; case is ignored.
+/// The name of the strategy to backtest: the one its <see cref="PluginAttribute"/> gives, or its class's name without
+/// one. Case is ignored.
 /// </param>
 public sealed record RunBacktestInput(string StrategyName);

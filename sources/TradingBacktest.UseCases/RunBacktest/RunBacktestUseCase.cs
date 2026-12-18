@@ -1,3 +1,4 @@
+using DustInTheWind.Switchboard;
 using DustInTheWind.TradingBacktest.Domain;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
 
@@ -7,7 +8,7 @@ namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 /// Runs a backtest on historical data: the strategy asked for, created by its name, on bars it makes up at random,
 /// for now, as there is no port to read real bars from yet.
 /// </summary>
-public sealed class RunBacktestUseCase(StrategyFactory strategyFactory)
+public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory)
 {
 	private const int BarCount = 1000;
 	private const decimal FirstPrice = 1.10000m;
