@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.Switchboard</AssemblyName>
+		<RootNamespace>DustInTheWind.Switchboard</RootNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<PackageId>Switchboard</PackageId>
+		<Product>Switchboard</Product>
+		<Description>Loads plug-ins from the .dll files of a directory, and creates them by name.</Description>
+		<PackageTags>plugin plug-in assembly loading</PackageTags>
+	</PropertyGroup>
+
+</Project>
