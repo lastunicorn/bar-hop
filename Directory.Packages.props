@@ -7,6 +7,7 @@
 	<ItemGroup>
 		<PackageVersion Include="ConsoleTools.Commando" Version="2.1.0" />
 		<PackageVersion Include="ConsoleTools.Commando.Setup.Microsoft" Version="2.1.0" />
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
 	</ItemGroup>
 
 </Project>
