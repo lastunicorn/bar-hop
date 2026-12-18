@@ -29,8 +29,7 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.StrategyNotFound strategyNotFound:
-				string knownNames = string.Join(", ", strategyNotFound.KnownStrategyNames);
-				CustomConsole.WriteLineError($"There is no strategy named '{viewModel.StrategyName}'. The strategies are: {knownNames}.");
+				DisplayStrategyNotFound(viewModel.StrategyName, strategyNotFound.KnownStrategyNames);
 				break;
 
 			default:
@@ -76,5 +75,17 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 			Side.Short => "Short",
 			_ => throw new UnreachableException()
 		};
+	}
+
+	private static void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)
+	{
+		string knownStrategies = knownStrategyNames.Count switch
+		{
+			0 => "No strategies are available.",
+			1 => $"The only strategy is: {knownStrategyNames[0]}.",
+			_ => $"The strategies are: {string.Join(", ", knownStrategyNames)}."
+		};
+
+		CustomConsole.WriteLineError($"There is no strategy named '{strategyName}'. {knownStrategies}");
 	}
 }
