@@ -34,7 +34,7 @@ dotnet run --project sources/TradingBacktest.Cli -- help
 dotnet sln TradingBacktest.slnx add --in-root sources/<Project>/<Project>.csproj
 ```
 
-Projects live in `sources/<Project>/`, and every new project must be added to the solution, at its root: without `--in-root`, the command puts it in a `/sources/` solution folder. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only.
+Projects live in `sources/<Project>/`, and every new project must be added to the solution, at its root: without `--in-root`, the command puts it in a `/sources/` solution folder. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only, then builds in Release and runs the tests on that build (`--no-build`).
 
 MSBuild settings are shared:
 

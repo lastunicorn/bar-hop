@@ -28,3 +28,6 @@ jobs:
 
       - name: Build
         run: dotnet build ./TradingBacktest.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test ./TradingBacktest.slnx -c Release --no-build
