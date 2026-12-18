@@ -28,7 +28,8 @@
 		<ProjectReference Include="..\Switchboard.Tests.Plugins\Switchboard.Tests.Plugins.csproj" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 
-	<Target Name="CopyFixturePlugins" AfterTargets="Build">
+	<!-- Recorded as files the build writes, like the strategies the Cli copies, so that dotnet clean deletes them. -->
+	<Target Name="CopyFixturePlugins" AfterTargets="CopyFilesToOutputDirectory">
 		<MSBuild Projects="..\Switchboard.Tests.Plugins\Switchboard.Tests.Plugins.csproj" Targets="GetTargetPath">
 			<Output TaskParameter="TargetOutputs" ItemName="FixturePluginsAssembly" />
 		</MSBuild>
@@ -38,7 +39,9 @@
 		<ItemGroup>
 			<FixturePluginsFile Include="$(FixturePluginsOutputDir)*.*" />
 		</ItemGroup>
-		<Copy SourceFiles="@(FixturePluginsFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="@(FixturePluginsFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true">
+			<Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+		</Copy>
 	</Target>
 
 </Project>

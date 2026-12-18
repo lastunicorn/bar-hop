@@ -34,8 +34,14 @@
 		</ItemGroup>
 	</Target>
 
-	<Target Name="CopyStrategiesToOutput" AfterTargets="Build" DependsOnTargets="GetStrategiesFiles">
-		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
+	<!--
+		Recorded as files the build writes, so that dotnet clean deletes them, and the next build deletes those that a build
+		no longer writes, such as the files of a renamed assembly. Recording them after the build would be too late.
+	-->
+	<Target Name="CopyStrategiesToOutput" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="GetStrategiesFiles">
+		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true">
+			<Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+		</Copy>
 	</Target>
 
 	<Target Name="CopyStrategiesToPublishDirectory" AfterTargets="Publish" DependsOnTargets="GetStrategiesFiles">
