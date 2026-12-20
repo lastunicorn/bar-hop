@@ -7,7 +7,8 @@
 	<ItemGroup>
 		<PackageVersion Include="ConsoleTools.Commando" Version="2.1.0" />
 		<PackageVersion Include="ConsoleTools.Commando.Setup.Microsoft" Version="2.1.0" />
-		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+		<PackageVersion Include="DustInTheWind.Switchboard" Version="0.2.0" />
+		<PackageVersion Include="DustInTheWind.Switchboard.Setup.Microsoft" Version="0.2.0" />
 		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
 		<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
 		<PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />

@@ -8,10 +8,10 @@
 
 	<ItemGroup>
 		<PackageReference Include="ConsoleTools.Commando.Setup.Microsoft" />
+		<PackageReference Include="DustInTheWind.Switchboard.Setup.Microsoft" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Switchboard.Setup.Microsoft\Switchboard.Setup.Microsoft.csproj" />
 		<ProjectReference Include="..\TradingBacktest.Presentation\TradingBacktest.Presentation.csproj" />
 		<ProjectReference Include="..\TradingBacktest.UseCases\TradingBacktest.UseCases.csproj" />
 	</ItemGroup>

@@ -1,10 +1,4 @@
 <Solution>
-  <Project Path="sources/Switchboard.Setup.Microsoft/Switchboard.Setup.Microsoft.csproj" />
-  <Project Path="sources/Switchboard.Tests.Contract/Switchboard.Tests.Contract.csproj" />
-  <Project Path="sources/Switchboard.Tests.PluginDependency/Switchboard.Tests.PluginDependency.csproj" />
-  <Project Path="sources/Switchboard.Tests.Plugins/Switchboard.Tests.Plugins.csproj" />
-  <Project Path="sources/Switchboard.Tests/Switchboard.Tests.csproj" />
-  <Project Path="sources/Switchboard/Switchboard.csproj" />
   <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />
   <Project Path="sources/TradingBacktest.Domain/TradingBacktest.Domain.csproj" />
   <Project Path="sources/TradingBacktest.Presentation/TradingBacktest.Presentation.csproj" />

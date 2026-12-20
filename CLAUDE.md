@@ -12,16 +12,16 @@ This is a fresh start of the C# trading backtest application, built in stages. B
 - `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest --strategy <name>` command runs `RunBacktest` and displays the positions as a table.
 - `sources/TradingBacktest.Cli`: the composition root and the executable. It loads the strategies from `plugins/` with Switchboard's `AddPlugins<IStrategy>`.
 
-It also holds Switchboard, the plug-in library that loads the strategies. It references nothing of the application, since it will move to its own repo:
+Switchboard, the plug-in library that loads the strategies, comes from nuget.org, in two packages built in their own repos:
 
-- `sources/Switchboard`: `PluginLoader` finds the public classes implementing an interface in the `.dll` files of a directory, each file loaded in a load context of its own, while the assemblies the application has are shared with the plug-ins. `PluginFactory<T>` creates a plug-in by the name its `[Plugin("name")]` attribute gives it, or by its class's name, ignoring case. Two plug-ins with one name throw `PluginNameConflictException`.
-- `sources/Switchboard.Setup.Microsoft`: `AddPlugins<T>`, which loads the plug-ins at once and registers their `PluginFactory<T>` in the Microsoft DI container.
-- `sources/Switchboard.Tests`: the library's tests. Three fixture projects serve them: `Switchboard.Tests.Contract`, the plug-ins' interface; `Switchboard.Tests.Plugins`, plug-ins of it, which the build copies into `plugins/` beside the tests, unreferenced; and `Switchboard.Tests.PluginDependency`, their own dependency.
+- [`DustInTheWind.Switchboard`](https://www.nuget.org/packages/DustInTheWind.Switchboard): `PluginLoader` finds the public classes implementing an interface in the `.dll` files of a directory, each file loaded in a load context of its own, while the assemblies the application has are shared with the plug-ins. `PluginFactory<T>` creates a plug-in by the name its `[Plugin("name")]` attribute gives it, or by its class's name, ignoring case. Two plug-ins with one name throw `PluginNameConflictException`. The UseCases reference it, and the Strategies too, for compiling only (`ExcludeAssets="runtime"`), so that `plugins/` holds no copy of it.
+- [`DustInTheWind.Switchboard.Setup.Microsoft`](https://www.nuget.org/packages/DustInTheWind.Switchboard.Setup.Microsoft): `AddPlugins<T>`, which loads the plug-ins at once and registers their `PluginFactory<T>` in the Microsoft DI container. The Cli references it.
 
 Sibling folders outside this repo:
 
 - `../trading-backtest-csharp.old` is the previous C# attempt, with its own `CLAUDE.md`. Its conventions are not this repo's.
 - `../trading-backtest` is the original Python version.
+- `../../switchboard` and `../../switchboard-setup-microsoft` are the repos of the two Switchboard packages. The first one's `doc/deploying-plugins.md` explains how the Cli's build copies the strategies into `plugins/`.
 
 ## Commands
 
@@ -34,17 +34,17 @@ dotnet run --project sources/TradingBacktest.Cli -- help
 dotnet sln TradingBacktest.slnx add --in-root sources/<Project>/<Project>.csproj
 ```
 
-Projects live in `sources/<Project>/`, and every new project must be added to the solution, at its root: without `--in-root`, the command puts it in a `/sources/` solution folder. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only, then builds in Release and runs the tests on that build (`--no-build`).
+Projects live in `sources/<Project>/`, and every new project must be added to the solution, at its root: without `--in-root`, the command puts it in a `/sources/` solution folder. CI (`.github/workflows/build-master.yml`) restores with `--configfile ./nuget.config`, which allows nuget.org only, then builds in Release and runs the tests on that build (`--no-build`). There is no test project yet, so `dotnet test` runs nothing and succeeds.
 
 MSBuild settings are shared:
 
 - **`Directory.Build.props`** sets `net10.0`, nullable reference types, implicit usings and the package metadata for every project.
 - **`Directory.Packages.props`** holds every package version, through central package management. A `.csproj` lists `<PackageReference Include="..." />` with no version.
 
-Tests use xUnit v3, run through VSTest (`xunit.v3.mtp-off` with `xunit.runner.visualstudio`), so that `dotnet test` takes the solution as above, with no `global.json` opting into Microsoft Testing Platform. A test project is an executable (`<OutputType>Exe</OutputType>`) with a global `using Xunit`. To run a single test:
+Tests use xUnit v3, run through VSTest (`xunit.v3.mtp-off` with `xunit.runner.visualstudio`), so that `dotnet test` takes the solution as above, with no `global.json` opting into Microsoft Testing Platform. A test project is an executable (`<OutputType>Exe</OutputType>`) with a global `using Xunit`. The package versions are already in `Directory.Packages.props`. To run a single test:
 
 ```bash
-dotnet test sources/Switchboard.Tests --filter "FullyQualifiedName~PluginFactoryTests.CreatesANewInstanceAtEachCall"
+dotnet test sources/<Project>.Tests --filter "FullyQualifiedName~<Class>Tests.<TestMethod>"
 ```
 
 ## Architecture

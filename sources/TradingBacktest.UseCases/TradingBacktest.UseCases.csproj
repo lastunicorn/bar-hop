@@ -6,7 +6,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Switchboard\Switchboard.csproj" />
+		<PackageReference Include="DustInTheWind.Switchboard" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\TradingBacktest.Domain\TradingBacktest.Domain.csproj" />
 	</ItemGroup>
 
