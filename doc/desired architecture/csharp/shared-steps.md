@@ -51,7 +51,7 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 		Document? document = await DocumentSteps.LoadAsync(documents, input.DocumentId); // a shared step
 		if (document is null)
 		{
-			return RenameDocumentResult.NotFound;
+			return RenameDocumentResult.NotFound();
 		}
 
 		if (document.Rename(input.NewName, clock.Now) is NameError nameError) // the domain
@@ -64,7 +64,7 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 			return RenameDocumentResult.NotSaved(saveFailure);
 		}
 
-		return RenameDocumentResult.Success;
+		return RenameDocumentResult.Success();
 	}
 }
 ```
@@ -113,8 +113,11 @@ public abstract record OpenDocumentResult
 	/// <summary>No document has the id.</summary>
 	public sealed record NotFoundResult : OpenDocumentResult;
 
-	/// <summary>The <see cref="NotFoundResult"/>, shared, as it carries no data.</summary>
-	public static readonly OpenDocumentResult NotFound = new NotFoundResult();
+	/// <summary>Creates a <see cref="NotFoundResult"/>.</summary>
+	public static OpenDocumentResult NotFound()
+	{
+		return new NotFoundResult();
+	}
 }
 ```
 
@@ -132,7 +135,7 @@ public sealed class OpenDocumentUseCase(IDocumentStore documents)
 		Document? document = await DocumentSteps.LoadAsync(documents, input.DocumentId); // a shared step
 		if (document is null)
 		{
-			return OpenDocumentResult.NotFound;
+			return OpenDocumentResult.NotFound();
 		}
 
 		return OpenDocumentResult.Success(new DocumentView(document.Id, document.Name, document.Content));

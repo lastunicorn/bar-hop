@@ -147,7 +147,7 @@ public interface IClock
 }
 ```
 
-The outcome is a closed record hierarchy: an abstract record whose constructor is private, so that only the records nested in it can derive from it. Beside each record, a static member of the outcome creates it: a method when the record carries data, a read-only field, one instance shared, when it does not.
+The outcome is a closed record hierarchy: an abstract record whose constructor is private, so that only the records nested in it can derive from it. Beside each record, a static method of the outcome creates it, and returns the outcome's type.
 
 ```csharp
 // Documents/UseCases/RenameDocument/RenameDocumentInput.cs
@@ -173,14 +173,20 @@ public abstract record RenameDocumentResult
 	/// <summary>The document was renamed.</summary>
 	public sealed record SuccessResult : RenameDocumentResult;
 
-	/// <summary>The <see cref="SuccessResult"/>, shared, as it carries no data.</summary>
-	public static readonly RenameDocumentResult Success = new SuccessResult();
+	/// <summary>Creates a <see cref="SuccessResult"/>.</summary>
+	public static RenameDocumentResult Success()
+	{
+		return new SuccessResult();
+	}
 
 	/// <summary>No document has the id.</summary>
 	public sealed record NotFoundResult : RenameDocumentResult;
 
-	/// <summary>The <see cref="NotFoundResult"/>, shared, as it carries no data.</summary>
-	public static readonly RenameDocumentResult NotFound = new NotFoundResult();
+	/// <summary>Creates a <see cref="NotFoundResult"/>.</summary>
+	public static RenameDocumentResult NotFound()
+	{
+		return new NotFoundResult();
+	}
 
 	/// <summary>The new name breaks the domain's rule.</summary>
 	public sealed record InvalidNameResult(NameError Reason) : RenameDocumentResult;
@@ -216,7 +222,7 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 		StoredDocument? stored = await documents.LoadAsync(input.DocumentId);
 		if (stored is null)
 		{
-			return RenameDocumentResult.NotFound;
+			return RenameDocumentResult.NotFound();
 		}
 
 		Document document = DocumentMapping.FromStored(stored);
@@ -230,7 +236,7 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 			return RenameDocumentResult.NotSaved(saveFailure);
 		}
 
-		return RenameDocumentResult.Success;
+		return RenameDocumentResult.Success();
 	}
 }
 ```
