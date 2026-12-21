@@ -24,8 +24,8 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 	{
 		switch (viewModel.Result)
 		{
-			case RunBacktestResult.SuccessResult backtested:
-				DisplayPositions(backtested.Positions);
+			case RunBacktestResult.SuccessResult success:
+				DisplayPositions(success.Positions);
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:

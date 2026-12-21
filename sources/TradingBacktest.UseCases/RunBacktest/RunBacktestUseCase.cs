@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.Switchboard;
 using DustInTheWind.TradingBacktest.Domain;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
@@ -25,7 +26,8 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		return RunBacktestResult.Success(positions);
 	}
 
-	private bool CreateStrategy(RunBacktestInput input, out IStrategy? strategy, out RunBacktestResult result)
+	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
+		out RunBacktestResult result)
 	{
 		strategy = strategyFactory.Create(input.StrategyName);
 		if (strategy is null)
@@ -34,7 +36,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			return false;
 		}
 
-		result = new RunBacktestResult.OkResult();
+		result = RunBacktestResult.None;
 		return true;
 	}
 
@@ -44,9 +46,9 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close));
 	}
 
-	private static List<PositionRow> RunBacktest(IStrategy? strategy, IEnumerable<Bar> bars)
+	private static List<PositionRow> RunBacktest(IStrategy strategy, IEnumerable<Bar> bars)
 	{
-		Backtest backtest = new(strategy!);
+		Backtest backtest = new(strategy);
 		backtest.Process(bars);
 		backtest.CloseAllPositions();
 
