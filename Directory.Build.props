@@ -20,8 +20,8 @@
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 
-		<PackageProjectUrl>https://github.com/lastunicorn/barhop</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/lastunicorn/barhop</RepositoryUrl>
+		<PackageProjectUrl>https://github.com/lastunicorn/bar-hop</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/lastunicorn/bar-hop</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>
