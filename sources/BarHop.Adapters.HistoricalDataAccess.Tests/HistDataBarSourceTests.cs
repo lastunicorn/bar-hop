@@ -1,0 +1,300 @@
+using System.Globalization;
+using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+using DustInTheWind.BarHop.Testing.Contracts;
+
+namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Tests;
+
+/// <summary>
+/// Runs the contract of the port against <see cref="HistDataBarSource"/>, with real downloads in a temporary directory,
+/// plus what is particular to HistData: the names of its downloads, and its clock, from which the times of the bars are
+/// taken to UTC.
+/// </summary>
+public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
+{
+	/// <summary>
+	/// The name HistData gives the download of January 2026.
+	/// </summary>
+	private const string JanuaryDownloadName = "DAT_MT_EURUSD_M1_202601.csv";
+
+	/// <summary>
+	/// The name HistData gives the download of February 2026.
+	/// </summary>
+	private const string FebruaryDownloadName = "DAT_MT_EURUSD_M1_202602.csv";
+
+	/// <summary>
+	/// A line of the download of January 2026, at 10:00 on HistData's clock, which is UTC-5 in winter.
+	/// </summary>
+	private const string JanuaryLine = "2026.01.05,10:00,1.10000,1.10020,1.09990,1.10010,0";
+
+	/// <summary>
+	/// A line of the download of February 2026, at 10:00 on HistData's clock.
+	/// </summary>
+	private const string FebruaryLine = "2026.02.02,10:00,1.10010,1.10035,1.10005,1.10030,0";
+
+	/// <summary>
+	/// A line whose open is not a price.
+	/// </summary>
+	private const string MalformedLine = "2026.01.05,10:00,bad,1.1,1.1,1.1,0";
+
+	/// <summary>
+	/// The bar of <see cref="JanuaryLine"/>, at 15:00 UTC.
+	/// </summary>
+	private static readonly BarDto JanuaryBar = new(new DateTime(2026, 1, 5, 15, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, null, null, null);
+
+	/// <summary>
+	/// The bar of <see cref="FebruaryLine"/>, at 15:00 UTC.
+	/// </summary>
+	private static readonly BarDto FebruaryBar = new(new DateTime(2026, 2, 2, 15, 0, 0), 1.10010m, 1.10035m, 1.10005m, 1.10030m, null, null, null);
+
+	/// <summary>
+	/// The start of February 2026 on HistData's clock, in UTC: midnight there is 05:00 UTC in winter.
+	/// </summary>
+	private static readonly DateTime FebruaryStart = new(2026, 2, 1, 5, 0, 0);
+
+	private static readonly TimeZoneInfo NewYorkTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+	private static readonly TimeZoneInfo LondonTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+
+	private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("barhop-tests-");
+
+	protected override string MissingLocation => Path.Combine(directory.FullName, "missing");
+
+	protected override IBarSource CreateBarSource()
+	{
+		return new HistDataBarSource();
+	}
+
+	/// <summary>
+	/// Keeps the bars in the download of their year, with their times on HistData's clock. The download is named after
+	/// the year of the bars, since the source skips a download whose period is outside the interval asked for.
+	/// </summary>
+	protected override string Store(IReadOnlyList<BarDto> bars)
+	{
+		int year = bars.Count == 0
+			? 2026
+			: ToHistDataClock(bars[0].Time).Year;
+
+		string name = string.Create(CultureInfo.InvariantCulture, $"DAT_MT_EURUSD_M1_{year}.csv");
+		return WriteFile(name, bars.Select(FormatLine));
+	}
+
+	/// <summary>
+	/// Takes a time from UTC to HistData's clock: New York's until 2019, and London's minus 5 hours from then on.
+	/// </summary>
+	private static DateTime ToHistDataClock(DateTime utcTime)
+	{
+		DateTime newYorkTime = TimeZoneInfo.ConvertTimeFromUtc(utcTime, NewYorkTimeZone);
+
+		return newYorkTime < new DateTime(2019, 1, 1, 0, 0, 0)
+			? newYorkTime
+			: TimeZoneInfo.ConvertTimeFromUtc(utcTime, LondonTimeZone) - TimeSpan.FromHours(5);
+	}
+
+	/// <summary>
+	/// Writes a bar as a line of a download, with its time on HistData's clock, and the volume HistData leaves at 0.
+	/// </summary>
+	private static string FormatLine(BarDto bar)
+	{
+		DateTime time = ToHistDataClock(bar.Time);
+
+		return string.Create(CultureInfo.InvariantCulture, $"{time:yyyy.MM.dd},{time:HH:mm},{bar.Open},{bar.High},{bar.Low},{bar.Close},0");
+	}
+
+	/// <summary>
+	/// Writes a file in the temporary directory, creating the folders of its path, and returns its path.
+	/// </summary>
+	private string WriteFile(string relativePath, IEnumerable<string> lines)
+	{
+		string path = Path.Combine(directory.FullName, relativePath);
+		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+		File.WriteAllLines(path, lines);
+
+		return path;
+	}
+
+	/// <summary>
+	/// Keeps the report of the gaps HistData gives beside a download, which is not one.
+	/// </summary>
+	protected override string StoreUnknownFormat()
+	{
+		return WriteFile("DAT_MT_EURUSD_M1_202601.txt", ["HistData.com (c) 2012", "File: DAT_MT_EURUSD_M1_202601.csv Status Report"]);
+	}
+
+	protected override string StoreMalformed()
+	{
+		return WriteFile(JanuaryDownloadName, [MalformedLine]);
+	}
+
+	[Theory]
+	[InlineData("2018.01.15", "10:00", "2018-01-15 15:00")] // Winter.
+	[InlineData("2018.03.12", "10:00", "2018-03-12 14:00")] // New York on summer time, London not yet: New York's clock.
+	[InlineData("2019.03.18", "10:00", "2019-03-18 15:00")] // The same weeks from 2019: London's clock, minus 5 hours.
+	[InlineData("2019.07.15", "10:00", "2019-07-15 14:00")] // Summer.
+	[InlineData("2026.10.26", "10:00", "2026-10-26 15:00")] // London back on winter time, New York not yet.
+	public void GivesTheTimesInUtcFromNewYorksClockBefore2019AndLondonsMinusFiveHoursFromThen(string date, string timeOfDay, string expectedTime)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto bar = Assert.Single(success.Bars);
+		Assert.Equal(DateTime.ParseExact(expectedTime, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), bar.Time);
+	}
+
+	[Theory]
+	[InlineData("2018.03.11", "02:30")] // New York's clock goes from 02:00 to 03:00.
+	[InlineData("2019.03.30", "20:30")] // London's goes from 01:00 to 02:00, 20:00 to 21:00 on HistData's.
+	public void ThrowsInvalidDataExceptionForATimeTheClockSkips(string date, string timeOfDay)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Theory]
+	[InlineData("2018.11.04", "01:30")] // New York's clock goes back from 02:00 to 01:00.
+	[InlineData("2019.10.26", "20:30")] // London's goes back from 02:00 to 01:00, 21:00 to 20:00 on HistData's.
+	public void ThrowsInvalidDataExceptionForATimeTheClockReadsTwice(string date, string timeOfDay)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Fact]
+	public void GivesNoVolumesWhateverTheLastColumnHolds()
+	{
+		string location = WriteFile(JanuaryDownloadName, ["2026.01.05,10:00,1.10000,1.10020,1.09990,1.10010,25"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([JanuaryBar], success.Bars);
+	}
+
+	[Theory]
+	[InlineData("DAT_ASCII_EURUSD_M1_2026.csv")] // HistData's own format, not MetaTrader's.
+	[InlineData("DAT_MT_EURUSD_M1_202613.csv")]
+	[InlineData("EURUSD_M1_2026.csv")]
+	public void ReturnsUnknownFormatForAFileNotNamedAsADownload(string fileName)
+	{
+		string location = WriteFile(fileName, [JanuaryLine]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
+	}
+
+	[Fact]
+	public void GivesTheBarsOfEveryYearlyAndMonthlyDownloadUnderAFolderByTheirStart()
+	{
+		WriteFile(Path.Combine("a", FebruaryDownloadName), [FebruaryLine]);
+		WriteFile(Path.Combine("b", JanuaryDownloadName), [JanuaryLine]);
+		WriteFile(Path.Combine("c", "DAT_MT_EURUSD_M1_2025.csv"), ["2025.06.02,10:00,1.1,1.1,1.1,1.1,0"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto juneBar = new(new DateTime(2025, 6, 2, 14, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
+		Assert.Equal([juneBar, JanuaryBar, FebruaryBar], success.Bars);
+	}
+
+	[Fact]
+	public void IgnoresTheFilesOfAFolderThatAreNotDownloads()
+	{
+		WriteFile(JanuaryDownloadName, [JanuaryLine]);
+		WriteFile("DAT_MT_EURUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
+		WriteFile("notes.csv", ["Not a download."]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([JanuaryBar], success.Bars);
+	}
+
+	[Fact]
+	public void ReturnsUnknownFormatForAFolderWithoutDownloads()
+	{
+		WriteFile("DAT_MT_EURUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
+		WriteFile("notes.csv", ["Not a download."]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
+	}
+
+	[Fact]
+	public void SkipsTheDownloadsOfAFolderThatStartAtOrAfterTheEndOfTheInterval()
+	{
+		WriteFile(JanuaryDownloadName, [JanuaryLine]);
+		WriteFile(FebruaryDownloadName, [MalformedLine]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(directory.FullName, new TimeInterval(null, FebruaryStart));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([JanuaryBar], success.Bars);
+	}
+
+	[Fact]
+	public void SkipsTheDownloadsOfAFolderThatEndAtOrBeforeTheStartOfTheInterval()
+	{
+		WriteFile(JanuaryDownloadName, [MalformedLine]);
+		WriteFile(FebruaryDownloadName, [FebruaryLine]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(directory.FullName, new TimeInterval(FebruaryStart, null));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([FebruaryBar], success.Bars);
+	}
+
+	[Fact]
+	public void ReadsADownloadToTheEndOfItsPeriodOnHistDatasClock()
+	{
+		string location = WriteFile(JanuaryDownloadName, ["2026.01.31,23:30,1.1,1.1,1.1,1.1,0"]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto lastBarOfJanuary = new(new DateTime(2026, 2, 1, 4, 30, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
+		Assert.Equal([lastBarOfJanuary], success.Bars);
+	}
+
+	[Fact]
+	public void GivesNoBarsOfADownloadWhosePeriodIsOutsideTheIntervalWithoutReadingIt()
+	{
+		string location = WriteFile(JanuaryDownloadName, [MalformedLine]);
+		HistDataBarSource barSource = new();
+
+		BarsResult result = barSource.GetBars(location, new TimeInterval(FebruaryStart, null));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Empty(success.Bars);
+	}
+
+	/// <summary>
+	/// Deletes the temporary directory and the downloads in it.
+	/// </summary>
+	public void Dispose()
+	{
+		directory.Delete(true);
+	}
+}

@@ -1,0 +1,65 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
+
+/// <summary>
+/// A HistData download in MetaTrader's format, as its file name describes it. HistData names each one
+/// <c>DAT_MT_{instrument}_{timeframe}_{period}.csv</c>, such as <c>DAT_MT_EURUSD_M1_202501.csv</c>, where the period is
+/// a year (<c>2024</c>) or a month (<c>202501</c>), since HistData gives the past years whole and the current one month
+/// by month. Beside it, HistData gives a report of its gaps, of the same name but for its extension, <c>.txt</c>, which
+/// is not a download. The content of a download records neither its instrument nor its period: only its name does.
+/// </summary>
+/// <param name="Path">The path of the download.</param>
+/// <param name="Instrument">The instrument, as the name writes it: <c>EURUSD</c>, <c>XAUUSD</c>.</param>
+/// <param name="Timeframe">The length of the bars, as the name writes it: <c>M1</c>.</param>
+/// <param name="Start">The first day of its period, on HistData's clock.</param>
+/// <param name="End">The day after the last day of its period, on HistData's clock.</param>
+internal sealed partial record HistDataFile(string Path, string Instrument, string Timeframe, DateOnly Start, DateOnly End)
+{
+	/// <summary>
+	/// Reads what the file name of a path says of the download, without reading the file.
+	/// </summary>
+	/// <returns>The download, or <c>null</c> if the file name is not a download's.</returns>
+	public static HistDataFile? Parse(string path)
+	{
+		Match match = NamePattern().Match(System.IO.Path.GetFileName(path));
+		if (!match.Success)
+			return null;
+
+		string instrument = match.Groups["instrument"].Value;
+		string timeframe = match.Groups["timeframe"].Value;
+		int year = int.Parse(match.Groups["year"].Value, CultureInfo.InvariantCulture);
+
+		if (!match.Groups["month"].Success)
+		{
+			DateOnly yearStart = new(year, 1, 1);
+			return new HistDataFile(path, instrument, timeframe, yearStart, yearStart.AddYears(1));
+		}
+
+		int month = int.Parse(match.Groups["month"].Value, CultureInfo.InvariantCulture);
+		DateOnly monthStart = new(year, month, 1);
+
+		return new HistDataFile(path, instrument, timeframe, monthStart, monthStart.AddMonths(1));
+	}
+
+	/// <summary>
+	/// Tells whether the period the name gives overlaps an interval, so that the download may hold bars within it. The
+	/// period runs from midnight of its first day, on HistData's clock, to midnight of its <see cref="End"/>, which are
+	/// taken to UTC, the clock of the interval.
+	/// </summary>
+	public bool Overlaps(TimeInterval interval)
+	{
+		DateTime start = HistDataClock.ToUtc(Start.ToDateTime(TimeOnly.MinValue), Path);
+		DateTime end = HistDataClock.ToUtc(End.ToDateTime(TimeOnly.MinValue), Path);
+
+		bool startsBeforeTheIntervalEnds = interval.End is null || start < interval.End;
+		bool endsAfterTheIntervalStarts = interval.Start is null || end > interval.Start;
+
+		return startsBeforeTheIntervalEnds && endsAfterTheIntervalStarts;
+	}
+
+	[GeneratedRegex(@"^DAT_MT_(?<instrument>[A-Z0-9]+)_(?<timeframe>[A-Z0-9]+)_(?<year>[12][0-9]{3})(?<month>0[1-9]|1[0-2])?\.csv\z")]
+	private static partial Regex NamePattern();
+}

@@ -2,7 +2,7 @@ using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
 using DustInTheWind.Switchboard.Setup.Microsoft;
-using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
+using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 using DustInTheWind.BarHop.Domain.Strategies;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
@@ -42,7 +42,7 @@ internal static class Program
 		// The strategies are plug-ins, which the build copies into plugins/, beside the executable.
 		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
 
-		services.AddSingleton<IBarSource, DukascopyBarSource>();
+		services.AddSingleton<IBarSource, HistDataBarSource>();
 
 		services.AddTransient<RunBacktestUseCase>();
 		services.AddTransient<ListBarsUseCase>();

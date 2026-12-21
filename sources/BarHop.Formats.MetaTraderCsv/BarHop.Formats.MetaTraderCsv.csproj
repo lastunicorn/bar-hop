@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Formats.MetaTraderCsv</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Formats.MetaTraderCsv</RootNamespace>
+	</PropertyGroup>
+
+</Project>

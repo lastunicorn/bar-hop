@@ -12,7 +12,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.Dukascopy\BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
+		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
 		<ProjectReference Include="..\BarHop.Presentation\BarHop.Presentation.csproj" />
 		<ProjectReference Include="..\BarHop.UseCases\BarHop.UseCases.csproj" />
 	</ItemGroup>

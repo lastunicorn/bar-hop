@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Formats.MetaTraderCsv\BarHop.Formats.MetaTraderCsv.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
+	</ItemGroup>
+
+</Project>
