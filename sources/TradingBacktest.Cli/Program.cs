@@ -6,6 +6,7 @@ using DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
 using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 using DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
+using DustInTheWind.TradingBacktest.UseCases.ListBars;
 using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -43,6 +44,7 @@ internal static class Program
 		services.AddSingleton<IBarSource, RandomBarSource>();
 
 		services.AddTransient<RunBacktestUseCase>();
+		services.AddTransient<ListBarsUseCase>();
 	}
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
