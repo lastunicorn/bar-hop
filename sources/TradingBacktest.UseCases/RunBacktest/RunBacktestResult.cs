@@ -38,14 +38,4 @@ public abstract record RunBacktestResult
 	{
 		return new StrategyNotFoundResult(knownStrategyNames);
 	}
-
-	/// <summary>
-	/// No meaningful result could be produced.
-	/// </summary>
-	public sealed record NoneResult : RunBacktestResult;
-
-	/// <summary>
-	/// The only <see cref="NoneResult"/>.
-	/// </summary>
-	public static readonly RunBacktestResult None = new NoneResult();
 }

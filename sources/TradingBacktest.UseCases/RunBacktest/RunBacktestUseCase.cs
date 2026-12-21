@@ -17,7 +17,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
-		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult result))
+		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult? result))
 			return result;
 
 		IEnumerable<Bar> bars = GetBars();
@@ -27,7 +27,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
-		out RunBacktestResult result)
+		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
 		strategy = strategyFactory.Create(input.StrategyName);
 		if (strategy is null)
@@ -36,7 +36,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			return false;
 		}
 
-		result = RunBacktestResult.None;
+		result = null;
 		return true;
 	}
 
