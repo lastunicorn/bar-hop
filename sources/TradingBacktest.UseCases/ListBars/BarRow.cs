@@ -8,9 +8,18 @@ namespace DustInTheWind.TradingBacktest.UseCases.ListBars;
 /// <param name="High">The highest price of the period.</param>
 /// <param name="Low">The lowest price of the period.</param>
 /// <param name="Close">The last price of the period.</param>
+/// <param name="TickVolume">The number of ticks of the period, or <c>null</c> if the data does not record it.</param>
+/// <param name="RealVolume">The volume traded over the period, or <c>null</c> if the data does not record it.</param>
+/// <param name="Spread">
+/// The difference between the ask and the bid prices over the period, in the unit of the prices, or <c>null</c> if the
+/// data does not record it.
+/// </param>
 public sealed record BarRow(
 	DateTime Time,
 	decimal Open,
 	decimal High,
 	decimal Low,
-	decimal Close);
+	decimal Close,
+	long? TickVolume,
+	long? RealVolume,
+	decimal? Spread);

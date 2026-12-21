@@ -39,6 +39,19 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 		return new DukascopyFile(path, match.Groups["instrument"].Value, match.Groups["timeframe"].Value, side, start);
 	}
 
+	/// <summary>
+	/// Tells whether an export holds the other side of the same period as this one: the same instrument, timeframe and
+	/// start, whatever their ends, since that of a partial download is its download time, which is rarely the same for
+	/// both sides. Where the two exports are is not compared.
+	/// </summary>
+	public bool IsOtherSideOf(DukascopyFile other)
+	{
+		return other.Side != Side
+			&& other.Instrument == Instrument
+			&& other.Timeframe == Timeframe
+			&& other.Start == Start;
+	}
+
 	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}-[0-9]{2})?\.csv\z")]
 	private static partial Regex NamePattern();
 }

@@ -5,7 +5,8 @@ namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
 /// <summary>
 /// Bars made up at random, in place of historical data: 1000 one-minute bars from 2026-01-05, the first one opening
 /// at 1.10000, and each next one at the close of the one before it. The numbers come from <see cref="Random.Shared"/>,
-/// so each enumeration gives other bars. The location of the data is ignored, so the bars are always given.
+/// so each enumeration gives other bars. The bars have no volumes and no spread. The location of the data is ignored,
+/// so the bars are always given.
 /// </summary>
 public sealed class RandomBarSource : IBarSource
 {
@@ -52,7 +53,7 @@ public sealed class RandomBarSource : IBarSource
 			decimal highPrice = Math.Max(openPrice, closePrice) + random.Next(0, 51) * PriceStep;
 			decimal lowPrice = Math.Min(openPrice, closePrice) - random.Next(0, 51) * PriceStep;
 
-			yield return new BarDto(time, openPrice, highPrice, lowPrice, closePrice);
+			yield return new BarDto(time, openPrice, highPrice, lowPrice, closePrice, null, null, null);
 
 			time += BarDuration;
 			openPrice = closePrice;

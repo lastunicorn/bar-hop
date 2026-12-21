@@ -9,7 +9,8 @@ public interface IBarSource
 	/// Gives the bars of the historical data at a location, synchronously. Whether there is data at the location is
 	/// known at once, while its bars may be read as they are enumerated, so a caller enumerates them once. They come in
 	/// the order the data holds them, which is chronological for well-formed data, with the prices it records: nothing
-	/// is sorted, deduplicated or repaired, so the data's own anomalies reach the caller. Data without bars gives none.
+	/// is sorted, deduplicated or repaired, so the data's own anomalies reach the caller. A volume or a spread the data
+	/// does not record is <c>null</c>, and a spread is in the unit of the prices. Data without bars gives none.
 	/// </summary>
 	/// <param name="location">
 	/// Where the data is, in the form the source understands: the path of a file or a folder, a table, the key of a data

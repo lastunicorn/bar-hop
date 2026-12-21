@@ -17,7 +17,7 @@ public sealed class ListBarsUseCase(IBarSource barSource)
 		{
 			case BarsResult.SuccessResult success:
 				List<BarRow> bars = success.Bars
-					.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close))
+					.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread))
 					.ToList();
 
 				return ListBarsResult.Success(bars);

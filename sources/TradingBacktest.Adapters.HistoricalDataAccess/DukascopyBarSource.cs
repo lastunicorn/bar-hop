@@ -5,16 +5,26 @@ namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
 
 /// <summary>
 /// The bars of Dukascopy exports, the CSV files dukascopy-node downloads: those of one export, whichever side it
-/// holds, or those of every bid export under a folder, searched recursively. An export holds the prices of one side,
-/// bid or ask, of one instrument over one period, one row per bar: <c>timestamp,open,high,low,close</c>, plus
-/// <c>volume</c> when downloaded with volumes, which is ignored. The timestamp is the time the bar starts, in epoch
-/// milliseconds, UTC.
+/// holds, or those of every bid export under a folder, searched recursively, each bar with the spread the export of
+/// the other side gives. An export holds the prices of one side, bid or ask, of one instrument over one period, one
+/// row per bar: <c>timestamp,open,high,low,close</c>, plus <c>volume</c> when downloaded with volumes, which is
+/// ignored, so the bars have no volumes. The timestamp is the time the bar starts, in epoch milliseconds, UTC.
 /// </summary>
 /// <remarks>
-/// The location of the data is the path of the export or of the folder. The exports of a folder are read one after the other, by instrument, timeframe and start, which is calendar order
-/// for the exports of one instrument. Their names are checked at once, while their rows are read as the bars are
-/// enumerated, in file order, as stored: the source's anomalies, such as missing days or flat filler bars, reach the
-/// caller.
+/// <para>
+/// The location of the data is the path of the export or of the folder. The exports of a folder are read one after
+/// the other, by instrument, timeframe and start, which is calendar order for the exports of one instrument. Their
+/// names are checked at once, while their rows are read as the bars are enumerated, in file order, as stored: the
+/// source's anomalies, such as missing days or flat filler bars, reach the caller.
+/// </para>
+/// <para>
+/// The spread of a bar is the mean of the differences between the ask and the bid prices of its open, high, low and
+/// close. They come from the export of the other side of the same period: the one in the same folder, of the same
+/// instrument, timeframe and start, whatever its end. It is read whole when the first bar of the export is
+/// enumerated, and its row of the bar's time gives the spread, the first one if several have that time. A bar has no
+/// spread when that export has no row of its time, as on the days Dukascopy misses on one side, or when there is no
+/// such export.
+/// </para>
 /// </remarks>
 public sealed class DukascopyBarSource : IBarSource
 {
@@ -37,13 +47,73 @@ public sealed class DukascopyBarSource : IBarSource
 
 	private static BarsResult GetFileBars(string path)
 	{
-		if (DukascopyFile.Parse(path) is null)
+		DukascopyFile? file = DukascopyFile.Parse(path);
+		if (file is null)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		return BarsResult.Success(ReadFile(path));
+		return BarsResult.Success(ReadExport(file));
 	}
 
-	private static IEnumerable<BarDto> ReadFile(string path)
+	/// <summary>
+	/// Reads the bars of an export, with their prices and the spreads the export of its other side gives.
+	/// </summary>
+	private static IEnumerable<BarDto> ReadExport(DukascopyFile file)
+	{
+		DukascopyFile? otherSideFile = FindOtherSide(file);
+		Dictionary<DateTime, DukascopyRow> otherSideRows = otherSideFile is null
+			? []
+			: ReadRowsByTime(otherSideFile.Path);
+
+		foreach (DukascopyRow row in ReadFile(file.Path))
+		{
+			otherSideRows.TryGetValue(row.Time, out DukascopyRow? otherSideRow);
+
+			decimal? spread = file.Side == PriceSide.Bid
+				? CalculateSpread(row, otherSideRow)
+				: CalculateSpread(otherSideRow, row);
+
+			yield return new BarDto(row.Time, row.Open, row.High, row.Low, row.Close, null, null, spread);
+		}
+	}
+
+	/// <summary>
+	/// Finds the export of the other side of the same period as the given one, in the same folder.
+	/// </summary>
+	/// <returns>The export, or <c>null</c> if there is none.</returns>
+	/// <exception cref="InvalidDataException">There are several, which leaves the spreads ambiguous.</exception>
+	private static DukascopyFile? FindOtherSide(DukascopyFile file)
+	{
+		string folder = Path.GetDirectoryName(Path.GetFullPath(file.Path))!;
+
+		List<DukascopyFile> otherSideFiles = Directory.EnumerateFiles(folder, "*.csv")
+			.Select(DukascopyFile.Parse)
+			.OfType<DukascopyFile>()
+			.Where(file.IsOtherSideOf)
+			.ToList();
+
+		if (otherSideFiles.Count > 1)
+		{
+			throw new InvalidDataException($"{file.Path} has several exports of its other side, for one period: "
+				+ $"{string.Join(", ", otherSideFiles.Select(x => x.Path))}.");
+		}
+
+		return otherSideFiles.SingleOrDefault();
+	}
+
+	/// <summary>
+	/// Reads the rows of an export by their time, keeping the first one of a time that several have.
+	/// </summary>
+	private static Dictionary<DateTime, DukascopyRow> ReadRowsByTime(string path)
+	{
+		Dictionary<DateTime, DukascopyRow> rowsByTime = [];
+
+		foreach (DukascopyRow row in ReadFile(path))
+			rowsByTime.TryAdd(row.Time, row);
+
+		return rowsByTime;
+	}
+
+	private static IEnumerable<DukascopyRow> ReadFile(string path)
 	{
 		string[]? header = null;
 		int[] columnIndexes = [];
@@ -65,7 +135,7 @@ public sealed class DukascopyBarSource : IBarSource
 				continue;
 			}
 
-			yield return ParseBar(path, lineNumber, header, columnIndexes, values);
+			yield return ParseRow(path, lineNumber, header, columnIndexes, values);
 		}
 
 		if (header is null)
@@ -94,7 +164,7 @@ public sealed class DukascopyBarSource : IBarSource
 		return columnIndexes;
 	}
 
-	private static BarDto ParseBar(string path, int lineNumber, string[] header, int[] columnIndexes, string[] values)
+	private static DukascopyRow ParseRow(string path, int lineNumber, string[] header, int[] columnIndexes, string[] values)
 	{
 		if (values.Length != header.Length)
 			throw new InvalidDataException($"{path}, line {lineNumber}: {values.Length} values, for {header.Length} columns.");
@@ -105,7 +175,7 @@ public sealed class DukascopyBarSource : IBarSource
 		decimal low = ParsePrice(path, lineNumber, values[columnIndexes[3]]);
 		decimal close = ParsePrice(path, lineNumber, values[columnIndexes[4]]);
 
-		return new BarDto(time, open, high, low, close);
+		return new DukascopyRow(time, open, high, low, close);
 	}
 
 	private static DateTime ParseTime(string path, int lineNumber, string value)
@@ -122,6 +192,24 @@ public sealed class DukascopyBarSource : IBarSource
 			throw new InvalidDataException($"{path}, line {lineNumber}: the price '{value}' is not a number.");
 
 		return price;
+	}
+
+	/// <summary>
+	/// Calculates the spread of a bar: the mean of the differences between the ask and the bid prices of its open,
+	/// high, low and close.
+	/// </summary>
+	/// <returns>The spread, or <c>null</c> without the row of one of the sides.</returns>
+	private static decimal? CalculateSpread(DukascopyRow? bidRow, DukascopyRow? askRow)
+	{
+		if (bidRow is null || askRow is null)
+			return null;
+
+		decimal differences = (askRow.Open - bidRow.Open)
+			+ (askRow.High - bidRow.High)
+			+ (askRow.Low - bidRow.Low)
+			+ (askRow.Close - bidRow.Close);
+
+		return differences / 4;
 	}
 
 	private static BarsResult GetFolderBars(string path)
@@ -141,7 +229,7 @@ public sealed class DukascopyBarSource : IBarSource
 		if (files.Count == 0)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		IEnumerable<BarDto> bars = files.SelectMany(x => ReadFile(x.Path));
+		IEnumerable<BarDto> bars = files.SelectMany(ReadExport);
 		return BarsResult.Success(bars);
 	}
 }

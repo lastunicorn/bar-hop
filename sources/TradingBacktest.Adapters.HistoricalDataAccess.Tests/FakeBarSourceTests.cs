@@ -10,7 +10,7 @@ namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Tests;
 /// </summary>
 public sealed class FakeBarSourceTests : BarSourceContract
 {
-	private static readonly BarDto Bar = new(new DateTime(2026, 1, 5, 0, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m);
+	private static readonly BarDto Bar = new(new DateTime(2026, 1, 5, 0, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, null, null, null);
 
 	private readonly FakeBarSource fakeBarSource = new();
 
