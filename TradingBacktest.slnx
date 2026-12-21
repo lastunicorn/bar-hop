@@ -1,7 +1,8 @@
 <Solution>
   <Folder Name="/Ports/">
+    <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy/TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
+    <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess.Synthetic/TradingBacktest.Adapters.HistoricalDataAccess.Synthetic.csproj" />
     <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess.Tests/TradingBacktest.Adapters.HistoricalDataAccess.Tests.csproj" />
-    <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess/TradingBacktest.Adapters.HistoricalDataAccess.csproj" />
     <Project Path="sources/TradingBacktest.Ports.HistoricalDataAccess/TradingBacktest.Ports.HistoricalDataAccess.csproj" />
   </Folder>
   <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />

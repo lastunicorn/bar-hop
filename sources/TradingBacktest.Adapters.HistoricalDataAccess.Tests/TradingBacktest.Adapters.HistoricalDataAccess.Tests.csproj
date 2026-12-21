@@ -17,7 +17,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\TradingBacktest.Adapters.HistoricalDataAccess\TradingBacktest.Adapters.HistoricalDataAccess.csproj" />
+		<ProjectReference Include="..\TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy\TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
 		<ProjectReference Include="..\TradingBacktest.Testing\TradingBacktest.Testing.csproj" />
 	</ItemGroup>
 

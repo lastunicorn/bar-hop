@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess</AssemblyName>
-		<RootNamespace>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess</RootNamespace>
+		<AssemblyName>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Synthetic</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Synthetic</RootNamespace>
 	</PropertyGroup>
 
 	<ItemGroup>

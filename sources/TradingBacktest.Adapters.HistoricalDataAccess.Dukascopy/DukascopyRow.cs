@@ -1,4 +1,4 @@
-namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 
 /// <summary>
 /// One row of a Dukascopy export: the prices of one side, bid or ask, over the period of one bar.

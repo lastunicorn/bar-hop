@@ -1,4 +1,5 @@
 using System.Globalization;
+using DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 using DustInTheWind.TradingBacktest.Testing.Contracts;
 

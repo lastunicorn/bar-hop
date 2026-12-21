@@ -1,4 +1,4 @@
-namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 
 /// <summary>
 /// The side of the prices a Dukascopy export holds.

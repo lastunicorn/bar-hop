@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 
 /// <summary>
 /// A Dukascopy export, as its file name describes it. dukascopy-node names each export

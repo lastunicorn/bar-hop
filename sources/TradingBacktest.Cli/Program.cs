@@ -2,7 +2,7 @@ using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
 using DustInTheWind.Switchboard.Setup.Microsoft;
-using DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+using DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
 using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 using DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;

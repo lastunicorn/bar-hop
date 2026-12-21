@@ -1,7 +1,7 @@
 using System.Globalization;
 using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
-namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess.Dukascopy;
 
 /// <summary>
 /// The bars of Dukascopy exports, the CSV files dukascopy-node downloads: those of one export, whichever side it
