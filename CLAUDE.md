@@ -30,6 +30,10 @@ Sibling folders outside this repo:
 - `../trading-backtest` is the original Python version.
 - `../../switchboard` and `../../switchboard-setup-microsoft` are the repos of the two Switchboard packages. The first one's `doc/deploying-plugins.md` explains how the Cli's build copies the strategies into `plugins/`.
 
+## Improving Commando
+
+[ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando), the command-line library of `BarHop.Presentation`, can be improved for this app's sake. Whenever it gets in the way, as when a command works around it or a user must know one of its quirks, or a feature it lacks would help, say so. Describe the improvement in `temp/`, at the root of the repo and ignored by Git, in a file of its own, `commando-NN-<problem-or-feature>.md`, numbered after the last one, in the form of the others: a title, its kind and priority, then Problem (reproduced, with what BarHop does about it), Where (in Commando's sources), Proposal, Compatibility, Tests and Related. First check that no note covers it already, and complete that note when one does. Commando's sources are not on this machine, so the stack traces and the other notes give the Where.
+
 ## Commands
 
 The default SDK is .NET 10 (10.0.116). There is no `global.json` yet. `.slnx` is the XML solution format, so it needs SDK 9.0.200 or later.
