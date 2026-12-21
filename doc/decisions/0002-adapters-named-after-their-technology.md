@@ -2,6 +2,8 @@
 
 Date: 2026-12-21
 
+Adopted by the blueprint on the same day: its C# chapters now put every port and every adapter in a project of its own, named as this record decides, with the tests of a port's adapters in one project. This record no longer adjusts the blueprint, and stays for its reasons and the alternatives it weighed.
+
 ## Context
 
 The [blueprint](../desired%20architecture/csharp/adapters.md) puts an adapter in the namespace `<root>.Adapters.<Name>Access`, named after the port it implements, not after its technology, and, with a project per adapter, names the project after its namespace. That gives one name per port: it fits a port with one adapter, but not one with several, each in a project of its own.

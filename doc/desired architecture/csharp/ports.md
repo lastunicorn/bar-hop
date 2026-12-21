@@ -6,25 +6,11 @@ A port is in the namespace `<root>.Ports.<Name>Access`, named after the need: `D
 
 The namespace holds the port's interface and the DTOs it carries, which take whatever names are most useful: `Access` is the namespace's suffix, not theirs. The clock's interface is `IClock`, in `Shared.Ports.ClockAccess`.
 
-The namespace is a folder, `Ports/<Name>Access/`, and may be a project too:
-
-- **A project per port**, named after its namespace. It references nothing of the application but the domain, when it carries the domain's simple values: the compiler keeps the port self-contained, and each project references only the ports it uses.
-- **In a monolith**, the ports may stay in the application's project, each in its folder. An architecture test then keeps them self-contained ([Keeping the rules](keeping-the-rules.md)).
-
-Separate project per port
+A port is a project of its own, named after its namespace, in a folder of the same name. It references nothing of the application but the domain, when it carries the domain's simple values, the domain then being a project of its own too. So the compiler keeps the port self-contained, each project references only the ports it uses, and the port's [adapters](adapters.md), projects too, reference it without the rest of the application.
 
 ```
 Documents.Ports.DocumentAccess/            a project per port
 	Documents.Ports.DocumentAccess.csproj
 	IDocumentStore.cs
-```
-
-Monolith
-
-```
-Documents/                                 or a folder of the application's project
-	Ports/
-		DocumentAccess/
-			IDocumentStore.cs
 ```
 

@@ -66,7 +66,7 @@ The input and output are the use case's own records, and the name is the action,
 The same query on a server, where the documents are kept in storage.
 
 ```csharp
-// Documents/Ports/DocumentAccess/IDocumentStore.cs
+// Documents.Ports.DocumentAccess/IDocumentStore.cs
 
 namespace Documents.Ports.DocumentAccess;
 
@@ -106,7 +106,7 @@ Only the source of the data changes: the port comes in through the constructor, 
 The port gains `LoadAsync` and `SaveAsync`, and their failures; the time of the change comes from a clock port:
 
 ```csharp
-// Documents/Ports/DocumentAccess/IDocumentStore.cs
+// Documents.Ports.DocumentAccess/IDocumentStore.cs
 
 /// <summary>Why a document could not be saved.</summary>
 public enum SaveFailure
@@ -135,7 +135,7 @@ public interface IDocumentStore
 ```
 
 ```csharp
-// Shared/Ports/ClockAccess/IClock.cs
+// Shared.Ports.ClockAccess/IClock.cs
 
 namespace Shared.Ports.ClockAccess;
 

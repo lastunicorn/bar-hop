@@ -5,7 +5,7 @@ Completes [Adapters](../adapters.md).
 An adapter is in the namespace `<root>.Adapters.<Name>Access`, named after the port it implements, not after its technology. Its class takes whatever name is most useful, such as its technology's: `SqlDocumentStore` in `Documents.Adapters.DocumentAccess`, `SystemClock` in `Shared.Adapters.ClockAccess`.
 
 ```csharp
-// Shared/Adapters/ClockAccess/SystemClock.cs
+// Shared.Adapters.ClockAccess/SystemClock.cs
 
 using Shared.Ports.ClockAccess;
 
@@ -19,25 +19,37 @@ public sealed class SystemClock : IClock
 }
 ```
 
-It is laid out like its [port](ports.md): the namespace is a folder, `Adapters/<Name>Access/`, and may be a project too:
+When a port has several real adapters, each one is in a namespace of its own: the port's, followed by the adapter's technology, `<root>.Adapters.<Name>Access.<Technology>`, such as `Documents.Adapters.DocumentAccess.Sql` and `Documents.Adapters.DocumentAccess.Files`. The port's name still comes first, so the adapters of a port are listed together. The technology is not named like a type or a namespace the adapter uses, such as `Random` or `System`: a namespace hides what has its name from the code inside it, so `Random.Shared` does not compile in a namespace ending in `Random`. A port that gets a second adapter moves its first one into a namespace of its own.
 
-- **A project per adapter**, named after its namespace. It alone references its technology's packages, beside its port, so the use cases, which reference only ports, cannot reach them.
-- **In a monolith**, the adapters may stay in the application's project, each in its folder. An architecture test then checks that the technology's packages, like the rest of the outside world, are used from the adapters only ([Keeping the rules](keeping-the-rules.md)).
+An adapter is a project of its own, named after its namespace, in a folder of the same name. It references its [port](ports.md)'s project and its technology's packages, and nothing else of the application, so a technology's packages are referenced by its adapter only: neither the use cases, which reference only ports, nor the other adapters can reach them. The composition root references the adapters it registers.
 
-Separate project per port
+The adapters of a port share one test project, `<root>.Adapters.<Name>Access.Tests`, which runs the port's contract tests against each of them and against the fake.
+
+One adapter
 
 ```
-Documents.Adapters.DocumentAccess/         a project per adapter
+Documents.Adapters.DocumentAccess/              a project per adapter
 	Documents.Adapters.DocumentAccess.csproj
 	SqlDocumentStore.cs
+Documents.Adapters.DocumentAccess.Tests/        the port's contract tests
+	Documents.Adapters.DocumentAccess.Tests.csproj
+	FakeDocumentStoreTests.cs
+	SqlDocumentStoreTests.cs
 ```
 
-Monolith
+Several adapters
 
 ```
-Documents/                                 or a folder of the application's project
-	Adapters/
-		DocumentAccess/
-			SqlDocumentStore.cs
+Documents.Adapters.DocumentAccess.Files/        a project per adapter
+	Documents.Adapters.DocumentAccess.Files.csproj
+	FileDocumentStore.cs
+Documents.Adapters.DocumentAccess.Sql/
+	Documents.Adapters.DocumentAccess.Sql.csproj
+	SqlDocumentStore.cs
+Documents.Adapters.DocumentAccess.Tests/        the contract tests of all of them
+	Documents.Adapters.DocumentAccess.Tests.csproj
+	FakeDocumentStoreTests.cs
+	FileDocumentStoreTests.cs
+	SqlDocumentStoreTests.cs
 ```
 
