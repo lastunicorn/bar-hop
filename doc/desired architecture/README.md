@@ -1,6 +1,6 @@
 # My Desired Architecture
 
-version: 2026-12-13
+version: 2026-12-21
 
 This document describes the architecture I find most useful for an application, whatever its kind (browser, server, desktop, mobile, command line) and its language. It is a default: an application may adjust it, and documents each adjustment with its reason in its own decision records.
 
