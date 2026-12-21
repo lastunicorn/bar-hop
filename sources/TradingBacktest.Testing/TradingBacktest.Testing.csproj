@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.TradingBacktest.Testing</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Testing</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="xunit.v3.assert" />
+		<PackageReference Include="xunit.v3.extensibility.core" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.Ports.HistoricalDataAccess\TradingBacktest.Ports.HistoricalDataAccess.csproj" />
+	</ItemGroup>
+
+</Project>

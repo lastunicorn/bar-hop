@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Ports/">
+    <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess.Tests/TradingBacktest.Adapters.HistoricalDataAccess.Tests.csproj" />
     <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess/TradingBacktest.Adapters.HistoricalDataAccess.csproj" />
     <Project Path="sources/TradingBacktest.Ports.HistoricalDataAccess/TradingBacktest.Ports.HistoricalDataAccess.csproj" />
   </Folder>
@@ -7,5 +8,6 @@
   <Project Path="sources/TradingBacktest.Domain/TradingBacktest.Domain.csproj" />
   <Project Path="sources/TradingBacktest.Presentation/TradingBacktest.Presentation.csproj" />
   <Project Path="sources/TradingBacktest.Strategies/TradingBacktest.Strategies.csproj" />
+  <Project Path="sources/TradingBacktest.Testing/TradingBacktest.Testing.csproj" />
   <Project Path="sources/TradingBacktest.UseCases/TradingBacktest.UseCases.csproj" />
 </Solution>
