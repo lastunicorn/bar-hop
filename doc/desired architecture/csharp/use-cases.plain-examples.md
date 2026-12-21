@@ -147,7 +147,7 @@ public interface IClock
 }
 ```
 
-The outcome is a closed record hierarchy: an abstract record whose constructor is private, so that only the records nested in it can derive from it.
+The outcome is a closed record hierarchy: an abstract record whose constructor is private, so that only the records nested in it can derive from it. Beside each record, a static member of the outcome creates it: a method when the record carries data, a read-only field, one instance shared, when it does not.
 
 ```csharp
 // Documents/UseCases/RenameDocument/RenameDocumentInput.cs
@@ -171,16 +171,34 @@ public abstract record RenameDocumentResult
 	}
 
 	/// <summary>The document was renamed.</summary>
-	public sealed record Renamed : RenameDocumentResult;
+	public sealed record SuccessResult : RenameDocumentResult;
+
+	/// <summary>The <see cref="SuccessResult"/>, shared, as it carries no data.</summary>
+	public static readonly RenameDocumentResult Success = new SuccessResult();
 
 	/// <summary>No document has the id.</summary>
-	public sealed record NotFound : RenameDocumentResult;
+	public sealed record NotFoundResult : RenameDocumentResult;
+
+	/// <summary>The <see cref="NotFoundResult"/>, shared, as it carries no data.</summary>
+	public static readonly RenameDocumentResult NotFound = new NotFoundResult();
 
 	/// <summary>The new name breaks the domain's rule.</summary>
-	public sealed record InvalidName(NameError Reason) : RenameDocumentResult;
+	public sealed record InvalidNameResult(NameError Reason) : RenameDocumentResult;
+
+	/// <summary>Creates an <see cref="InvalidNameResult"/>.</summary>
+	public static RenameDocumentResult InvalidName(NameError reason)
+	{
+		return new InvalidNameResult(reason);
+	}
 
 	/// <summary>The renamed document could not be saved.</summary>
-	public sealed record NotSaved(SaveFailure Reason) : RenameDocumentResult;
+	public sealed record NotSavedResult(SaveFailure Reason) : RenameDocumentResult;
+
+	/// <summary>Creates a <see cref="NotSavedResult"/>.</summary>
+	public static RenameDocumentResult NotSaved(SaveFailure reason)
+	{
+		return new NotSavedResult(reason);
+	}
 }
 ```
 
@@ -198,42 +216,42 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 		StoredDocument? stored = await documents.LoadAsync(input.DocumentId);
 		if (stored is null)
 		{
-			return new RenameDocumentResult.NotFound();
+			return RenameDocumentResult.NotFound;
 		}
 
 		Document document = DocumentMapping.FromStored(stored);
 		if (document.Rename(input.NewName, clock.Now) is NameError nameError) // the domain
 		{
-			return new RenameDocumentResult.InvalidName(nameError);
+			return RenameDocumentResult.InvalidName(nameError);
 		}
 
 		if (await documents.SaveAsync(DocumentMapping.ToStored(document)) is SaveFailure saveFailure)
 		{
-			return new RenameDocumentResult.NotSaved(saveFailure);
+			return RenameDocumentResult.NotSaved(saveFailure);
 		}
 
-		return new RenameDocumentResult.Renamed();
+		return RenameDocumentResult.Success;
 	}
 }
 ```
 
-Each failure comes from a different source: missing data (`NotFound`), a rule of the domain (`InvalidName`), the port (`NotSaved`). `DocumentMapping.FromStored` and `ToStored` are the pure mappings between the port's DTO and the entity.
+Each failure comes from a different source: missing data (`NotFoundResult`), a rule of the domain (`InvalidNameResult`), the port (`NotSavedResult`). `DocumentMapping.FromStored` and `ToStored` are the pure mappings between the port's DTO and the entity.
 
 The caller handles each outcome with a `switch`:
 
 ```csharp
 switch (await renameDocument.ExecuteAsync(new RenameDocumentInput(id, newName)))
 {
-	case RenameDocumentResult.Renamed:
+	case RenameDocumentResult.SuccessResult:
 		CloseRenameDialog();
 		break;
-	case RenameDocumentResult.NotFound:
+	case RenameDocumentResult.NotFoundResult:
 		ShowDocumentGone();
 		break;
-	case RenameDocumentResult.InvalidName invalidName:
+	case RenameDocumentResult.InvalidNameResult invalidName:
 		ShowNameError(invalidName.Reason);
 		break;
-	case RenameDocumentResult.NotSaved notSaved:
+	case RenameDocumentResult.NotSavedResult notSaved:
 		ShowSaveError(notSaved.Reason);
 		break;
 	default:

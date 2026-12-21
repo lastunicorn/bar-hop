@@ -51,20 +51,20 @@ public sealed class RenameDocumentUseCase(IDocumentStore documents, IClock clock
 		Document? document = await DocumentSteps.LoadAsync(documents, input.DocumentId); // a shared step
 		if (document is null)
 		{
-			return new RenameDocumentResult.NotFound();
+			return RenameDocumentResult.NotFound;
 		}
 
 		if (document.Rename(input.NewName, clock.Now) is NameError nameError) // the domain
 		{
-			return new RenameDocumentResult.InvalidName(nameError);
+			return RenameDocumentResult.InvalidName(nameError);
 		}
 
 		if (await DocumentSteps.SaveAsync(documents, document) is SaveFailure saveFailure) // a shared step
 		{
-			return new RenameDocumentResult.NotSaved(saveFailure);
+			return RenameDocumentResult.NotSaved(saveFailure);
 		}
 
-		return new RenameDocumentResult.Renamed();
+		return RenameDocumentResult.Success;
 	}
 }
 ```
@@ -102,10 +102,19 @@ public abstract record OpenDocumentResult
 	}
 
 	/// <summary>The document was found.</summary>
-	public sealed record Opened(DocumentView Document) : OpenDocumentResult;
+	public sealed record SuccessResult(DocumentView Document) : OpenDocumentResult;
+
+	/// <summary>Creates a <see cref="SuccessResult"/>.</summary>
+	public static OpenDocumentResult Success(DocumentView document)
+	{
+		return new SuccessResult(document);
+	}
 
 	/// <summary>No document has the id.</summary>
-	public sealed record NotFound : OpenDocumentResult;
+	public sealed record NotFoundResult : OpenDocumentResult;
+
+	/// <summary>The <see cref="NotFoundResult"/>, shared, as it carries no data.</summary>
+	public static readonly OpenDocumentResult NotFound = new NotFoundResult();
 }
 ```
 
@@ -123,10 +132,10 @@ public sealed class OpenDocumentUseCase(IDocumentStore documents)
 		Document? document = await DocumentSteps.LoadAsync(documents, input.DocumentId); // a shared step
 		if (document is null)
 		{
-			return new OpenDocumentResult.NotFound();
+			return OpenDocumentResult.NotFound;
 		}
 
-		return new OpenDocumentResult.Opened(new DocumentView(document.Id, document.Name, document.Content));
+		return OpenDocumentResult.Success(new DocumentView(document.Id, document.Name, document.Content));
 	}
 }
 ```
