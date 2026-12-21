@@ -9,5 +9,6 @@
   <Project Path="sources/TradingBacktest.Presentation/TradingBacktest.Presentation.csproj" />
   <Project Path="sources/TradingBacktest.Strategies/TradingBacktest.Strategies.csproj" />
   <Project Path="sources/TradingBacktest.Testing/TradingBacktest.Testing.csproj" />
+  <Project Path="sources/TradingBacktest.UseCases.Tests/TradingBacktest.UseCases.Tests.csproj" />
   <Project Path="sources/TradingBacktest.UseCases/TradingBacktest.UseCases.csproj" />
 </Solution>
