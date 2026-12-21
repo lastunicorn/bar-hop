@@ -9,11 +9,34 @@ namespace DustInTheWind.TradingBacktest.Domain;
 /// </summary>
 public sealed class Backtest(IStrategy strategy)
 {
+	/// <summary>
+	/// The list of all positions opened so far, open or closed, in the order they were opened.
+	/// </summary>
 	private readonly List<Position> positions = [];
+
+	/// <summary>
+	/// The positions still open, in the order they were opened.
+	/// </summary>
 	private readonly List<Position> openPositions = [];
+
+	/// <summary>
+	/// The bar index at which each position should be closed, if it was opened with a time limit.
+	/// </summary>
 	private readonly Dictionary<Position, int> closeBarIndexes = new();
+
+	/// <summary>
+	/// The decision the strategy made after the last bar given, to be carried out at the open of the next bar.
+	/// </summary>
 	private BarDecision pendingDecision = BarDecision.None;
+
+	/// <summary>
+	/// The last bar given to the backtest, or <c>null</c> if no bar was given yet.
+	/// </summary>
 	private Bar? lastBar;
+
+	/// <summary>
+	/// The index of the last bar given to the backtest. It starts at 0, so the first bar given has index 1.
+	/// </summary>
 	private int barIndex;
 
 	/// <summary>
@@ -23,7 +46,7 @@ public sealed class Backtest(IStrategy strategy)
 
 	/// <summary>
 	/// Goes through the bars, after those given in earlier calls. The positions still open after them stay open,
-	/// until later bars or <see cref="CloseRemainingPositions"/> close them.
+	/// until later bars or <see cref="CloseAllPositions"/> close them.
 	/// </summary>
 	/// <param name="bars">The bars, in chronological order. They are enumerated once.</param>
 	/// <exception cref="InvalidOperationException">The strategy asked to close a position that is not open.</exception>
@@ -77,7 +100,7 @@ public sealed class Backtest(IStrategy strategy)
 	/// Closes the positions still open, at the close of the last bar given, and drops what the strategy decided
 	/// after it. Does nothing when no position is open.
 	/// </summary>
-	public void CloseRemainingPositions()
+	public void CloseAllPositions()
 	{
 		pendingDecision = BarDecision.None;
 

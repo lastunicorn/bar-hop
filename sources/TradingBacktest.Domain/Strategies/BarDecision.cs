@@ -5,7 +5,9 @@ namespace DustInTheWind.TradingBacktest.Domain.Strategies;
 /// </summary>
 /// <param name="Openings">The positions to open.</param>
 /// <param name="Closings">The open positions to close.</param>
-public sealed record BarDecision(IReadOnlyList<PositionOpening> Openings, IReadOnlyList<Position> Closings)
+public sealed record BarDecision(
+	IReadOnlyList<PositionOpening> Openings,
+	IReadOnlyList<Position> Closings)
 {
 	/// <summary>
 	/// Nothing to open nor to close.

@@ -30,7 +30,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory)
 
 		Backtest backtest = new(strategy);
 		backtest.Process(bars);
-		backtest.CloseRemainingPositions();
+		backtest.CloseAllPositions();
 
 		List<PositionRow> positions = backtest.Positions
 			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
@@ -44,17 +44,19 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory)
 		Random random = Random.Shared;
 		List<Bar> bars = [];
 		DateTime time = FirstBarTime;
-		decimal open = FirstPrice;
+		decimal openPrice = FirstPrice;
 
 		for (int i = 0; i < BarCount; i++)
 		{
-			decimal close = open + random.Next(-100, 101) * PriceStep;
-			decimal high = Math.Max(open, close) + random.Next(0, 51) * PriceStep;
-			decimal low = Math.Min(open, close) - random.Next(0, 51) * PriceStep;
-			bars.Add(new Bar(time, open, high, low, close));
+			decimal closePrice = openPrice + random.Next(-100, 101) * PriceStep;
+			decimal highPrice = Math.Max(openPrice, closePrice) + random.Next(0, 51) * PriceStep;
+			decimal lowPrice = Math.Min(openPrice, closePrice) - random.Next(0, 51) * PriceStep;
+
+			Bar newBar = new(time, openPrice, highPrice, lowPrice, closePrice);
+			bars.Add(newBar);
 
 			time += BarDuration;
-			open = close;
+			openPrice = closePrice;
 		}
 
 		return bars;
