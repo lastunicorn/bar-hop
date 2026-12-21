@@ -16,21 +16,42 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
-		IStrategy? strategy = strategyFactory.Create(input.StrategyName);
+		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult result))
+			return result;
+
+		IEnumerable<Bar> bars = GetBars();
+		List<PositionRow> positions = RunBacktest(strategy, bars);
+
+		return RunBacktestResult.Success(positions);
+	}
+
+	private bool CreateStrategy(RunBacktestInput input, out IStrategy? strategy, out RunBacktestResult result)
+	{
+		strategy = strategyFactory.Create(input.StrategyName);
 		if (strategy is null)
-			return new RunBacktestResult.StrategyNotFound(strategyFactory.Names);
+		{
+			result = RunBacktestResult.StrategyNotFound(strategyFactory.Names);
+			return false;
+		}
 
-		IEnumerable<Bar> bars = barSource.GetBars()
+		result = new RunBacktestResult.OkResult();
+		return true;
+	}
+
+	private IEnumerable<Bar> GetBars()
+	{
+		return barSource.GetBars()
 			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close));
+	}
 
-		Backtest backtest = new(strategy);
+	private static List<PositionRow> RunBacktest(IStrategy? strategy, IEnumerable<Bar> bars)
+	{
+		Backtest backtest = new(strategy!);
 		backtest.Process(bars);
 		backtest.CloseAllPositions();
 
-		List<PositionRow> positions = backtest.Positions
+		return backtest.Positions
 			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
 			.ToList();
-
-		return new RunBacktestResult.Backtested(positions);
 	}
 }

@@ -23,7 +23,7 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 		RunBacktestInput input = new(StrategyName);
 		RunBacktestResult result = runBacktest.Execute(input);
 
-		if (result is not RunBacktestResult.Backtested)
+		if (result is not RunBacktestResult.SuccessResult)
 			Environment.ExitCode = 1;
 
 		return Task.FromResult(new RunBacktestViewModel(StrategyName, result));
