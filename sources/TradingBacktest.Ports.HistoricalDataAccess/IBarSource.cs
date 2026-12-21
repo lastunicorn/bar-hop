@@ -1,4 +1,4 @@
-namespace DustInTheWind.TradingBacktest.Ports.BarAccess;
+namespace DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
 /// <summary>
 /// Where the historical bars a backtest runs on come from.

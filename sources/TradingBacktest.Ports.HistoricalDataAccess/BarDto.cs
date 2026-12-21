@@ -1,4 +1,4 @@
-namespace DustInTheWind.TradingBacktest.Ports.BarAccess;
+namespace DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
 /// <summary>
 /// One bar, as an <see cref="IBarSource"/> gives it: plain data, not the domain's bar.

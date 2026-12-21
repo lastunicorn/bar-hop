@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.Ports.HistoricalDataAccess\TradingBacktest.Ports.HistoricalDataAccess.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-	<PropertyGroup>
-		<AssemblyName>DustInTheWind.TradingBacktest.Ports.BarAccess</AssemblyName>
-		<RootNamespace>DustInTheWind.TradingBacktest.Ports.BarAccess</RootNamespace>
-	</PropertyGroup>
-
-</Project>

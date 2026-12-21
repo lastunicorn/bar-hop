@@ -12,7 +12,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\TradingBacktest.Adapters.BarAccess\TradingBacktest.Adapters.BarAccess.csproj" />
+		<ProjectReference Include="..\TradingBacktest.Adapters.HistoricalDataAccess\TradingBacktest.Adapters.HistoricalDataAccess.csproj" />
 		<ProjectReference Include="..\TradingBacktest.Presentation\TradingBacktest.Presentation.csproj" />
 		<ProjectReference Include="..\TradingBacktest.UseCases\TradingBacktest.UseCases.csproj" />
 	</ItemGroup>

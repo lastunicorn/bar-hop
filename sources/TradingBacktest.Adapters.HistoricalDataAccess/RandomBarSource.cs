@@ -1,6 +1,6 @@
-using DustInTheWind.TradingBacktest.Ports.BarAccess;
+using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
-namespace DustInTheWind.TradingBacktest.Adapters.BarAccess;
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
 
 /// <summary>
 /// Bars made up at random, in place of historical data: 1000 one-minute bars from 2026-01-05, the first one opening

@@ -1,7 +1,7 @@
 using DustInTheWind.Switchboard;
 using DustInTheWind.TradingBacktest.Domain;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
-using DustInTheWind.TradingBacktest.Ports.BarAccess;
+using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 

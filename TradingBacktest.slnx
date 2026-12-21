@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/Ports/">
-    <Project Path="sources/TradingBacktest.Adapters.BarAccess/TradingBacktest.Adapters.BarAccess.csproj" />
-    <Project Path="sources/TradingBacktest.Ports.BarAccess/TradingBacktest.Ports.BarAccess.csproj" />
+    <Project Path="sources/TradingBacktest.Adapters.HistoricalDataAccess/TradingBacktest.Adapters.HistoricalDataAccess.csproj" />
+    <Project Path="sources/TradingBacktest.Ports.HistoricalDataAccess/TradingBacktest.Ports.HistoricalDataAccess.csproj" />
   </Folder>
   <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />
   <Project Path="sources/TradingBacktest.Domain/TradingBacktest.Domain.csproj" />
