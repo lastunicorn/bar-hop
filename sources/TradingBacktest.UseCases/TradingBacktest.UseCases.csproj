@@ -11,6 +11,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\TradingBacktest.Domain\TradingBacktest.Domain.csproj" />
+		<ProjectReference Include="..\TradingBacktest.Ports.BarAccess\TradingBacktest.Ports.BarAccess.csproj" />
 	</ItemGroup>
 
 </Project>

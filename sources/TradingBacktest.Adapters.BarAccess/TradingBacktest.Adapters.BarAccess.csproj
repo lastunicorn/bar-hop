@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.TradingBacktest.Adapters.BarAccess</AssemblyName>
+		<RootNamespace>DustInTheWind.TradingBacktest.Adapters.BarAccess</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TradingBacktest.Ports.BarAccess\TradingBacktest.Ports.BarAccess.csproj" />
+	</ItemGroup>
+
+</Project>

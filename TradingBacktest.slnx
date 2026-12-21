@@ -1,6 +1,8 @@
 <Solution>
+  <Project Path="sources/TradingBacktest.Adapters.BarAccess/TradingBacktest.Adapters.BarAccess.csproj" />
   <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />
   <Project Path="sources/TradingBacktest.Domain/TradingBacktest.Domain.csproj" />
+  <Project Path="sources/TradingBacktest.Ports.BarAccess/TradingBacktest.Ports.BarAccess.csproj" />
   <Project Path="sources/TradingBacktest.Presentation/TradingBacktest.Presentation.csproj" />
   <Project Path="sources/TradingBacktest.Strategies/TradingBacktest.Strategies.csproj" />
   <Project Path="sources/TradingBacktest.UseCases/TradingBacktest.UseCases.csproj" />

@@ -4,13 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repository
 
-This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`) and its decision records (`doc/decisions/`), it holds one project per layer, and the strategies:
+This is a fresh start of the C# trading backtest application, built in stages. Besides the architecture blueprint (`doc/desired architecture/`) and its decision records (`doc/decisions/`), it holds one project per layer, port and adapter, and the strategies:
 
 - `sources/TradingBacktest.Domain`: `Bar` (OHLC), `Position`, `Backtest`, and in `Strategies/` the contract a strategy implements. A strategy (`IStrategy`) only decides: after each bar, it returns a `BarDecision`, the positions to open (`PositionOpening`, with an optional time limit in bars) and those to close. `Backtest` does the bookkeeping: it carries each decision out at the open of the next bar, closes the positions whose time limit is reached, takes its bars over one or several calls, and closes the remaining positions on request, at the last bar's close.
 - `sources/TradingBacktest.Strategies`: the strategies, as Switchboard plug-ins. Nothing references the project: the Cli's build copies its output into `plugins/`, beside the executable, and the Cli loads the strategies from there. Each one is named by its `[Plugin("name")]` attribute. `RandomStrategy` (`random`) uses `Random.Shared` directly: a temporary exception, to be changed later. There is no port for randomness.
-- `sources/TradingBacktest.UseCases`: `RunBacktest`, which creates the strategy named in its input through `PluginFactory<IStrategy>` and, for now, backtests it on 1000 random bars it makes up itself. A port for the bars will replace them. An unknown name is returned as `RunBacktestResult.StrategyNotFound`.
+- `sources/TradingBacktest.Ports.BarAccess`: the port for the bars a backtest runs on, `IBarSource`. It gives them as `BarDto`, plain data that the use case maps to the domain's `Bar`.
+- `sources/TradingBacktest.Adapters.BarAccess`: the adapters of that port. There is only `RandomBarSource` for now, which makes up 1000 one-minute bars from `Random.Shared`. Adapters reading the CSV files of Dukascopy and HistData, as the Python version does, are to come. There is no fake nor contract test suite yet.
+- `sources/TradingBacktest.UseCases`: `RunBacktest`, which creates the strategy named in its input through `PluginFactory<IStrategy>` and backtests it on the bars of the `IBarSource`. An unknown name is returned as `RunBacktestResult.StrategyNotFound`.
 - `sources/TradingBacktest.Presentation`: the UI, as [ConsoleTools.Commando](https://www.nuget.org/packages/ConsoleTools.Commando) commands with their view models and views. Its `backtest --strategy <name>` command runs `RunBacktest` and displays the positions as a table.
-- `sources/TradingBacktest.Cli`: the composition root and the executable. It loads the strategies from `plugins/` with Switchboard's `AddPlugins<IStrategy>`.
+- `sources/TradingBacktest.Cli`: the composition root and the executable. It loads the strategies from `plugins/` with Switchboard's `AddPlugins<IStrategy>`, and registers `RandomBarSource` as the `IBarSource`.
 
 Switchboard, the plug-in library that loads the strategies, comes from nuget.org, in two packages built in their own repos:
 

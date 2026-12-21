@@ -2,7 +2,9 @@ using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
 using DustInTheWind.Switchboard.Setup.Microsoft;
+using DustInTheWind.TradingBacktest.Adapters.BarAccess;
 using DustInTheWind.TradingBacktest.Domain.Strategies;
+using DustInTheWind.TradingBacktest.Ports.BarAccess;
 using DustInTheWind.TradingBacktest.Presentation.Commands.RunBacktest;
 using DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +39,8 @@ internal static class Program
 	{
 		// The strategies are plug-ins, which the build copies into plugins/, beside the executable.
 		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
+
+		services.AddSingleton<IBarSource, RandomBarSource>();
 
 		services.AddTransient<RunBacktestUseCase>();
 	}
