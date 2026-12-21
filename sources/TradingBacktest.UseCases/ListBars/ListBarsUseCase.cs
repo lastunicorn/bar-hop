@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.TradingBacktest.UseCases.ListBars;
@@ -8,12 +9,24 @@ namespace DustInTheWind.TradingBacktest.UseCases.ListBars;
 public sealed class ListBarsUseCase(IBarSource barSource)
 {
 	/// <summary>
-	/// Lists the bars, in chronological order.
+	/// Lists the bars of the historical data at the location given in the input.
 	/// </summary>
-	public IReadOnlyList<BarRow> Execute(ListBarsInput input)
+	public ListBarsResult Execute(ListBarsInput input)
 	{
-		return barSource.GetBars()
-			.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close))
-			.ToList();
+		switch (barSource.GetBars(input.DataLocation))
+		{
+			case BarsResult.SuccessResult success:
+				List<BarRow> bars = success.Bars
+					.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close))
+					.ToList();
+
+				return ListBarsResult.Success(bars);
+
+			case BarsResult.NotReadResult notRead:
+				return ListBarsResult.BarsNotRead(notRead.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
 	}
 }

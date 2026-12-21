@@ -5,7 +5,7 @@ namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
 /// <summary>
 /// Bars made up at random, in place of historical data: 1000 one-minute bars from 2026-01-05, the first one opening
 /// at 1.10000, and each next one at the close of the one before it. The numbers come from <see cref="Random.Shared"/>,
-/// so each enumeration gives other bars.
+/// so each enumeration gives other bars. The location of the data is ignored, so the bars are always given.
 /// </summary>
 public sealed class RandomBarSource : IBarSource
 {
@@ -35,7 +35,12 @@ public sealed class RandomBarSource : IBarSource
 	private static readonly TimeSpan BarDuration = TimeSpan.FromMinutes(1);
 
 	/// <inheritdoc/>
-	public IEnumerable<BarDto> GetBars()
+	public BarsResult GetBars(string location)
+	{
+		return BarsResult.Success(GenerateBars());
+	}
+
+	private static IEnumerable<BarDto> GenerateBars()
 	{
 		Random random = Random.Shared;
 		DateTime time = FirstBarTime;

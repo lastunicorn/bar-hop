@@ -10,13 +10,22 @@ namespace DustInTheWind.TradingBacktest.Presentation.Commands.ListBars;
 public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<ListBarsViewModel>
 {
 	/// <summary>
-	/// Lists the bars.
+	/// Where the historical data is.
+	/// </summary>
+	[NamedParameter("data", ShortName = 'd', Description = "Where the historical data is: a file, or a folder of files.")]
+	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// Lists the bars. The process exits with code 1 when they could not be read.
 	/// </summary>
 	public Task<ListBarsViewModel> Execute()
 	{
-		ListBarsInput input = new();
-		IReadOnlyList<BarRow> bars = listBars.Execute(input);
+		ListBarsInput input = new(DataLocation);
+		ListBarsResult result = listBars.Execute(input);
 
-		return Task.FromResult(new ListBarsViewModel(bars));
+		if (result is not ListBarsResult.SuccessResult)
+			Environment.ExitCode = 1;
+
+		return Task.FromResult(new ListBarsViewModel(DataLocation, result));
 	}
 }

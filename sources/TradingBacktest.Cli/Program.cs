@@ -41,7 +41,7 @@ internal static class Program
 		// The strategies are plug-ins, which the build copies into plugins/, beside the executable.
 		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
 
-		services.AddSingleton<IBarSource, RandomBarSource>();
+		services.AddSingleton<IBarSource, DukascopyBarSource>();
 
 		services.AddTransient<RunBacktestUseCase>();
 		services.AddTransient<ListBarsUseCase>();

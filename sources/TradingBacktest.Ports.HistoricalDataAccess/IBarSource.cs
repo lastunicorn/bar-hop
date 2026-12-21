@@ -6,11 +6,22 @@ namespace DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
 public interface IBarSource
 {
 	/// <summary>
-	/// Gives the bars, synchronously, in chronological order: each one starts after the one before it, and has its
-	/// open and close within its low-high range. They may be produced while they are enumerated, and a new enumeration
-	/// may give other bars, so a caller enumerates them once. A source without bars gives none. There is no expected
-	/// failure.
+	/// Gives the bars of the historical data at a location, synchronously. Whether there is data at the location is
+	/// known at once, while its bars may be read as they are enumerated, so a caller enumerates them once. They come in
+	/// the order the data holds them, which is chronological for well-formed data, with the prices it records: nothing
+	/// is sorted, deduplicated or repaired, so the data's own anomalies reach the caller. Data without bars gives none.
 	/// </summary>
-	/// <returns>The bars, as plain data, for the caller to turn into the domain's bars.</returns>
-	IEnumerable<BarDto> GetBars();
+	/// <param name="location">
+	/// Where the data is, in the form the source understands: the path of a file or a folder, a table, the key of a data
+	/// set. How to reach the place holding it, such as a database's connection string, is the source's own
+	/// configuration.
+	/// </param>
+	/// <returns>
+	/// The bars, as plain data, for the caller to turn into the domain's bars, or why there are none: nothing at the
+	/// location, or nothing there in a format the source reads.
+	/// </returns>
+	/// <exception cref="InvalidDataException">
+	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.
+	/// </exception>
+	BarsResult GetBars(string location);
 }

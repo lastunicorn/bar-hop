@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.Switchboard;
 using DustInTheWind.TradingBacktest.Domain;
@@ -13,14 +14,16 @@ namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory, IBarSource barSource)
 {
 	/// <summary>
-	/// Runs the backtest of the strategy named in the input.
+	/// Runs the backtest of the strategy named in the input, on the historical data at the location given in the input.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
 		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult? result))
 			return result;
 
-		IEnumerable<Bar> bars = GetBars();
+		if (!GetBars(input, out IEnumerable<Bar>? bars, out result))
+			return result;
+
 		List<PositionRow> positions = RunBacktest(strategy, bars);
 
 		return RunBacktestResult.Success(positions);
@@ -40,10 +43,24 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		return true;
 	}
 
-	private IEnumerable<Bar> GetBars()
+	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out IEnumerable<Bar>? bars,
+		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		return barSource.GetBars()
-			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close));
+		switch (barSource.GetBars(input.DataLocation))
+		{
+			case BarsResult.SuccessResult success:
+				bars = success.Bars.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close));
+				result = null;
+				return true;
+
+			case BarsResult.NotReadResult notRead:
+				bars = null;
+				result = RunBacktestResult.BarsNotRead(notRead.Reason);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
 	}
 
 	private static List<PositionRow> RunBacktest(IStrategy strategy, IEnumerable<Bar> bars)

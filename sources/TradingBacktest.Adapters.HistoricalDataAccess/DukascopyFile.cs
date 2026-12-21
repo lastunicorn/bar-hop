@@ -1,0 +1,44 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace DustInTheWind.TradingBacktest.Adapters.HistoricalDataAccess;
+
+/// <summary>
+/// A Dukascopy export, as its file name describes it. dukascopy-node names each export
+/// <c>{instrument}-{timeframe}-{side}-{start}-{end}.csv</c>, such as <c>eurusd-m1-bid-2020-01-01-2020-02-01.csv</c>,
+/// where the end is the day after the period for a whole one, or the download time for a partial one
+/// (<c>2026-09-21T17-14</c>). The content of an export records neither its instrument nor its side: only its name does.
+/// </summary>
+/// <param name="Path">The path of the export.</param>
+/// <param name="Instrument">The instrument, as the name writes it: <c>eurusd</c>, <c>deuidxeur</c>.</param>
+/// <param name="Timeframe">The length of the bars, as the name writes it: <c>m1</c>, <c>h1</c>.</param>
+/// <param name="Side">The side of the prices it holds.</param>
+/// <param name="Start">The first day it covers.</param>
+internal sealed partial record DukascopyFile(string Path, string Instrument, string Timeframe, PriceSide Side, DateOnly Start)
+{
+	/// <summary>
+	/// The format of the start date in the name.
+	/// </summary>
+	private const string DateFormat = "yyyy-MM-dd";
+
+	/// <summary>
+	/// Reads what the file name of a path says of the export, without reading the file.
+	/// </summary>
+	/// <returns>The export, or <c>null</c> if the file name is not an export's.</returns>
+	public static DukascopyFile? Parse(string path)
+	{
+		Match match = NamePattern().Match(System.IO.Path.GetFileName(path));
+		if (!match.Success)
+			return null;
+
+		if (!DateOnly.TryParseExact(match.Groups["start"].Value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly start))
+			return null;
+
+		PriceSide side = match.Groups["side"].Value == "bid" ? PriceSide.Bid : PriceSide.Ask;
+
+		return new DukascopyFile(path, match.Groups["instrument"].Value, match.Groups["timeframe"].Value, side, start);
+	}
+
+	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}-[0-9]{2})?\.csv\z")]
+	private static partial Regex NamePattern();
+}

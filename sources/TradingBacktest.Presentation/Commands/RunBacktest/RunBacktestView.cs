@@ -32,6 +32,10 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 				DisplayStrategyNotFound(viewModel.StrategyName, strategyNotFound.KnownStrategyNames);
 				break;
 
+			case RunBacktestResult.BarsNotReadResult barsNotRead:
+				CustomConsole.WriteLineError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				break;
+
 			default:
 				throw new UnreachableException();
 		}

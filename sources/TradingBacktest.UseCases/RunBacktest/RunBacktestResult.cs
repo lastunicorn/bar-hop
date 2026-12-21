@@ -1,3 +1,5 @@
+using DustInTheWind.TradingBacktest.Ports.HistoricalDataAccess;
+
 namespace DustInTheWind.TradingBacktest.UseCases.RunBacktest;
 
 /// <summary>
@@ -37,5 +39,20 @@ public abstract record RunBacktestResult
 	public static RunBacktestResult StrategyNotFound(IReadOnlyList<string> knownStrategyNames)
 	{
 		return new StrategyNotFoundResult(knownStrategyNames);
+	}
+
+	/// <summary>
+	/// The bars of the historical data could not be read.
+	/// </summary>
+	/// <param name="Reason">Why.</param>
+	public sealed record BarsNotReadResult(BarsFailure Reason) : RunBacktestResult;
+
+	/// <summary>
+	/// Creates the outcome of bars that could not be read: a <see cref="BarsNotReadResult"/>.
+	/// </summary>
+	/// <param name="reason">Why.</param>
+	public static RunBacktestResult BarsNotRead(BarsFailure reason)
+	{
+		return new BarsNotReadResult(reason);
 	}
 }

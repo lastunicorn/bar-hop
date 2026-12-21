@@ -5,5 +5,6 @@ namespace DustInTheWind.TradingBacktest.Presentation.Commands.ListBars;
 /// <summary>
 /// What <see cref="ListBarsView"/> displays.
 /// </summary>
-/// <param name="Bars">The bars, in chronological order.</param>
-public sealed record ListBarsViewModel(IReadOnlyList<BarRow> Bars);
+/// <param name="DataLocation">Where the historical data is, as the user gave it.</param>
+/// <param name="Result">The outcome of the listing.</param>
+public sealed record ListBarsViewModel(string DataLocation, ListBarsResult Result);
