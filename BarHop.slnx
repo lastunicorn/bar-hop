@@ -2,15 +2,19 @@
   <Folder Name="/Ports/">
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Dukascopy/BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Synthetic/BarHop.Adapters.HistoricalDataAccess.Synthetic.csproj" />
-    <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Tests/BarHop.Adapters.HistoricalDataAccess.Tests.csproj" />
     <Project Path="sources/BarHop.Ports.HistoricalDataAccess/BarHop.Ports.HistoricalDataAccess.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="sources/BarHop.Domain.Tests/BarHop.Domain.Tests.csproj" />
+    <Project Path="sources/BarHop.Testing/BarHop.Testing.csproj" />
+    <Project Path="sources/BarHop.UseCases.Tests/BarHop.UseCases.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Tests/Ports/">
+    <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Tests/BarHop.Adapters.HistoricalDataAccess.Tests.csproj" />
+  </Folder>
   <Project Path="sources/BarHop.Cli/BarHop.Cli.csproj" />
-  <Project Path="sources/BarHop.Domain.Tests/BarHop.Domain.Tests.csproj" />
   <Project Path="sources/BarHop.Domain/BarHop.Domain.csproj" />
   <Project Path="sources/BarHop.Presentation/BarHop.Presentation.csproj" />
   <Project Path="sources/BarHop.Strategies/BarHop.Strategies.csproj" />
-  <Project Path="sources/BarHop.Testing/BarHop.Testing.csproj" />
-  <Project Path="sources/BarHop.UseCases.Tests/BarHop.UseCases.Tests.csproj" />
   <Project Path="sources/BarHop.UseCases/BarHop.UseCases.csproj" />
 </Solution>
