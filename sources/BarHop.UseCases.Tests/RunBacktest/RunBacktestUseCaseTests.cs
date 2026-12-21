@@ -38,14 +38,14 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForTheLocationInTheInput()
+	public void AsksTheBarSourceForEveryBarOfTheLocationInTheInput()
 	{
 		barSource.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barSource);
 
 		useCase.Execute(new RunBacktestInput("idle", "eurusd"));
 
-		Assert.Equal(["eurusd"], barSource.RequestedLocations);
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barSource.Requests);
 	}
 
 	[Fact]
@@ -68,7 +68,7 @@ public sealed class RunBacktestUseCaseTests
 
 		useCase.Execute(new RunBacktestInput("unknown", "eurusd"));
 
-		Assert.Empty(barSource.RequestedLocations);
+		Assert.Empty(barSource.Requests);
 	}
 
 	[Fact]

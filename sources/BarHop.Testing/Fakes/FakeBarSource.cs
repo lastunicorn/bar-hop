@@ -3,8 +3,8 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.Testing.Fakes;
 
 /// <summary>
-/// An in-memory <see cref="IBarSource"/>, which records the locations it was asked for. The contract tests of the port
-/// keep it honest.
+/// An in-memory <see cref="IBarSource"/>, which records what it was asked for. The contract tests of the port keep it
+/// honest.
 /// </summary>
 public sealed class FakeBarSource : IBarSource
 {
@@ -14,9 +14,9 @@ public sealed class FakeBarSource : IBarSource
 	private readonly Dictionary<string, BarsResult> resultsByLocation = [];
 
 	/// <summary>
-	/// The locations the bars were asked for, in the order they were asked.
+	/// The locations and the intervals the bars were asked for, in the order they were asked.
 	/// </summary>
-	public List<string> RequestedLocations { get; } = [];
+	public List<BarsRequest> Requests { get; } = [];
 
 	/// <summary>
 	/// Keeps historical data holding the bars, in the given order, at a location.
@@ -55,12 +55,19 @@ public sealed class FakeBarSource : IBarSource
 	}
 
 	/// <inheritdoc/>
-	public BarsResult GetBars(string location)
+	public BarsResult GetBars(string location, TimeInterval interval)
 	{
-		RequestedLocations.Add(location);
+		Requests.Add(new BarsRequest(location, interval));
 
-		return resultsByLocation.TryGetValue(location, out BarsResult? result)
-			? result
-			: BarsResult.NotRead(BarsFailure.NotFound);
+		if (!resultsByLocation.TryGetValue(location, out BarsResult? result))
+			return BarsResult.NotRead(BarsFailure.NotFound);
+
+		if (result is not BarsResult.SuccessResult success)
+			return result;
+
+		IEnumerable<BarDto> bars = success.Bars
+			.Where(x => interval.Contains(x.Time));
+
+		return BarsResult.Success(bars);
 	}
 }

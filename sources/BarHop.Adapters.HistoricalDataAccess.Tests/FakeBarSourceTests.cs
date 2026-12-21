@@ -46,12 +46,18 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	}
 
 	[Fact]
-	public void RecordsTheLocationsItWasAskedFor()
+	public void RecordsTheLocationsAndTheIntervalsItWasAskedFor()
 	{
-		fakeBarSource.GetBars("first");
-		fakeBarSource.GetBars("second");
+		TimeInterval january = new(new DateTime(2026, 1, 1, 0, 0, 0), new DateTime(2026, 2, 1, 0, 0, 0));
+		fakeBarSource.GetBars("first", TimeInterval.Unbounded);
+		fakeBarSource.GetBars("second", january);
 
-		Assert.Equal(["first", "second"], fakeBarSource.RequestedLocations);
+		BarsRequest[] expectedRequests =
+		[
+			new("first", TimeInterval.Unbounded),
+			new("second", january)
+		];
+		Assert.Equal(expectedRequests, fakeBarSource.Requests);
 	}
 
 	[Fact]
@@ -59,7 +65,7 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	{
 		fakeBarSource.StoreMalformed("malformed", [Bar]);
 
-		BarsResult result = fakeBarSource.GetBars("malformed");
+		BarsResult result = fakeBarSource.GetBars("malformed", TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		using IEnumerator<BarDto> bars = success.Bars.GetEnumerator();

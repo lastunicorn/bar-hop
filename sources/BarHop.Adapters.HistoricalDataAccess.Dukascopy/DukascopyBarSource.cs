@@ -25,6 +25,11 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// spread when that export has no row of its time, as on the days Dukascopy misses on one side, or when there is no
 /// such export.
 /// </para>
+/// <para>
+/// Only the bars whose time is within the interval asked for are given. An export whose period, as its name gives it,
+/// does not overlap the interval is skipped, unread, and so is the export of its other side: an export holds the bars
+/// of its period only. Those of the other exports are read whole, since nothing promises that their rows are in order.
+/// </para>
 /// </remarks>
 public sealed class DukascopyBarSource : IBarSource
 {
@@ -34,30 +39,35 @@ public sealed class DukascopyBarSource : IBarSource
 	private static readonly string[] RequiredColumns = ["timestamp", "open", "high", "low", "close"];
 
 	/// <inheritdoc/>
-	public BarsResult GetBars(string location)
+	public BarsResult GetBars(string location, TimeInterval interval)
 	{
 		if (File.Exists(location))
-			return GetFileBars(location);
+			return GetFileBars(location, interval);
 
 		if (Directory.Exists(location))
-			return GetFolderBars(location);
+			return GetFolderBars(location, interval);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
 	}
 
-	private static BarsResult GetFileBars(string path)
+	private static BarsResult GetFileBars(string path, TimeInterval interval)
 	{
 		DukascopyFile? file = DukascopyFile.Parse(path);
 		if (file is null)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		return BarsResult.Success(ReadExport(file));
+		IEnumerable<BarDto> bars = file.Overlaps(interval)
+			? ReadExport(file, interval)
+			: [];
+
+		return BarsResult.Success(bars);
 	}
 
 	/// <summary>
-	/// Reads the bars of an export, with their prices and the spreads the export of its other side gives.
+	/// Reads the bars of an export whose time is within the interval, with their prices and the spreads the export of
+	/// its other side gives.
 	/// </summary>
-	private static IEnumerable<BarDto> ReadExport(DukascopyFile file)
+	private static IEnumerable<BarDto> ReadExport(DukascopyFile file, TimeInterval interval)
 	{
 		DukascopyFile? otherSideFile = FindOtherSide(file);
 		Dictionary<DateTime, DukascopyRow> otherSideRows = otherSideFile is null
@@ -66,6 +76,9 @@ public sealed class DukascopyBarSource : IBarSource
 
 		foreach (DukascopyRow row in ReadFile(file.Path))
 		{
+			if (!interval.Contains(row.Time))
+				continue;
+
 			otherSideRows.TryGetValue(row.Time, out DukascopyRow? otherSideRow);
 
 			decimal? spread = file.Side == PriceSide.Bid
@@ -212,7 +225,7 @@ public sealed class DukascopyBarSource : IBarSource
 		return differences / 4;
 	}
 
-	private static BarsResult GetFolderBars(string path)
+	private static BarsResult GetFolderBars(string path, TimeInterval interval)
 	{
 		EnumerationOptions options = new() { RecurseSubdirectories = true };
 
@@ -229,7 +242,10 @@ public sealed class DukascopyBarSource : IBarSource
 		if (files.Count == 0)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		IEnumerable<BarDto> bars = files.SelectMany(ReadExport);
+		IEnumerable<BarDto> bars = files
+			.Where(x => x.Overlaps(interval))
+			.SelectMany(x => ReadExport(x, interval));
+
 		return BarsResult.Success(bars);
 	}
 }

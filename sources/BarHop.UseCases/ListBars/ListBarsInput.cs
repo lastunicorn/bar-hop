@@ -1,11 +1,16 @@
 namespace DustInTheWind.BarHop.UseCases.ListBars;
 
 /// <summary>
-/// The input of <see cref="ListBarsUseCase"/>. Every bar of the data is listed.
+/// The input of <see cref="ListBarsUseCase"/>. The bars listed are those whose time, the start of their period, is
+/// from the start time, included, to the end time, excluded, on the clock of the bars' times.
 /// </summary>
 /// <param name="DataLocation">Where the historical data is: for now, the path of a file, or of a folder of files.</param>
 /// <param name="Timeframe">
 /// The timeframe to resample the bars to, as the user gave it, such as <c>5m</c>, <c>1h</c> or <c>1d</c>, or
 /// <c>null</c> to list the bars as the data holds them.
 /// </param>
-public sealed record ListBarsInput(string DataLocation, string? Timeframe);
+/// <param name="StartTime">The first time a bar listed may start at, or <c>null</c> to list from the first bar.</param>
+/// <param name="EndTime">
+/// The time from which the bars are no longer listed, or <c>null</c> to list to the last bar.
+/// </param>
+public sealed record ListBarsInput(string DataLocation, string? Timeframe, DateTime? StartTime, DateTime? EndTime);

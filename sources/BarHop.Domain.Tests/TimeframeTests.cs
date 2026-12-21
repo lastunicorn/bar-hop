@@ -250,6 +250,40 @@ public sealed class TimeframeTests
 		Assert.Equal(expectedTimes, times);
 	}
 
+	[Fact]
+	public void RoundsATimeWithinAPeriodUpToTheStartOfTheNextPeriod()
+	{
+		DateTime time = FiveMinutes.RoundUpToPeriodStart(new DateTime(2026, 1, 5, 0, 1, 30));
+
+		Assert.Equal(new DateTime(2026, 1, 5, 0, 5, 0), time);
+	}
+
+	[Fact]
+	public void KeepsATimeAPeriodStartsAt()
+	{
+		DateTime time = FiveMinutes.RoundUpToPeriodStart(new DateTime(2026, 1, 5, 0, 10, 0));
+
+		Assert.Equal(new DateTime(2026, 1, 5, 0, 10, 0), time);
+	}
+
+	[Fact]
+	public void RoundsTheLastPeriodOfADayUpToTheNextMidnight()
+	{
+		Timeframe fourHours = new(TimeSpan.FromHours(4));
+
+		DateTime time = fourHours.RoundUpToPeriodStart(new DateTime(2026, 1, 5, 21, 0, 0));
+
+		Assert.Equal(new DateTime(2026, 1, 6, 0, 0, 0), time);
+	}
+
+	[Fact]
+	public void KeepsTheKindOfTheTimeItRoundsUp()
+	{
+		DateTime time = FiveMinutes.RoundUpToPeriodStart(new DateTime(2026, 1, 5, 0, 1, 0, DateTimeKind.Utc));
+
+		Assert.Equal(DateTimeKind.Utc, time.Kind);
+	}
+
 	private static Bar CreateBar(int minute, decimal open = 1.1m, decimal high = 1.1m, decimal low = 1.1m, decimal close = 1.1m,
 		long? tickVolume = null, long? realVolume = null, decimal? spread = null)
 	{

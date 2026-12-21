@@ -153,4 +153,18 @@ public sealed record Timeframe
 		int decimals = spreads.Max(x => x.Scale);
 		return Math.Round(spreads.Average(), decimals);
 	}
+
+	/// <summary>
+	/// Rounds a time up to the start of a period: the time itself when a period starts at it, or the start of the next
+	/// period. The bars from one such time to another are those that make up the bars <see cref="Resample"/> gives for
+	/// the periods starting between the times they are rounded from, each one whole.
+	/// </summary>
+	public DateTime RoundUpToPeriodStart(DateTime time)
+	{
+		DateTime periodStart = GetPeriodStart(time);
+
+		return periodStart == time
+			? time
+			: periodStart + Duration;
+	}
 }

@@ -46,7 +46,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out IEnumerable<Bar>? bars,
 		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		switch (barSource.GetBars(input.DataLocation))
+		switch (barSource.GetBars(input.DataLocation, TimeInterval.Unbounded))
 		{
 			case BarsResult.SuccessResult success:
 				bars = success.Bars.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));

@@ -6,7 +6,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Synthetic;
 /// Bars made up at random, in place of historical data: 1000 one-minute bars from 2026-01-05, the first one opening
 /// at 1.10000, and each next one at the close of the one before it. The numbers come from <see cref="Random.Shared"/>,
 /// so each enumeration gives other bars. The bars have no volumes and no spread. The location of the data is ignored,
-/// so the bars are always given.
+/// so the bars are always given, those within the interval asked for.
 /// </summary>
 public sealed class RandomBarSource : IBarSource
 {
@@ -36,9 +36,12 @@ public sealed class RandomBarSource : IBarSource
 	private static readonly TimeSpan BarDuration = TimeSpan.FromMinutes(1);
 
 	/// <inheritdoc/>
-	public BarsResult GetBars(string location)
+	public BarsResult GetBars(string location, TimeInterval interval)
 	{
-		return BarsResult.Success(GenerateBars());
+		IEnumerable<BarDto> bars = GenerateBars()
+			.Where(x => interval.Contains(x.Time));
+
+		return BarsResult.Success(bars);
 	}
 
 	private static IEnumerable<BarDto> GenerateBars()

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 
@@ -14,10 +15,14 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// <param name="Timeframe">The length of the bars, as the name writes it: <c>m1</c>, <c>h1</c>.</param>
 /// <param name="Side">The side of the prices it holds.</param>
 /// <param name="Start">The first day it covers.</param>
-internal sealed partial record DukascopyFile(string Path, string Instrument, string Timeframe, PriceSide Side, DateOnly Start)
+/// <param name="End">
+/// The day after the last day it covers, for a whole period, or <c>null</c> for a partial one, whose name ends at its
+/// download time, on a clock the name does not give.
+/// </param>
+internal sealed partial record DukascopyFile(string Path, string Instrument, string Timeframe, PriceSide Side, DateOnly Start, DateOnly? End)
 {
 	/// <summary>
-	/// The format of the start date in the name.
+	/// The format of the dates in the name.
 	/// </summary>
 	private const string DateFormat = "yyyy-MM-dd";
 
@@ -34,9 +39,13 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 		if (!DateOnly.TryParseExact(match.Groups["start"].Value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly start))
 			return null;
 
-		PriceSide side = match.Groups["side"].Value == "bid" ? PriceSide.Bid : PriceSide.Ask;
+		if (!DateOnly.TryParseExact(match.Groups["end"].Value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly end))
+			return null;
 
-		return new DukascopyFile(path, match.Groups["instrument"].Value, match.Groups["timeframe"].Value, side, start);
+		PriceSide side = match.Groups["side"].Value == "bid" ? PriceSide.Bid : PriceSide.Ask;
+		DateOnly? wholePeriodEnd = match.Groups["downloadTime"].Success ? null : end;
+
+		return new DukascopyFile(path, match.Groups["instrument"].Value, match.Groups["timeframe"].Value, side, start, wholePeriodEnd);
 	}
 
 	/// <summary>
@@ -52,6 +61,22 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 			&& other.Start == Start;
 	}
 
-	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}-[0-9]{2})?\.csv\z")]
+	/// <summary>
+	/// Tells whether the period the name gives overlaps an interval, so that the export may hold bars within it. The
+	/// period starts at midnight of its first day, in UTC, as Dukascopy's times are, and ends at midnight of its
+	/// <see cref="End"/>. A partial one is taken to run on, since the clock of its download time is not known.
+	/// </summary>
+	public bool Overlaps(TimeInterval interval)
+	{
+		DateTime start = Start.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+		DateTime? end = End?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+		bool startsBeforeTheIntervalEnds = interval.End is null || start < interval.End;
+		bool endsAfterTheIntervalStarts = end is null || interval.Start is null || end > interval.Start;
+
+		return startsBeforeTheIntervalEnds && endsAfterTheIntervalStarts;
+	}
+
+	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-(?<end>[0-9]{4}-[0-9]{2}-[0-9]{2})(?<downloadTime>T[0-9]{2}-[0-9]{2})?\.csv\z")]
 	private static partial Regex NamePattern();
 }

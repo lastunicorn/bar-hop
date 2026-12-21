@@ -31,6 +31,11 @@ internal sealed class ListBarsView : IView<ListBarsViewModel>
 					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
 				break;
 
+			case ListBarsResult.InvalidTimeIntervalResult:
+				CustomConsole.WriteLineError("The end time is not after the start time. The bars displayed are those starting from the "
+					+ "start time, included, to the end time, excluded.");
+				break;
+
 			case ListBarsResult.BarsNotReadResult barsNotRead:
 				CustomConsole.WriteLineError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;

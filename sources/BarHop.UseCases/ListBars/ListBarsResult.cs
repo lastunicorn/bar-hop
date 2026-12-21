@@ -14,13 +14,19 @@ public abstract record ListBarsResult
 	/// <summary>
 	/// The bars were listed.
 	/// </summary>
-	/// <param name="Bars">The bars, in the order the data holds them, resampled when a timeframe was asked for.</param>
+	/// <param name="Bars">
+	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
+	/// asked for.
+	/// </param>
 	public sealed record SuccessResult(IReadOnlyList<BarRow> Bars) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
-	/// <param name="bars">The bars, in the order the data holds them, resampled when a timeframe was asked for.</param>
+	/// <param name="bars">
+	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
+	/// asked for.
+	/// </param>
 	public static ListBarsResult Success(IReadOnlyList<BarRow> bars)
 	{
 		return new SuccessResult(bars);
@@ -38,6 +44,19 @@ public abstract record ListBarsResult
 	public static ListBarsResult InvalidTimeframe()
 	{
 		return new InvalidTimeframeResult();
+	}
+
+	/// <summary>
+	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
+	/// </summary>
+	public sealed record InvalidTimeIntervalResult : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of an end time that is not after the start time: an <see cref="InvalidTimeIntervalResult"/>.
+	/// </summary>
+	public static ListBarsResult InvalidTimeInterval()
+	{
+		return new InvalidTimeIntervalResult();
 	}
 
 	/// <summary>
