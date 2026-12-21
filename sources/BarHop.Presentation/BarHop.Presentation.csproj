@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Presentation</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Presentation</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ConsoleTools.Commando" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.UseCases\BarHop.UseCases.csproj" />
+	</ItemGroup>
+
+</Project>

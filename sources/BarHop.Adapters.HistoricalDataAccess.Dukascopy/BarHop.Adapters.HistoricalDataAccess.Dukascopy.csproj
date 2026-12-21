@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
+	</ItemGroup>
+
+</Project>

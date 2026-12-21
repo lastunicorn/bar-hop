@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<AssemblyName>barhop</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Cli</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ConsoleTools.Commando.Setup.Microsoft" />
+		<PackageReference Include="DustInTheWind.Switchboard.Setup.Microsoft" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.Dukascopy\BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
+		<ProjectReference Include="..\BarHop.Presentation\BarHop.Presentation.csproj" />
+		<ProjectReference Include="..\BarHop.UseCases\BarHop.UseCases.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Built first, but not referenced: the strategies are loaded as plug-ins, from plugins/. -->
+		<ProjectReference Include="..\BarHop.Strategies\BarHop.Strategies.csproj" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<!-- The files of the strategies project's output, which go into plugins/ beside the executable. -->
+	<Target Name="GetStrategiesFiles">
+		<MSBuild Projects="..\BarHop.Strategies\BarHop.Strategies.csproj" Targets="GetTargetPath">
+			<Output TaskParameter="TargetOutputs" ItemName="StrategiesAssembly" />
+		</MSBuild>
+		<PropertyGroup>
+			<StrategiesOutputDir>@(StrategiesAssembly->'%(RootDir)%(Directory)')</StrategiesOutputDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<StrategiesFile Include="$(StrategiesOutputDir)*.*" />
+		</ItemGroup>
+	</Target>
+
+	<!--
+		Recorded as files the build writes, so that dotnet clean deletes them, and the next build deletes those that a build
+		no longer writes, such as the files of a renamed assembly. Recording them after the build would be too late.
+	-->
+	<Target Name="CopyStrategiesToOutput" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="GetStrategiesFiles">
+		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true">
+			<Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+		</Copy>
+	</Target>
+
+	<Target Name="CopyStrategiesToPublishDirectory" AfterTargets="Publish" DependsOnTargets="GetStrategiesFiles">
+		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
+	</Target>
+
+</Project>

@@ -8,7 +8,7 @@
 
 	<PropertyGroup>
 		<Company>Dust in the Wind</Company>
-		<Product>Trading Backtest</Product>
+		<Product>BarHop</Product>
 		<Copyright>Copyright © 2026 Dust in the Wind</Copyright>
 		<Version>0.0.0.0</Version>
 		<Description>Console app to test trading strategies on real data.</Description>
@@ -20,8 +20,8 @@
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 
-		<PackageProjectUrl>https://github.com/lastunicorn/trading-backtest-csharp</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/lastunicorn/trading-backtest-csharp</RepositoryUrl>
+		<PackageProjectUrl>https://github.com/lastunicorn/barhop</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/lastunicorn/barhop</RepositoryUrl>
 	</PropertyGroup>
 
 	<ItemGroup>

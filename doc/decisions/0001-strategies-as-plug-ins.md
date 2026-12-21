@@ -12,7 +12,7 @@ The strategies are now plug-ins, loaded from the `.dll` files of `plugins/`, bes
 
 ### The strategies are plug-ins, outside the domain
 
-The domain keeps the contract a strategy implements: `IStrategy`, `BarDecision` and `PositionOpening`. The strategies themselves are in `TradingBacktest.Strategies`, a project that nothing references at compile time: the Cli builds it first and copies its output into `plugins/`. It depends on the domain's contract, and on Switchboard's `PluginAttribute`, which names each strategy.
+The domain keeps the contract a strategy implements: `IStrategy`, `BarDecision` and `PositionOpening`. The strategies themselves are in `BarHop.Strategies`, a project that nothing references at compile time: the Cli builds it first and copies its output into `plugins/`. It depends on the domain's contract, and on Switchboard's `PluginAttribute`, which names each strategy.
 
 The blueprint has no part for plug-ins. A strategy is business logic, since it decides trades from bars, but it lives outside the domain so that it can be added, replaced or removed without rebuilding the application. The domain is pure again, as the `Random.Shared` exception left with `RandomStrategy`. It stays a temporary exception in the strategies project, until a strategy is given its randomness, by its constructor or otherwise.
 
@@ -29,7 +29,7 @@ It may, because the factory does no I/O: it looks names up among types already l
 
 ## Consequences
 
-- `TradingBacktest.UseCases` references `Switchboard`. Nothing checks yet that only the composition root calls `PluginLoader`. An architecture test can, once there is one.
+- `BarHop.UseCases` references `Switchboard`. Nothing checks yet that only the composition root calls `PluginLoader`. An architecture test can, once there is one.
 - A strategy is named by its `[Plugin("name")]` attribute, or after its class without one. Two strategies with one name, a missing `plugins/` directory, or a strategy that fails to load stop the application at startup, with exit code 1.
 - A strategy built against a newer version of the domain than the application's gets the application's version.
 - Building or publishing the Cli copies the strategies into `plugins/`, so `dotnet run` works as before.

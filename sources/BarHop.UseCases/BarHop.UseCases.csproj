@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.UseCases</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.UseCases</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="DustInTheWind.Switchboard" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Domain\BarHop.Domain.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
+	</ItemGroup>
+
+</Project>

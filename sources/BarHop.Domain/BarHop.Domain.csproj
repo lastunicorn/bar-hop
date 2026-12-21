@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Domain</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Domain</RootNamespace>
+	</PropertyGroup>
+
+</Project>

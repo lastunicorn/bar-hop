@@ -1,0 +1,60 @@
+namespace DustInTheWind.BarHop.Domain.Sessions;
+
+/// <summary>
+/// A trading session: the part of each day it runs, from a time of day to another, each one on the clock of its own
+/// time zone, so that the two may be in different zones. It runs past midnight when its end comes before its start.
+/// Its instants in UTC change from day to day when a zone's offset from UTC changes, with daylight saving time.
+/// </summary>
+public sealed class TradingSession
+{
+	/// <summary>
+	/// Creates a trading session.
+	/// </summary>
+	/// <exception cref="ArgumentException">The name is empty, or only spaces.</exception>
+	public TradingSession(string name, ZonedTime start, ZonedTime end)
+	{
+		if (string.IsNullOrWhiteSpace(name))
+			throw new ArgumentException("A trading session has a name.", nameof(name));
+
+		Name = name;
+		Start = start;
+		End = end;
+	}
+
+	/// <summary>
+	/// The name the session is known by, such as London.
+	/// </summary>
+	public string Name { get; }
+
+	/// <summary>
+	/// The time of day the session starts at.
+	/// </summary>
+	public ZonedTime Start { get; }
+
+	/// <summary>
+	/// The time of day the session ends at, the first instant after it.
+	/// </summary>
+	public ZonedTime End { get; }
+
+	/// <summary>
+	/// The period the session runs on, from its start on a day to the first time its end comes after it. The day is a date
+	/// on the clock of the start's time zone.
+	/// </summary>
+	/// <param name="date">The day the session starts on, on the clock of the start's time zone.</param>
+	public TradingSessionPeriod GetPeriodStartingOn(DateOnly date)
+	{
+		DateTime start = Start.ToUtc(date);
+
+		// In a zone behind the start's, the end may come after the start on the day before.
+		DateOnly endDate = date.AddDays(-1);
+		DateTime end = End.ToUtc(endDate);
+
+		while (end <= start)
+		{
+			endDate = endDate.AddDays(1);
+			end = End.ToUtc(endDate);
+		}
+
+		return new TradingSessionPeriod(this, start, end);
+	}
+}

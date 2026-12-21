@@ -24,10 +24,10 @@ jobs:
             10.0.x
 
       - name: Restore
-        run: dotnet restore ./TradingBacktest.slnx --configfile ./nuget.config
+        run: dotnet restore ./BarHop.slnx --configfile ./nuget.config
 
       - name: Build
-        run: dotnet build ./TradingBacktest.slnx -c Release --no-restore
+        run: dotnet build ./BarHop.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet test ./TradingBacktest.slnx -c Release --no-build
+        run: dotnet test ./BarHop.slnx -c Release --no-build

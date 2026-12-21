@@ -1,0 +1,28 @@
+namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+/// <summary>
+/// Where the historical bars a backtest runs on come from.
+/// </summary>
+public interface IBarSource
+{
+	/// <summary>
+	/// Gives the bars of the historical data at a location, synchronously. Whether there is data at the location is
+	/// known at once, while its bars may be read as they are enumerated, so a caller enumerates them once. They come in
+	/// the order the data holds them, which is chronological for well-formed data, with the prices it records: nothing
+	/// is sorted, deduplicated or repaired, so the data's own anomalies reach the caller. A volume or a spread the data
+	/// does not record is <c>null</c>, and a spread is in the unit of the prices. Data without bars gives none.
+	/// </summary>
+	/// <param name="location">
+	/// Where the data is, in the form the source understands: the path of a file or a folder, a table, the key of a data
+	/// set. How to reach the place holding it, such as a database's connection string, is the source's own
+	/// configuration.
+	/// </param>
+	/// <returns>
+	/// The bars, as plain data, for the caller to turn into the domain's bars, or why there are none: nothing at the
+	/// location, or nothing there in a format the source reads.
+	/// </returns>
+	/// <exception cref="InvalidDataException">
+	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.
+	/// </exception>
+	BarsResult GetBars(string location);
+}

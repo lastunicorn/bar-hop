@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Strategies</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Strategies</RootNamespace>
+		<EnableDynamicLoading>true</EnableDynamicLoading>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Shared with the application that loads the strategies, so left out of the output. -->
+		<PackageReference Include="DustInTheWind.Switchboard" ExcludeAssets="runtime" />
+		<ProjectReference Include="..\BarHop.Domain\BarHop.Domain.csproj" Private="false" ExcludeAssets="runtime" />
+	</ItemGroup>
+
+</Project>
