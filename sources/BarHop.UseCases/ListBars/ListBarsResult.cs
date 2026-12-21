@@ -14,16 +14,30 @@ public abstract record ListBarsResult
 	/// <summary>
 	/// The bars were listed.
 	/// </summary>
-	/// <param name="Bars">The bars, in the order the data holds them.</param>
+	/// <param name="Bars">The bars, in the order the data holds them, resampled when a timeframe was asked for.</param>
 	public sealed record SuccessResult(IReadOnlyList<BarRow> Bars) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
-	/// <param name="bars">The bars, in the order the data holds them.</param>
+	/// <param name="bars">The bars, in the order the data holds them, resampled when a timeframe was asked for.</param>
 	public static ListBarsResult Success(IReadOnlyList<BarRow> bars)
 	{
 		return new SuccessResult(bars);
+	}
+
+	/// <summary>
+	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
+	/// duration that divides a day.
+	/// </summary>
+	public sealed record InvalidTimeframeResult : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe that is not one: an <see cref="InvalidTimeframeResult"/>.
+	/// </summary>
+	public static ListBarsResult InvalidTimeframe()
+	{
+		return new InvalidTimeframeResult();
 	}
 
 	/// <summary>

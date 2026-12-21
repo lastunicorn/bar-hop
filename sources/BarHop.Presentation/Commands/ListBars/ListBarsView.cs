@@ -8,7 +8,7 @@ using DustInTheWind.BarHop.UseCases.ListBars;
 namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 
 /// <summary>
-/// Displays the historical data bars as a table, one row per bar, or why they could not be read. The columns of the
+/// Displays the historical data bars as a table, one row per bar, or why they could not be listed. The columns of the
 /// volumes and of the spread are displayed only when some bar has a value for them.
 /// </summary>
 internal sealed class ListBarsView : IView<ListBarsViewModel>
@@ -24,6 +24,11 @@ internal sealed class ListBarsView : IView<ListBarsViewModel>
 		{
 			case ListBarsResult.SuccessResult success:
 				DisplayBars(success.Bars);
+				break;
+
+			case ListBarsResult.InvalidTimeframeResult:
+				CustomConsole.WriteLineError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
+					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
 				break;
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
