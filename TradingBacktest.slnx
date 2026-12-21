@@ -6,6 +6,7 @@
     <Project Path="sources/TradingBacktest.Ports.HistoricalDataAccess/TradingBacktest.Ports.HistoricalDataAccess.csproj" />
   </Folder>
   <Project Path="sources/TradingBacktest.Cli/TradingBacktest.Cli.csproj" />
+  <Project Path="sources/TradingBacktest.Domain.Tests/TradingBacktest.Domain.Tests.csproj" />
   <Project Path="sources/TradingBacktest.Domain/TradingBacktest.Domain.csproj" />
   <Project Path="sources/TradingBacktest.Presentation/TradingBacktest.Presentation.csproj" />
   <Project Path="sources/TradingBacktest.Strategies/TradingBacktest.Strategies.csproj" />
