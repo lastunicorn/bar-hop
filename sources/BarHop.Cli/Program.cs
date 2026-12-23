@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
 using DustInTheWind.Switchboard.Setup.Microsoft;
 using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
@@ -18,23 +19,18 @@ namespace DustInTheWind.BarHop.Cli;
 /// </summary>
 internal static class Program
 {
-	private static async Task Main(string[] args)
-	{
-		try
-		{
-			Application application = ApplicationBuilder.Create()
-				.RegisterCommandsFrom(typeof(RunBacktestCommand).Assembly)
-				.ConfigureServices(ConfigureServices)
-				.HandleExceptions(HandleUnexpectedException)
-				.Build();
+	private static readonly IConsoleOutput ConsoleOutput = new SystemConsoleOutput();
 
-			await application.RunAsync(args);
-		}
-		catch (Exception exception)
-		{
-			// ConfigureServices runs at once, outside HandleExceptions: strategies that fail to load land here.
-			ReportUnexpectedException(exception);
-		}
+	private static async Task<int> Main(string[] args)
+	{
+		// RunAsync builds the application under HandleExceptions too: strategies that fail to load reach it.
+		return await ApplicationBuilder.Create()
+			.RegisterCommandsFrom(typeof(RunBacktestCommand).Assembly)
+			.ConfigureServices(ConfigureServices)
+			.HandleUnknownArguments(UnknownArgumentHandling.Error)
+			.UseConsoleOutput(ConsoleOutput)
+			.HandleExceptions(HandleUnexpectedException)
+			.RunAsync(args);
 	}
 
 	private static void ConfigureServices(IServiceCollection services)
@@ -51,18 +47,10 @@ internal static class Program
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
 	{
-		ReportUnexpectedException(e.Exception);
-		e.IsHandled = true;
-	}
-
-	private static void ReportUnexpectedException(Exception exception)
-	{
+		// Commando writes the message to stderr, and exits with code 1. Debug builds write the stack trace instead.
 #if DEBUG
-		CustomConsole.WriteLineError(exception);
-#else
-		CustomConsole.WriteLineError(exception.Message);
+		ConsoleOutput.Error.WriteLine(e.Exception.ToString(), CustomConsole.ErrorColor);
+		e.IsHandled = true;
 #endif
-
-		Environment.ExitCode = 1;
 	}
 }

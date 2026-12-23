@@ -22,16 +22,12 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public string DataLocation { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Runs the backtest. The process exits with code 1 when no strategy has the name given, or when the bars of the
-	/// historical data could not be read.
+	/// Runs the backtest.
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
 		RunBacktestInput input = new(StrategyName, DataLocation);
 		RunBacktestResult result = runBacktest.Execute(input);
-
-		if (result is not RunBacktestResult.SuccessResult)
-			Environment.ExitCode = 1;
 
 		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, result));
 	}

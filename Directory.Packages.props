@@ -5,8 +5,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageVersion Include="ConsoleTools.Commando" Version="2.1.0" />
-		<PackageVersion Include="ConsoleTools.Commando.Setup.Microsoft" Version="2.1.0" />
+		<PackageVersion Include="ConsoleTools.Commando" Version="3.0.0-beta" />
+		<PackageVersion Include="ConsoleTools.Commando.Setup.Microsoft" Version="3.0.0-beta" />
 		<PackageVersion Include="DustInTheWind.Switchboard" Version="0.2.0" />
 		<PackageVersion Include="DustInTheWind.Switchboard.Setup.Microsoft" Version="0.2.0" />
 		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />

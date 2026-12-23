@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.BarHop.UseCases.RunBacktest;
 
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
@@ -8,4 +9,11 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// <param name="StrategyName">The name of the strategy asked for, as the user gave it.</param>
 /// <param name="DataLocation">Where the historical data is, as the user gave it.</param>
 /// <param name="Result">The outcome of the backtest.</param>
-public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, RunBacktestResult Result);
+public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, RunBacktestResult Result) : IHasExitCode
+{
+	/// <summary>
+	/// The exit code of the process: 1 when no strategy has the name given, or when the bars of the historical data could
+	/// not be read, and 0 when the backtest ran.
+	/// </summary>
+	public int ExitCode => Result is RunBacktestResult.SuccessResult ? 0 : 1;
+}

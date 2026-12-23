@@ -38,28 +38,14 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	public DateTime? EndTime { get; set; }
 
 	/// <summary>
-	/// Lists the bars. The process exits with code 1 when the timeframe is not one, the end time is not after the start
-	/// time, or the bars could not be read.
+	/// Lists the bars. Commando takes a time given with an offset, such as <c>2026-01-05T10:00Z</c>, to UTC, the clock of
+	/// the bars' times, and keeps a time without an offset as given.
 	/// </summary>
 	public Task<ListBarsViewModel> Execute()
 	{
-		ListBarsInput input = new(DataLocation, Timeframe, ToBarsClock(StartTime), ToBarsClock(EndTime));
+		ListBarsInput input = new(DataLocation, Timeframe, StartTime, EndTime);
 		ListBarsResult result = listBars.Execute(input);
 
-		if (result is not ListBarsResult.SuccessResult)
-			Environment.ExitCode = 1;
-
 		return Task.FromResult(new ListBarsViewModel(DataLocation, Timeframe, result));
-	}
-
-	/// <summary>
-	/// Commando reads a time given with an offset, such as <c>2026-01-05T10:00Z</c>, on the local clock: it is taken to
-	/// UTC, the clock of the bars' times. A time without an offset is kept as given.
-	/// </summary>
-	private static DateTime? ToBarsClock(DateTime? time)
-	{
-		return time?.Kind == DateTimeKind.Local
-			? time.Value.ToUniversalTime()
-			: time;
 	}
 }

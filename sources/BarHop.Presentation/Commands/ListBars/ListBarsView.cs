@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls;
 using DustInTheWind.ConsoleTools.Controls.Tables;
@@ -8,17 +7,17 @@ using DustInTheWind.BarHop.UseCases.ListBars;
 namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 
 /// <summary>
-/// Displays the historical data bars as a table, one row per bar, or why they could not be listed. The columns of the
-/// volumes and of the spread are displayed only when some bar has a value for them.
+/// Displays the historical data bars as a table, one row per bar, or, on stderr, why they could not be listed. The
+/// columns of the volumes and of the spread are displayed only when some bar has a value for them.
 /// </summary>
-internal sealed class ListBarsView : IView<ListBarsViewModel>
+internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 {
 	private const string TimeFormat = "yyyy-MM-dd HH:mm";
 
 	/// <summary>
 	/// Displays the outcome of the listing.
 	/// </summary>
-	public void Display(ListBarsViewModel viewModel)
+	public override void Display(ListBarsViewModel viewModel)
 	{
 		switch (viewModel.Result)
 		{
@@ -27,17 +26,17 @@ internal sealed class ListBarsView : IView<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.InvalidTimeframeResult:
-				CustomConsole.WriteLineError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
+				WriteError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
 					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
 				break;
 
 			case ListBarsResult.InvalidTimeIntervalResult:
-				CustomConsole.WriteLineError("The end time is not after the start time. The bars displayed are those starting from the "
+				WriteError("The end time is not after the start time. The bars displayed are those starting from the "
 					+ "start time, included, to the end time, excluded.");
 				break;
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
-				CustomConsole.WriteLineError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;
 
 			default:

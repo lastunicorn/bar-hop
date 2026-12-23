@@ -24,15 +24,12 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : ICon
 	public List<string> SessionNames { get; set; } = [];
 
 	/// <summary>
-	/// Lists the sessions. The process exits with code 1 when a name is the name of no known session.
+	/// Lists the sessions.
 	/// </summary>
 	public Task<ListSessionsViewModel> Execute()
 	{
 		ListSessionsInput input = new(Date, SessionNames);
 		ListSessionsResult result = listSessions.Execute(input);
-
-		if (result is not ListSessionsResult.SuccessResult)
-			Environment.ExitCode = 1;
 
 		return Task.FromResult(new ListSessionsViewModel(Date, result));
 	}

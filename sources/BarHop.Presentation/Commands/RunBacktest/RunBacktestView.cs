@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls;
 using DustInTheWind.ConsoleTools.Controls.Tables;
@@ -10,9 +9,9 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
 /// Displays the positions opened by the backtest as a table, one row per position,
-/// or why the backtest could not be run.
+/// or, on stderr, why the backtest could not be run.
 /// </summary>
-internal sealed class RunBacktestView : IView<RunBacktestViewModel>
+internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
 	private const string TimeFormat = "yyyy-MM-dd HH:mm";
 	private const string Missing = "-";
@@ -20,7 +19,7 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 	/// <summary>
 	/// Displays the outcome of the backtest.
 	/// </summary>
-	public void Display(RunBacktestViewModel viewModel)
+	public override void Display(RunBacktestViewModel viewModel)
 	{
 		switch (viewModel.Result)
 		{
@@ -33,7 +32,7 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
-				CustomConsole.WriteLineError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;
 
 			default:
@@ -81,7 +80,7 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 		};
 	}
 
-	private static void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)
+	private void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)
 	{
 		string knownStrategies = knownStrategyNames.Count switch
 		{
@@ -90,6 +89,6 @@ internal sealed class RunBacktestView : IView<RunBacktestViewModel>
 			_ => $"The strategies are: {string.Join(", ", knownStrategyNames)}."
 		};
 
-		CustomConsole.WriteLineError($"There is no strategy named '{strategyName}'. {knownStrategies}");
+		WriteError($"There is no strategy named '{strategyName}'. {knownStrategies}");
 	}
 }
