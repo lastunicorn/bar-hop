@@ -8,23 +8,23 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Tests;
 /// Runs the contract of the port against the fake the other tests use, so that it cannot drift from the real adapters,
 /// plus what is particular to the fake.
 /// </summary>
-public sealed class FakeBarSourceTests : BarSourceContract
+public sealed class FakeBarStoreTests : BarStoreContract
 {
 	private static readonly BarDto Bar = new(new DateTime(2026, 1, 5, 0, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, null, null, null);
 
-	private readonly FakeBarSource fakeBarSource = new();
+	private readonly FakeBarStore fakeBarStore = new();
 
 	protected override string MissingLocation => "missing";
 
-	protected override IBarSource CreateBarSource()
+	protected override IBarStore CreateBarStore()
 	{
-		return fakeBarSource;
+		return fakeBarStore;
 	}
 
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
 		const string location = "bars";
-		fakeBarSource.Store(location, bars);
+		fakeBarStore.Store(location, bars);
 
 		return location;
 	}
@@ -32,7 +32,7 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	protected override string StoreUnknownFormat()
 	{
 		const string location = "unknown-format";
-		fakeBarSource.StoreUnknownFormat(location);
+		fakeBarStore.StoreUnknownFormat(location);
 
 		return location;
 	}
@@ -40,7 +40,7 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	protected override string StoreMalformed()
 	{
 		const string location = "malformed";
-		fakeBarSource.StoreMalformed(location, []);
+		fakeBarStore.StoreMalformed(location, []);
 
 		return location;
 	}
@@ -53,7 +53,7 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
 		const string location = "unknown-format";
-		fakeBarSource.RefuseSaving(location, SaveBarsFailure.UnknownFormat);
+		fakeBarStore.RefuseSaving(location, SaveBarsFailure.UnknownFormat);
 
 		return location;
 	}
@@ -62,23 +62,23 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	public void RecordsTheLocationsAndTheIntervalsItWasAskedFor()
 	{
 		TimeInterval january = new(new DateTime(2026, 1, 1, 0, 0, 0), new DateTime(2026, 2, 1, 0, 0, 0));
-		fakeBarSource.GetBars("first", TimeInterval.Unbounded);
-		fakeBarSource.GetBars("second", january);
+		fakeBarStore.GetBars("first", TimeInterval.Unbounded);
+		fakeBarStore.GetBars("second", january);
 
 		BarsRequest[] expectedRequests =
 		[
 			new("first", TimeInterval.Unbounded),
 			new("second", january)
 		];
-		Assert.Equal(expectedRequests, fakeBarSource.Requests);
+		Assert.Equal(expectedRequests, fakeBarStore.Requests);
 	}
 
 	[Fact]
 	public void GivesTheBarsBeforeTheErrorOfMalformedData()
 	{
-		fakeBarSource.StoreMalformed("malformed", [Bar]);
+		fakeBarStore.StoreMalformed("malformed", [Bar]);
 
-		BarsResult result = fakeBarSource.GetBars("malformed", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("malformed", TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		using IEnumerator<BarDto> bars = success.Bars.GetEnumerator();
@@ -91,9 +91,9 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	public void GivesBackTheVolumesAndTheSpreadsItSaved()
 	{
 		BarDto barWithVolumesAndSpread = Bar with { TickVolume = 42, RealVolume = 1500, Spread = 0.000025m };
-		fakeBarSource.SaveBars("saved", [barWithVolumesAndSpread]);
+		fakeBarStore.SaveBars("saved", [barWithVolumesAndSpread]);
 
-		BarsResult result = fakeBarSource.GetBars("saved", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([barWithVolumesAndSpread], success.Bars);
@@ -102,9 +102,9 @@ public sealed class FakeBarSourceTests : BarSourceContract
 	[Fact]
 	public void ReturnsTheFailureItWasToldToSavingAtALocation()
 	{
-		fakeBarSource.RefuseSaving("eurusd", SaveBarsFailure.BarOutsidePeriod);
+		fakeBarStore.RefuseSaving("eurusd", SaveBarsFailure.BarOutsidePeriod);
 
-		SaveBarsResult result = fakeBarSource.SaveBars("eurusd", [Bar]);
+		SaveBarsResult result = fakeBarStore.SaveBars("eurusd", [Bar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}

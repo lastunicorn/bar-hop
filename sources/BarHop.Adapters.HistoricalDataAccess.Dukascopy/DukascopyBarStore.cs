@@ -39,7 +39,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// side, which the export saved would be read with.
 /// </para>
 /// </remarks>
-public sealed class DukascopyBarSource : IBarSource
+public sealed class DukascopyBarStore : IBarStore
 {
 	/// <summary>
 	/// The columns every export has, in the order <see cref="FindColumns"/> gives their positions.

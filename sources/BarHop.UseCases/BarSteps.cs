@@ -15,16 +15,16 @@ internal static class BarSteps
 	/// time, included, to the end time, excluded, when given. When resampled, the bars read are the resampled ones
 	/// starting within the interval, each one made of all its bars, even those after the end time.
 	/// </summary>
-	/// <param name="barSource">The source of the bars.</param>
+	/// <param name="barStore">The store the bars are read from.</param>
 	/// <param name="dataLocation">Where the historical data is.</param>
 	/// <param name="timeframe">The timeframe, as the user gave it, or <c>null</c> to read the bars as the data holds them.</param>
 	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
 	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
 	/// <returns>
 	/// The bars, read as they are enumerated, or why there are none: a timeframe that is not one or an end time not after
-	/// the start time, found before the source is asked, or bars the source could not read.
+	/// the start time, found before the store is asked, or bars the store could not read.
 	/// </returns>
-	public static ReadBarsResult ReadBars(IBarSource barSource, string dataLocation, string? timeframe, DateTime? startTime,
+	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, string? timeframe, DateTime? startTime,
 		DateTime? endTime)
 	{
 		Timeframe? parsedTimeframe = null;
@@ -37,7 +37,7 @@ internal static class BarSteps
 
 		TimeInterval interval = CreateInterval(parsedTimeframe, startTime, endTime);
 
-		switch (barSource.GetBars(dataLocation, interval))
+		switch (barStore.GetBars(dataLocation, interval))
 		{
 			case BarsResult.SuccessResult success:
 				IEnumerable<Bar> bars = success.Bars

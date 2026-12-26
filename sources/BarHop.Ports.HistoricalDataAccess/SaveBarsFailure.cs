@@ -1,18 +1,18 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// Why an <see cref="IBarSource"/> could not save bars as historical data at a location.
+/// Why an <see cref="IBarStore"/> could not save bars as historical data at a location.
 /// </summary>
 public enum SaveBarsFailure
 {
 	/// <summary>
-	/// The location is not one the source saves its format at, such as the path of a file its format does not name
+	/// The location is not one the store saves its format at, such as the path of a file its format does not name
 	/// so, from which it would not read the bars back.
 	/// </summary>
 	UnknownFormat,
 
 	/// <summary>
-	/// There is something at the location already, which the source does not replace, or data the bars saved there
+	/// There is something at the location already, which the store does not replace, or data the bars saved there
 	/// would be read with, such as the other side of the same prices.
 	/// </summary>
 	AlreadyExists,

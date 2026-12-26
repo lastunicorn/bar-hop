@@ -1,7 +1,7 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// What <see cref="IBarSource.SaveBars"/> returns: one of the records nested in it.
+/// What <see cref="IBarStore.SaveBars"/> returns: one of the records nested in it.
 /// </summary>
 public abstract record SaveBarsResult
 {

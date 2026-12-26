@@ -6,11 +6,11 @@ using DustInTheWind.BarHop.Testing.Contracts;
 namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Tests;
 
 /// <summary>
-/// Runs the contract of the port against <see cref="HistDataBarSource"/>, with real downloads in a temporary directory,
+/// Runs the contract of the port against <see cref="HistDataBarStore"/>, with real downloads in a temporary directory,
 /// plus what is particular to HistData: the names of its downloads, and its clock, from which the times of the bars are
 /// taken to UTC.
 /// </summary>
-public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
+public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 {
 	/// <summary>
 	/// The name HistData gives the download of January 2026.
@@ -60,14 +60,14 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 
 	protected override string MissingLocation => Path.Combine(directory.FullName, "missing");
 
-	protected override IBarSource CreateBarSource()
+	protected override IBarStore CreateBarStore()
 	{
-		return new HistDataBarSource();
+		return new HistDataBarStore();
 	}
 
 	/// <summary>
 	/// Keeps the bars in the download of their year, with their times on HistData's clock. The download is named after
-	/// the year of the bars, since the source skips a download whose period is outside the interval asked for.
+	/// the year of the bars, since the store skips a download whose period is outside the interval asked for.
 	/// </summary>
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
@@ -134,7 +134,7 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	}
 
 	/// <summary>
-	/// Gives the path of the download of the year of the bars, in a folder that does not exist yet, which the source
+	/// Gives the path of the download of the year of the bars, in a folder that does not exist yet, which the store
 	/// creates.
 	/// </summary>
 	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
@@ -156,9 +156,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void GivesTheTimesInUtcFromNewYorksClockBefore2019AndLondonsMinusFiveHoursFromThen(string date, string timeOfDay, string expectedTime)
 	{
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto bar = Assert.Single(success.Bars);
@@ -171,9 +171,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ThrowsInvalidDataExceptionForATimeTheClockSkips(string date, string timeOfDay)
 	{
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
@@ -185,9 +185,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ThrowsInvalidDataExceptionForATimeTheClockReadsTwice(string date, string timeOfDay)
 	{
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
@@ -197,9 +197,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void GivesNoVolumesWhateverTheLastColumnHolds()
 	{
 		string location = WriteFile(JanuaryDownloadName, ["2026.01.05,10:00,1.10000,1.10020,1.09990,1.10010,25"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -212,9 +212,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ReturnsUnknownFormatForAFileNotNamedAsADownload(string fileName)
 	{
 		string location = WriteFile(fileName, [JanuaryLine]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -225,9 +225,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 		WriteFile(Path.Combine("a", FebruaryDownloadName), [FebruaryLine]);
 		WriteFile(Path.Combine("b", JanuaryDownloadName), [JanuaryLine]);
 		WriteFile(Path.Combine("c", "DAT_MT_EURUSD_M1_2025.csv"), ["2025.06.02,10:00,1.1,1.1,1.1,1.1,0"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto juneBar = new(new DateTime(2025, 6, 2, 14, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
@@ -240,9 +240,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 		WriteFile(JanuaryDownloadName, [JanuaryLine]);
 		WriteFile("DAT_MT_EURUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
 		WriteFile("notes.csv", ["Not a download."]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -253,9 +253,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		WriteFile("DAT_MT_EURUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
 		WriteFile("notes.csv", ["Not a download."]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -265,9 +265,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		WriteFile(JanuaryDownloadName, [JanuaryLine]);
 		WriteFile(FebruaryDownloadName, [MalformedLine]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(directory.FullName, new TimeInterval(null, FebruaryStart));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(null, FebruaryStart));
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -278,9 +278,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		WriteFile(JanuaryDownloadName, [MalformedLine]);
 		WriteFile(FebruaryDownloadName, [FebruaryLine]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(directory.FullName, new TimeInterval(FebruaryStart, null));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(FebruaryStart, null));
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([FebruaryBar], success.Bars);
@@ -290,9 +290,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ReadsADownloadToTheEndOfItsPeriodOnHistDatasClock()
 	{
 		string location = WriteFile(JanuaryDownloadName, ["2026.01.31,23:30,1.1,1.1,1.1,1.1,0"]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto lastBarOfJanuary = new(new DateTime(2026, 2, 1, 4, 30, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
@@ -303,9 +303,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void GivesNoBarsOfADownloadWhosePeriodIsOutsideTheIntervalWithoutReadingIt()
 	{
 		string location = WriteFile(JanuaryDownloadName, [MalformedLine]);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		BarsResult result = barSource.GetBars(location, new TimeInterval(FebruaryStart, null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(FebruaryStart, null));
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Empty(success.Bars);
@@ -315,9 +315,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void SavesTheBarsAsHistDataWritesItsDownloads()
 	{
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		barSource.SaveBars(location, [JanuaryBar]);
+		barStore.SaveBars(location, [JanuaryBar]);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -332,9 +332,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{expectedDate[..4]}.csv");
 		BarDto bar = new(DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		barSource.SaveBars(location, [bar]);
+		barStore.SaveBars(location, [bar]);
 
 		Assert.Equal([$"{expectedDate},{expectedTimeOfDay},1.1,1.1,1.1,1.1,0"], File.ReadAllLines(location));
 	}
@@ -343,9 +343,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void SavesNeitherTheVolumesNorTheSpread()
 	{
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		barSource.SaveBars(location, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
+		barStore.SaveBars(location, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -357,9 +357,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ReturnsUnknownFormatForAPathNotNamedAsADownload(string fileName)
 	{
 		string location = Path.Combine(directory.FullName, fileName);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), result);
 		Assert.False(File.Exists(location));
@@ -370,9 +370,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		Directory.CreateDirectory(location);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
 	}
@@ -381,9 +381,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	public void ReturnsBarOutsidePeriodAndSavesNothingForABarOutsideThePeriodOfTheName()
 	{
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar, FebruaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar, FebruaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 		Assert.False(File.Exists(location));
@@ -394,9 +394,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		BarDto firstBarOfJanuaryInUtc = JanuaryBar with { Time = new DateTime(2026, 1, 1, 3, 0, 0) }; // 2025-12-31 22:00 there.
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barSource.SaveBars(location, [firstBarOfJanuaryInUtc]);
+		SaveBarsResult result = barStore.SaveBars(location, [firstBarOfJanuaryInUtc]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}
@@ -408,9 +408,9 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	{
 		BarDto bar = JanuaryBar with { Time = DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) };
 		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{time[..4]}.csv");
-		HistDataBarSource barSource = new();
+		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barSource.SaveBars(location, [bar]);
+		SaveBarsResult result = barStore.SaveBars(location, [bar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime), result);
 		Assert.False(File.Exists(location));

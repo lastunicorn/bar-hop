@@ -36,7 +36,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// clock reads once, which a bar starting at midnight UTC on the last Sunday of October, from 2019, does not.
 /// </para>
 /// </remarks>
-public sealed class HistDataBarSource : IBarSource
+public sealed class HistDataBarStore : IBarStore
 {
 	/// <inheritdoc/>
 	public BarsResult GetBars(string location, TimeInterval interval)

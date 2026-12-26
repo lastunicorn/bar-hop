@@ -3,10 +3,10 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.Testing.Fakes;
 
 /// <summary>
-/// An in-memory <see cref="IBarSource"/>, which records what bars it was asked for, and keeps those it saves. The
+/// An in-memory <see cref="IBarStore"/>, which records what bars it was asked for, and keeps those it saves. The
 /// contract tests of the port keep it honest.
 /// </summary>
-public sealed class FakeBarSource : IBarSource
+public sealed class FakeBarStore : IBarStore
 {
 	/// <summary>
 	/// What <see cref="GetBars"/> returns for each location kept.
@@ -32,7 +32,7 @@ public sealed class FakeBarSource : IBarSource
 	}
 
 	/// <summary>
-	/// Keeps data in a format the source does not read at a location.
+	/// Keeps data in a format the store does not read at a location.
 	/// </summary>
 	public void StoreUnknownFormat(string location)
 	{
@@ -60,7 +60,7 @@ public sealed class FakeBarSource : IBarSource
 	}
 
 	/// <summary>
-	/// Makes saving bars at a location fail, as a real source fails at a location it does not save at, or that cannot
+	/// Makes saving bars at a location fail, as a real store fails at a location it does not save at, or that cannot
 	/// hold the bars.
 	/// </summary>
 	/// <param name="location">The location.</param>

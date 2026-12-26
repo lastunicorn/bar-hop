@@ -1,10 +1,10 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// Where the historical bars a backtest runs on come from, and where bars are saved as historical data, in the same
-/// format, so that they are read back.
+/// Where the historical bars a backtest runs on are kept: they are read from it, and bars are saved to it as
+/// historical data, in its format, so that they are read back.
 /// </summary>
-public interface IBarSource
+public interface IBarStore
 {
 	/// <summary>
 	/// Gives the bars of the historical data at a location whose time is within an interval, synchronously. Whether
@@ -16,17 +16,17 @@ public interface IBarSource
 	/// without bars in the interval gives none.
 	/// </summary>
 	/// <param name="location">
-	/// Where the data is, in the form the source understands: the path of a file or a folder, a table, the key of a data
-	/// set. How to reach the place holding it, such as a database's connection string, is the source's own
+	/// Where the data is, in the form the store understands: the path of a file or a folder, a table, the key of a data
+	/// set. How to reach the place holding it, such as a database's connection string, is the store's own
 	/// configuration.
 	/// </param>
 	/// <param name="interval">
 	/// The interval the time of each bar given is within, or <see cref="TimeInterval.Unbounded"/> for every bar. The
-	/// source may skip, unread, the data it knows to be outside it.
+	/// store may skip, unread, the data it knows to be outside it.
 	/// </param>
 	/// <returns>
 	/// The bars, as plain data, for the caller to turn into the domain's bars, or why there are none: nothing at the
-	/// location, or nothing there in a format the source reads.
+	/// location, or nothing there in a format the store reads.
 	/// </returns>
 	/// <exception cref="InvalidDataException">
 	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.
@@ -34,19 +34,19 @@ public interface IBarSource
 	BarsResult GetBars(string location, TimeInterval interval);
 
 	/// <summary>
-	/// Saves bars as historical data at a location where there is nothing yet, in the source's format, synchronously,
+	/// Saves bars as historical data at a location where there is nothing yet, in the store's format, synchronously,
 	/// so that <see cref="GetBars"/> gives them back from it, in the order given, but for the volumes and the spreads
 	/// the format does not record, which are not saved. The bars are enumerated once, as they are saved, so that they
 	/// need not all be in memory. When they cannot all be saved, or their enumeration throws, nothing is left at the
 	/// location.
 	/// </summary>
 	/// <param name="location">
-	/// Where to save the data, in the form the source understands, as for <see cref="GetBars"/>. The folders of a path
+	/// Where to save the data, in the form the store understands, as for <see cref="GetBars"/>. The folders of a path
 	/// that do not exist yet are created.
 	/// </param>
 	/// <param name="bars">The bars, as plain data, which the caller made from the domain's bars.</param>
 	/// <returns>
-	/// The number of bars saved, or why they were not: a location the source does not save its format at, something
+	/// The number of bars saved, or why they were not: a location the store does not save its format at, something
 	/// there already, or a bar the location or the format cannot hold.
 	/// </returns>
 	/// <exception cref="IOException">The data could not be written, as on a full disk.</exception>

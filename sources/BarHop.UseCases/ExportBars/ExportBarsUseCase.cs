@@ -5,11 +5,11 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.UseCases.ExportBars;
 
 /// <summary>
-/// Exports the historical bars of the <see cref="IBarSource"/>, as the data holds them or resampled to a timeframe, all
-/// of them or those of a time interval, saving them through the same source, in its format, so that they are read
+/// Exports the historical bars of the <see cref="IBarStore"/>, as the data holds them or resampled to a timeframe, all
+/// of them or those of a time interval, saving them through the same store, in its format, so that they are read
 /// back.
 /// </summary>
-public sealed class ExportBarsUseCase(IBarSource barSource)
+public sealed class ExportBarsUseCase(IBarStore barStore)
 {
 	/// <summary>
 	/// Saves, at the output location given in the input, the bars of the historical data at the data location given in
@@ -19,7 +19,7 @@ public sealed class ExportBarsUseCase(IBarSource barSource)
 	/// </summary>
 	public ExportBarsResult Execute(ExportBarsInput input)
 	{
-		switch (BarSteps.ReadBars(barSource, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
+		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
 				return SaveBars(input.OutputLocation, success.Bars);
@@ -43,7 +43,7 @@ public sealed class ExportBarsUseCase(IBarSource barSource)
 		IEnumerable<BarDto> barDtos = bars
 			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
-		switch (barSource.SaveBars(outputLocation, barDtos))
+		switch (barStore.SaveBars(outputLocation, barDtos))
 		{
 			case SaveBarsResult.SuccessResult success:
 				return ExportBarsResult.Success(success.BarCount);

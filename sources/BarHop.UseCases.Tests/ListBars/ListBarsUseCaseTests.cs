@@ -5,7 +5,7 @@ using DustInTheWind.BarHop.UseCases.ListBars;
 namespace DustInTheWind.BarHop.UseCases.Tests.ListBars;
 
 /// <summary>
-/// The tests of <see cref="ListBarsUseCase"/>, with a fake bar source.
+/// The tests of <see cref="ListBarsUseCase"/>, with a fake bar store.
 /// </summary>
 public sealed class ListBarsUseCaseTests
 {
@@ -15,13 +15,13 @@ public sealed class ListBarsUseCaseTests
 
 	private static readonly BarDto Bar3 = new(new DateTime(2026, 1, 5, 0, 7, 0), 1.10030m, 1.10040m, 1.10020m, 1.10025m, 7, 300, 0.000030m);
 
-	private readonly FakeBarSource barSource = new();
+	private readonly FakeBarStore barStore = new();
 
 	[Fact]
 	public void ListsTheBarsOfTheDataAtTheLocation()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2]);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, null));
 
@@ -35,21 +35,21 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForEveryBarOfTheLocationInTheInput()
+	public void AsksTheBarStoreForEveryBarOfTheLocationInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ListBarsInput("eurusd", null, null, null));
 
-		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
 
 	[Fact]
 	public void ListsTheBarsFromTheStartTimeToBeforeTheEndTime()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar3.Time));
 
@@ -62,21 +62,21 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForTheTimeIntervalInTheInput()
+	public void AsksTheBarStoreForTheTimeIntervalInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar3.Time));
 
-		Assert.Equal([new BarsRequest("eurusd", new TimeInterval(Bar2.Time, Bar3.Time))], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", new TimeInterval(Bar2.Time, Bar3.Time))], barStore.Requests);
 	}
 
 	[Fact]
 	public void ResamplesTheBarsToTheTimeframeInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "5m", null, null));
 
@@ -92,8 +92,8 @@ public sealed class ListBarsUseCaseTests
 	[Fact]
 	public void ListsTheResampledBarsStartingWithinTheTimeIntervalEachOneWhole()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ListBarsUseCase useCase = new(barStore);
 
 		// The 00:00 bar starts before 00:01, so it is not listed, even though Bar2 is within the interval, while the
 		// 00:05 bar is made of Bar3, even though Bar3 is after 00:06.
@@ -109,22 +109,22 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForTheTimeIntervalRoundedUpToTheStartsOfThePeriodsOfTheTimeframe()
+	public void AsksTheBarStoreForTheTimeIntervalRoundedUpToTheStartsOfThePeriodsOfTheTimeframe()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ListBarsInput("eurusd", "5m", new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0)));
 
 		TimeInterval expectedInterval = new(new DateTime(2026, 1, 5, 0, 5, 0), new DateTime(2026, 1, 5, 0, 10, 0));
-		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsInvalidTimeframeWhenTheTimeframeIsNotOne()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "7m", null, null));
 
@@ -132,21 +132,21 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
-	public void DoesNotAskTheBarSourceWhenTheTimeframeIsNotOne()
+	public void DoesNotAskTheBarStoreWhenTheTimeframeIsNotOne()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ListBarsInput("eurusd", "5x", null, null));
 
-		Assert.Empty(barSource.Requests);
+		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsInvalidTimeIntervalWhenTheEndTimeIsNotAfterTheStartTime()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar2.Time));
 
@@ -154,20 +154,20 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
-	public void DoesNotAskTheBarSourceWhenTheEndTimeIsBeforeTheStartTime()
+	public void DoesNotAskTheBarStoreWhenTheEndTimeIsBeforeTheStartTime()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ListBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ListBarsInput("eurusd", null, Bar3.Time, Bar2.Time));
 
-		Assert.Empty(barSource.Requests);
+		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsBarsNotReadWhenThereIsNothingAtTheLocation()
 	{
-		ListBarsUseCase useCase = new(barSource);
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", null, null, null));
 
@@ -177,8 +177,8 @@ public sealed class ListBarsUseCaseTests
 	[Fact]
 	public void ReturnsBarsNotReadWhenTheDataIsInAnUnknownFormat()
 	{
-		barSource.StoreUnknownFormat("notes");
-		ListBarsUseCase useCase = new(barSource);
+		barStore.StoreUnknownFormat("notes");
+		ListBarsUseCase useCase = new(barStore);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", null, null, null));
 

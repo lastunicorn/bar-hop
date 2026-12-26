@@ -1,7 +1,7 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// The times an <see cref="IBarSource"/> gives the bars of: those from its start, included, to its end, excluded, so
+/// The times an <see cref="IBarStore"/> gives the bars of: those from its start, included, to its end, excluded, so
 /// that intervals following each other share no bar. Its times are on the clock of the bars' times. An interval whose
 /// end is not after its start holds no time.
 /// </summary>

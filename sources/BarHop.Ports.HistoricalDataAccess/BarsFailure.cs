@@ -1,7 +1,7 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// Why an <see cref="IBarSource"/> could not read the bars of the historical data at a location.
+/// Why an <see cref="IBarStore"/> could not read the bars of the historical data at a location.
 /// </summary>
 public enum BarsFailure
 {
@@ -11,7 +11,7 @@ public enum BarsFailure
 	NotFound,
 
 	/// <summary>
-	/// Nothing at the location is in a format the source reads, such as a file of another format, or a folder holding
+	/// Nothing at the location is in a format the store reads, such as a file of another format, or a folder holding
 	/// none of its format.
 	/// </summary>
 	UnknownFormat

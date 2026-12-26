@@ -9,9 +9,9 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 
 /// <summary>
 /// Runs a backtest on historical data: the strategy asked for, created by its name, on the bars of the
-/// <see cref="IBarSource"/>.
+/// <see cref="IBarStore"/>.
 /// </summary>
-public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory, IBarSource barSource)
+public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory, IBarStore barStore)
 {
 	/// <summary>
 	/// Runs the backtest of the strategy named in the input, on the historical data at the location given in the input.
@@ -46,7 +46,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out IEnumerable<Bar>? bars,
 		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		switch (barSource.GetBars(input.DataLocation, TimeInterval.Unbounded))
+		switch (barStore.GetBars(input.DataLocation, TimeInterval.Unbounded))
 		{
 			case BarsResult.SuccessResult success:
 				bars = success.Bars.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));

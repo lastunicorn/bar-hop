@@ -1,7 +1,7 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// One bar, as an <see cref="IBarSource"/> gives it: plain data, not the domain's bar.
+/// One bar, as an <see cref="IBarStore"/> gives it: plain data, not the domain's bar.
 /// </summary>
 /// <param name="Time">The time the bar's period starts.</param>
 /// <param name="Open">The first price of the period.</param>

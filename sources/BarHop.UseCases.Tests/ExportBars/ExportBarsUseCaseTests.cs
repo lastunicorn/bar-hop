@@ -5,7 +5,7 @@ using DustInTheWind.BarHop.UseCases.ExportBars;
 namespace DustInTheWind.BarHop.UseCases.Tests.ExportBars;
 
 /// <summary>
-/// The tests of <see cref="ExportBarsUseCase"/>, with a fake bar source, which gives back the bars it saved.
+/// The tests of <see cref="ExportBarsUseCase"/>, with a fake bar store, which gives back the bars it saved.
 /// </summary>
 public sealed class ExportBarsUseCaseTests
 {
@@ -15,13 +15,13 @@ public sealed class ExportBarsUseCaseTests
 
 	private static readonly BarDto Bar3 = new(new DateTime(2026, 1, 5, 0, 7, 0), 1.10030m, 1.10040m, 1.10020m, 1.10025m, 7, 300, 0.000030m);
 
-	private readonly FakeBarSource barSource = new();
+	private readonly FakeBarStore barStore = new();
 
 	[Fact]
 	public void SavesTheBarsOfTheDataAtTheLocationAtTheOutputLocation()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
@@ -30,15 +30,15 @@ public sealed class ExportBarsUseCaseTests
 
 	private IEnumerable<BarDto> ReadSavedBars(string location)
 	{
-		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 		return Assert.IsType<BarsResult.SuccessResult>(result).Bars;
 	}
 
 	[Fact]
 	public void ReturnsTheNumberOfBarsSaved()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
@@ -46,21 +46,21 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForEveryBarOfTheLocationInTheInput()
+	public void AsksTheBarStoreForEveryBarOfTheLocationInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
-		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
 
 	[Fact]
 	public void SavesTheBarsFromTheStartTimeToBeforeTheEndTime()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", null, Bar2.Time, Bar3.Time, "export"));
 
@@ -70,8 +70,8 @@ public sealed class ExportBarsUseCaseTests
 	[Fact]
 	public void SavesTheBarsResampledToTheTimeframeInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", "5m", null, null, "export"));
 
@@ -84,68 +84,68 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForTheTimeIntervalRoundedUpToTheStartsOfThePeriodsOfTheTimeframe()
+	public void AsksTheBarStoreForTheTimeIntervalRoundedUpToTheStartsOfThePeriodsOfTheTimeframe()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", "5m", new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0), "export"));
 
 		TimeInterval expectedInterval = new(new DateTime(2026, 1, 5, 0, 5, 0), new DateTime(2026, 1, 5, 0, 10, 0));
-		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsInvalidTimeframeAndSavesNothingWhenTheTimeframeIsNotOne()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", "7m", null, null, "export"));
 
 		Assert.Equal(ExportBarsResult.InvalidTimeframe(), result);
-		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barSource.GetBars("export", TimeInterval.Unbounded));
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
 	}
 
 	[Fact]
-	public void DoesNotAskTheBarSourceWhenTheTimeframeIsNotOne()
+	public void DoesNotAskTheBarStoreWhenTheTimeframeIsNotOne()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		useCase.Execute(new ExportBarsInput("eurusd", "5x", null, null, "export"));
 
-		Assert.Empty(barSource.Requests);
+		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsInvalidTimeIntervalAndSavesNothingWhenTheEndTimeIsNotAfterTheStartTime()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, Bar2.Time, Bar2.Time, "export"));
 
 		Assert.Equal(ExportBarsResult.InvalidTimeInterval(), result);
-		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barSource.GetBars("export", TimeInterval.Unbounded));
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
 	}
 
 	[Fact]
 	public void ReturnsBarsNotReadAndSavesNothingWhenThereIsNothingAtTheLocation()
 	{
-		ExportBarsUseCase useCase = new(barSource);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("missing", null, null, null, "export"));
 
 		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.NotFound), result);
-		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barSource.GetBars("export", TimeInterval.Unbounded));
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
 	}
 
 	[Fact]
 	public void ReturnsBarsNotReadWhenTheDataIsInAnUnknownFormat()
 	{
-		barSource.StoreUnknownFormat("notes");
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.StoreUnknownFormat("notes");
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("notes", null, null, null, "export"));
 
@@ -155,9 +155,9 @@ public sealed class ExportBarsUseCaseTests
 	[Fact]
 	public void ReturnsBarsNotSavedAndKeepsTheDataThereWhenThereIsDataAtTheOutputLocation()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		barSource.Store("export", [Bar3]);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		barStore.Store("export", [Bar3]);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
@@ -166,11 +166,11 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
-	public void ReturnsBarsNotSavedWithWhyTheBarSourceDidNotSaveThem()
+	public void ReturnsBarsNotSavedWithWhyTheBarStoreDidNotSaveThem()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		barSource.RefuseSaving("export", SaveBarsFailure.BarOutsidePeriod);
-		ExportBarsUseCase useCase = new(barSource);
+		barStore.Store("eurusd", [Bar1]);
+		barStore.RefuseSaving("export", SaveBarsFailure.BarOutsidePeriod);
+		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 

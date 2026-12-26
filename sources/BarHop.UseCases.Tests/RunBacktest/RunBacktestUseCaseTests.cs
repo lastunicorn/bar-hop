@@ -8,7 +8,7 @@ using DustInTheWind.BarHop.UseCases.RunBacktest;
 namespace DustInTheWind.BarHop.UseCases.Tests.RunBacktest;
 
 /// <summary>
-/// The tests of <see cref="RunBacktestUseCase"/>, with a fake bar source and a factory of the test strategies.
+/// The tests of <see cref="RunBacktestUseCase"/>, with a fake bar store and a factory of the test strategies.
 /// </summary>
 public sealed class RunBacktestUseCaseTests
 {
@@ -20,13 +20,13 @@ public sealed class RunBacktestUseCaseTests
 
 	private readonly PluginFactory<IStrategy> strategyFactory = new([typeof(IdleStrategy), typeof(LongAfterFirstBarStrategy)]);
 
-	private readonly FakeBarSource barSource = new();
+	private readonly FakeBarStore barStore = new();
 
 	[Fact]
 	public void BacktestsTheStrategyOnTheBarsOfTheDataAtTheLocation()
 	{
-		barSource.Store("eurusd", [Bar1, Bar2, Bar3]);
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd"));
 
@@ -38,21 +38,21 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarSourceForEveryBarOfTheLocationInTheInput()
+	public void AsksTheBarStoreForEveryBarOfTheLocationInTheInput()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		useCase.Execute(new RunBacktestInput("idle", "eurusd"));
 
-		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barSource.Requests);
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsStrategyNotFoundWithTheKnownNamesWhenNoStrategyHasTheName()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("unknown", "eurusd"));
 
@@ -63,18 +63,18 @@ public sealed class RunBacktestUseCaseTests
 	[Fact]
 	public void DoesNotAskForTheBarsWhenNoStrategyHasTheName()
 	{
-		barSource.Store("eurusd", [Bar1]);
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		useCase.Execute(new RunBacktestInput("unknown", "eurusd"));
 
-		Assert.Empty(barSource.Requests);
+		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
 	public void ReturnsBarsNotReadWhenThereIsNothingAtTheLocation()
 	{
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "missing"));
 
@@ -84,8 +84,8 @@ public sealed class RunBacktestUseCaseTests
 	[Fact]
 	public void ReturnsBarsNotReadWhenTheDataIsInAnUnknownFormat()
 	{
-		barSource.StoreUnknownFormat("notes");
-		RunBacktestUseCase useCase = new(strategyFactory, barSource);
+		barStore.StoreUnknownFormat("notes");
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "notes"));
 

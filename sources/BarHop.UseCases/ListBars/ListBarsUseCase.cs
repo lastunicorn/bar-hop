@@ -4,10 +4,10 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.UseCases.ListBars;
 
 /// <summary>
-/// Lists the historical bars of the <see cref="IBarSource"/>, the ones a backtest runs on, as the data holds them or
+/// Lists the historical bars of the <see cref="IBarStore"/>, the ones a backtest runs on, as the data holds them or
 /// resampled to a timeframe, all of them or those of a time interval.
 /// </summary>
-public sealed class ListBarsUseCase(IBarSource barSource)
+public sealed class ListBarsUseCase(IBarStore barStore)
 {
 	/// <summary>
 	/// Lists the bars of the historical data at the location given in the input, resampled to the timeframe given in
@@ -16,7 +16,7 @@ public sealed class ListBarsUseCase(IBarSource barSource)
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
-		switch (BarSteps.ReadBars(barSource, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
+		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
 				List<BarRow> rows = success.Bars
