@@ -1,0 +1,67 @@
+using System.Diagnostics;
+using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+using DustInTheWind.BarHop.UseCases.ExportBars;
+
+namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
+
+/// <summary>
+/// Displays how many bars were saved, and where, or, on stderr, why they were not.
+/// </summary>
+internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
+{
+	/// <summary>
+	/// Displays the outcome of the export.
+	/// </summary>
+	public override void Display(ExportBarsViewModel viewModel)
+	{
+		switch (viewModel.Result)
+		{
+			case ExportBarsResult.SuccessResult success:
+				Console.WriteLine(success.BarCount == 1
+					? $"1 bar saved to '{viewModel.OutputLocation}'."
+					: $"{success.BarCount} bars saved to '{viewModel.OutputLocation}'.");
+				break;
+
+			case ExportBarsResult.InvalidTimeframeResult:
+				WriteError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
+					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
+				break;
+
+			case ExportBarsResult.InvalidTimeIntervalResult:
+				WriteError("The end time is not after the start time. The bars saved are those starting from the start "
+					+ "time, included, to the end time, excluded.");
+				break;
+
+			case ExportBarsResult.BarsNotReadResult barsNotRead:
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				break;
+
+			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
+				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, barsNotSaved.Reason));
+				break;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static string CreateNotSavedMessage(string outputLocation, SaveBarsFailure reason)
+	{
+		return reason switch
+		{
+			SaveBarsFailure.UnknownFormat => $"The bars cannot be saved to '{outputLocation}': they are saved in the "
+				+ "format of the historical data, so that they can be read back, and that file is not named as the "
+				+ "format names its files.",
+			SaveBarsFailure.AlreadyExists => $"The bars are not saved to '{outputLocation}': there is something there "
+				+ "already, or data beside it that they would be read with.",
+			SaveBarsFailure.BarOutsidePeriod => $"The bars are not saved to '{outputLocation}': its name gives the "
+				+ "period of its bars, and some bar starts outside it, on the clock the format writes the times on. "
+				+ "Choose a start time and an end time within that period, or another name.",
+			SaveBarsFailure.AmbiguousTime => $"The bars are not saved to '{outputLocation}': the format writes the "
+				+ "times on a clock that reads the time of some bar twice, when daylight saving time ends, so that it "
+				+ "could not be read back.",
+			_ => throw new UnreachableException()
+		};
+	}
+}

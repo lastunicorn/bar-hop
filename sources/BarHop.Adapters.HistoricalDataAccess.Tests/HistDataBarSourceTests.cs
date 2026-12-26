@@ -71,12 +71,19 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	/// </summary>
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
+		return WriteFile(NameDownload(bars), bars.Select(FormatLine));
+	}
+
+	/// <summary>
+	/// The name HistData gives the download of the year of the bars, on its clock, or of 2026 for none.
+	/// </summary>
+	private static string NameDownload(IReadOnlyList<BarDto> bars)
+	{
 		int year = bars.Count == 0
 			? 2026
 			: ToHistDataClock(bars[0].Time).Year;
 
-		string name = string.Create(CultureInfo.InvariantCulture, $"DAT_MT_EURUSD_M1_{year}.csv");
-		return WriteFile(name, bars.Select(FormatLine));
+		return string.Create(CultureInfo.InvariantCulture, $"DAT_MT_EURUSD_M1_{year}.csv");
 	}
 
 	/// <summary>
@@ -124,6 +131,20 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 	protected override string StoreMalformed()
 	{
 		return WriteFile(JanuaryDownloadName, [MalformedLine]);
+	}
+
+	/// <summary>
+	/// Gives the path of the download of the year of the bars, in a folder that does not exist yet, which the source
+	/// creates.
+	/// </summary>
+	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
+	{
+		return Path.Combine(directory.FullName, "saved", NameDownload(bars));
+	}
+
+	protected override string ChooseUnknownFormatSaveLocation()
+	{
+		return Path.Combine(directory.FullName, "eurusd.csv");
 	}
 
 	[Theory]
@@ -288,6 +309,111 @@ public sealed class HistDataBarSourceTests : BarSourceContract, IDisposable
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Empty(success.Bars);
+	}
+
+	[Fact]
+	public void SavesTheBarsAsHistDataWritesItsDownloads()
+	{
+		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
+		HistDataBarSource barSource = new();
+
+		barSource.SaveBars(location, [JanuaryBar]);
+
+		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
+	}
+
+	[Theory]
+	[InlineData("2018.01.15", "10:00", "2018-01-15 15:00")] // Winter.
+	[InlineData("2018.03.12", "10:00", "2018-03-12 14:00")] // New York on summer time, London not yet: New York's clock.
+	[InlineData("2019.03.18", "10:00", "2019-03-18 15:00")] // The same weeks from 2019: London's clock, minus 5 hours.
+	[InlineData("2019.07.15", "10:00", "2019-07-15 14:00")] // Summer.
+	[InlineData("2026.10.26", "10:00", "2026-10-26 15:00")] // London back on winter time, New York not yet.
+	public void SavesTheTimesOnNewYorksClockBefore2019AndLondonsMinusFiveHoursFromThen(string expectedDate, string expectedTimeOfDay, string time)
+	{
+		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{expectedDate[..4]}.csv");
+		BarDto bar = new(DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
+		HistDataBarSource barSource = new();
+
+		barSource.SaveBars(location, [bar]);
+
+		Assert.Equal([$"{expectedDate},{expectedTimeOfDay},1.1,1.1,1.1,1.1,0"], File.ReadAllLines(location));
+	}
+
+	[Fact]
+	public void SavesNeitherTheVolumesNorTheSpread()
+	{
+		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
+		HistDataBarSource barSource = new();
+
+		barSource.SaveBars(location, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
+
+		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
+	}
+
+	[Theory]
+	[InlineData("DAT_ASCII_EURUSD_M1_2026.csv")]
+	[InlineData("DAT_MT_EURUSD_M1_202613.csv")]
+	[InlineData("DAT_MT_EURUSD_M1_202601.txt")]
+	public void ReturnsUnknownFormatForAPathNotNamedAsADownload(string fileName)
+	{
+		string location = Path.Combine(directory.FullName, fileName);
+		HistDataBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), result);
+		Assert.False(File.Exists(location));
+	}
+
+	[Fact]
+	public void ReturnsAlreadyExistsForAFolderNamedAsTheDownload()
+	{
+		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
+		Directory.CreateDirectory(location);
+		HistDataBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
+	}
+
+	[Fact]
+	public void ReturnsBarOutsidePeriodAndSavesNothingForABarOutsideThePeriodOfTheName()
+	{
+		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
+		HistDataBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [JanuaryBar, FebruaryBar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+		Assert.False(File.Exists(location));
+	}
+
+	[Fact]
+	public void ReturnsBarOutsidePeriodForABarWithinThePeriodInUtcButBeforeItOnHistDatasClock()
+	{
+		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
+		BarDto firstBarOfJanuaryInUtc = JanuaryBar with { Time = new DateTime(2026, 1, 1, 3, 0, 0) }; // 2025-12-31 22:00 there.
+		HistDataBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [firstBarOfJanuaryInUtc]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+	}
+
+	[Theory]
+	[InlineData("2018-11-04 05:30")] // 01:30 in New York, which its clock reads again an hour later.
+	[InlineData("2026-10-25 00:00")] // 01:00 in London, which its clock reads again an hour later: a daily bar.
+	public void ReturnsAmbiguousTimeAndSavesNothingForAnInstantWhoseTimeTheClockReadsTwice(string time)
+	{
+		BarDto bar = JanuaryBar with { Time = DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) };
+		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{time[..4]}.csv");
+		HistDataBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [bar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime), result);
+		Assert.False(File.Exists(location));
 	}
 
 	/// <summary>

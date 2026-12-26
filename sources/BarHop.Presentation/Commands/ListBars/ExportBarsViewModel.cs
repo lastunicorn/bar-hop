@@ -1,0 +1,21 @@
+using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.BarHop.UseCases.ExportBars;
+
+namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
+
+/// <summary>
+/// What <see cref="ExportBarsView"/> displays.
+/// </summary>
+/// <param name="DataLocation">Where the historical data is, as the user gave it.</param>
+/// <param name="Timeframe">The timeframe to resample the bars to, as the user gave it, or <c>null</c> for none.</param>
+/// <param name="OutputLocation">Where to save the bars, as the user gave it.</param>
+/// <param name="Result">The outcome of the export.</param>
+public sealed record ExportBarsViewModel(string DataLocation, string? Timeframe, string OutputLocation, ExportBarsResult Result)
+	: IHasExitCode
+{
+	/// <summary>
+	/// The exit code of the process: 1 when the timeframe is not one, the end time is not after the start time, or the
+	/// bars could not be read or saved, and 0 when they are saved.
+	/// </summary>
+	public int ExitCode => Result is ExportBarsResult.SuccessResult ? 0 : 1;
+}

@@ -30,6 +30,14 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// does not overlap the interval is skipped, unread, and so is the export of its other side: an export holds the bars
 /// of its period only. Those of the other exports are read whole, since nothing promises that their rows are in order.
 /// </para>
+/// <para>
+/// Bars are saved as an export, at a path named as dukascopy-node names its exports, so that they are read back, with
+/// the prices of the side its name gives, and without their volumes. Their spreads are saved as the export of the
+/// other side, beside it, its prices those of the bars plus the spread, for an ask export, or minus it, for a bid one,
+/// a bar without a spread having no row there. Without spreads, there is no such export. Each bar must start within
+/// the period the name gives. Nothing is saved where the folder holds an export of the same period already, of either
+/// side, which the export saved would be read with.
+/// </para>
 /// </remarks>
 public sealed class DukascopyBarSource : IBarSource
 {
@@ -247,5 +255,126 @@ public sealed class DukascopyBarSource : IBarSource
 			.SelectMany(x => ReadExport(x, interval));
 
 		return BarsResult.Success(bars);
+	}
+
+	/// <inheritdoc/>
+	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	{
+		DukascopyFile? file = DukascopyFile.Parse(location);
+		if (file is null)
+			return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
+
+		if (Directory.Exists(location) || HasExportOfPeriodOf(file))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
+
+		Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(location))!);
+
+		DukascopyFile otherSideFile = file.ToOtherSide();
+		List<string> createdPaths = [];
+		bool isSaved = false;
+
+		try
+		{
+			using StreamWriter writer = CreateExport(file.Path, createdPaths);
+			using StreamWriter otherSideWriter = CreateExport(otherSideFile.Path, createdPaths);
+
+			(SaveBarsResult result, bool hasSpreads) = WriteExports(writer, otherSideWriter, file, bars);
+			writer.Dispose();
+			otherSideWriter.Dispose();
+
+			if (result is SaveBarsResult.SuccessResult && !hasSpreads)
+				File.Delete(otherSideFile.Path);
+
+			isSaved = result is SaveBarsResult.SuccessResult;
+			return result;
+		}
+		finally
+		{
+			if (!isSaved)
+			{
+				foreach (string path in createdPaths)
+					File.Delete(path);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Tells whether the folder of an export holds an export of the same period, of either side, as
+	/// <see cref="DukascopyFile.IsOfPeriodOf"/> tells it, including the export itself.
+	/// </summary>
+	private static bool HasExportOfPeriodOf(DukascopyFile file)
+	{
+		string folder = Path.GetDirectoryName(Path.GetFullPath(file.Path))!;
+
+		if (!Directory.Exists(folder))
+			return false;
+
+		return Directory.EnumerateFiles(folder, "*.csv")
+			.Select(DukascopyFile.Parse)
+			.OfType<DukascopyFile>()
+			.Any(file.IsOfPeriodOf);
+	}
+
+	/// <summary>
+	/// Creates an export that does not exist yet, its lines ended by a line feed, as dukascopy-node ends them, and adds
+	/// its path to those created, so that the export deleted when the bars are not saved is one created here.
+	/// </summary>
+	private static StreamWriter CreateExport(string path, List<string> createdPaths)
+	{
+		StreamWriter writer = new(path, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write })
+		{
+			NewLine = "\n"
+		};
+		createdPaths.Add(path);
+
+		return writer;
+	}
+
+	/// <summary>
+	/// Writes the rows of the export of the bars' side, and those of the other side's, for the bars with a spread.
+	/// </summary>
+	/// <returns>The outcome, and whether some bar had a spread.</returns>
+	private static (SaveBarsResult Result, bool HasSpreads) WriteExports(TextWriter writer, TextWriter otherSideWriter,
+		DukascopyFile file, IEnumerable<BarDto> bars)
+	{
+		string header = string.Join(',', RequiredColumns);
+		writer.WriteLine(header);
+		otherSideWriter.WriteLine(header);
+
+		// The spread is the ask minus the bid, so the other side of a bid export is above it, and that of an ask one below.
+		decimal otherSideSign = file.Side == PriceSide.Bid ? 1 : -1;
+		int barCount = 0;
+		bool hasSpreads = false;
+
+		foreach (BarDto bar in bars)
+		{
+			if (!file.IsWithinPeriod(bar.Time))
+				return (SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), hasSpreads);
+
+			writer.WriteLine(FormatRow(new DukascopyRow(bar.Time, bar.Open, bar.High, bar.Low, bar.Close)));
+
+			if (bar.Spread is { } spread)
+			{
+				decimal difference = otherSideSign * spread;
+				DukascopyRow otherSideRow = new(bar.Time, bar.Open + difference, bar.High + difference, bar.Low + difference, bar.Close + difference);
+				otherSideWriter.WriteLine(FormatRow(otherSideRow));
+				hasSpreads = true;
+			}
+
+			barCount++;
+		}
+
+		return (SaveBarsResult.Success(barCount), hasSpreads);
+	}
+
+	/// <summary>
+	/// Writes a row of an export, its time in epoch milliseconds, as dukascopy-node writes it.
+	/// </summary>
+	private static string FormatRow(DukascopyRow row)
+	{
+		DateTime time = DateTime.SpecifyKind(row.Time, DateTimeKind.Utc);
+		long milliseconds = new DateTimeOffset(time).ToUnixTimeMilliseconds();
+
+		return string.Create(CultureInfo.InvariantCulture, $"{milliseconds},{row.Open},{row.High},{row.Low},{row.Close}");
 	}
 }

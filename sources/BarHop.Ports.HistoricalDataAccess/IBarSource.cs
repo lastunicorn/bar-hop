@@ -1,7 +1,8 @@
 namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 /// <summary>
-/// Where the historical bars a backtest runs on come from.
+/// Where the historical bars a backtest runs on come from, and where bars are saved as historical data, in the same
+/// format, so that they are read back.
 /// </summary>
 public interface IBarSource
 {
@@ -31,4 +32,23 @@ public interface IBarSource
 	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.
 	/// </exception>
 	BarsResult GetBars(string location, TimeInterval interval);
+
+	/// <summary>
+	/// Saves bars as historical data at a location where there is nothing yet, in the source's format, synchronously,
+	/// so that <see cref="GetBars"/> gives them back from it, in the order given, but for the volumes and the spreads
+	/// the format does not record, which are not saved. The bars are enumerated once, as they are saved, so that they
+	/// need not all be in memory. When they cannot all be saved, or their enumeration throws, nothing is left at the
+	/// location.
+	/// </summary>
+	/// <param name="location">
+	/// Where to save the data, in the form the source understands, as for <see cref="GetBars"/>. The folders of a path
+	/// that do not exist yet are created.
+	/// </param>
+	/// <param name="bars">The bars, as plain data, which the caller made from the domain's bars.</param>
+	/// <returns>
+	/// The number of bars saved, or why they were not: a location the source does not save its format at, something
+	/// there already, or a bar the location or the format cannot hold.
+	/// </returns>
+	/// <exception cref="IOException">The data could not be written, as on a full disk.</exception>
+	SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars);
 }

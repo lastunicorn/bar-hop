@@ -45,6 +45,19 @@ public sealed class FakeBarSourceTests : BarSourceContract
 		return location;
 	}
 
+	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
+	{
+		return "saved";
+	}
+
+	protected override string ChooseUnknownFormatSaveLocation()
+	{
+		const string location = "unknown-format";
+		fakeBarSource.RefuseSaving(location, SaveBarsFailure.UnknownFormat);
+
+		return location;
+	}
+
 	[Fact]
 	public void RecordsTheLocationsAndTheIntervalsItWasAskedFor()
 	{
@@ -72,5 +85,27 @@ public sealed class FakeBarSourceTests : BarSourceContract
 		Assert.True(bars.MoveNext());
 		Assert.Equal(Bar, bars.Current);
 		Assert.Throws<InvalidDataException>(() => bars.MoveNext());
+	}
+
+	[Fact]
+	public void GivesBackTheVolumesAndTheSpreadsItSaved()
+	{
+		BarDto barWithVolumesAndSpread = Bar with { TickVolume = 42, RealVolume = 1500, Spread = 0.000025m };
+		fakeBarSource.SaveBars("saved", [barWithVolumesAndSpread]);
+
+		BarsResult result = fakeBarSource.GetBars("saved", TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([barWithVolumesAndSpread], success.Bars);
+	}
+
+	[Fact]
+	public void ReturnsTheFailureItWasToldToSavingAtALocation()
+	{
+		fakeBarSource.RefuseSaving("eurusd", SaveBarsFailure.BarOutsidePeriod);
+
+		SaveBarsResult result = fakeBarSource.SaveBars("eurusd", [Bar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}
 }

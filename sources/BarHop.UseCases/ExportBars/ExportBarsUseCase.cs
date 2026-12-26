@@ -1,0 +1,58 @@
+using System.Diagnostics;
+using DustInTheWind.BarHop.Domain;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+namespace DustInTheWind.BarHop.UseCases.ExportBars;
+
+/// <summary>
+/// Exports the historical bars of the <see cref="IBarSource"/>, as the data holds them or resampled to a timeframe, all
+/// of them or those of a time interval, saving them through the same source, in its format, so that they are read
+/// back.
+/// </summary>
+public sealed class ExportBarsUseCase(IBarSource barSource)
+{
+	/// <summary>
+	/// Saves, at the output location given in the input, the bars of the historical data at the data location given in
+	/// the input, resampled to the timeframe given in the input, if any, whose time is within the interval the input
+	/// bounds, as <see cref="ListBars.ListBarsUseCase"/> lists them. The bars are read as they are saved, so that they
+	/// need not all be in memory.
+	/// </summary>
+	public ExportBarsResult Execute(ExportBarsInput input)
+	{
+		switch (BarSteps.ReadBars(barSource, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
+		{
+			case ReadBarsResult.SuccessResult success:
+				return SaveBars(input.OutputLocation, success.Bars);
+
+			case ReadBarsResult.InvalidTimeframeResult:
+				return ExportBarsResult.InvalidTimeframe();
+
+			case ReadBarsResult.InvalidTimeIntervalResult:
+				return ExportBarsResult.InvalidTimeInterval();
+
+			case ReadBarsResult.BarsNotReadResult barsNotRead:
+				return ExportBarsResult.BarsNotRead(barsNotRead.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private ExportBarsResult SaveBars(string outputLocation, IEnumerable<Bar> bars)
+	{
+		IEnumerable<BarDto> barDtos = bars
+			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+
+		switch (barSource.SaveBars(outputLocation, barDtos))
+		{
+			case SaveBarsResult.SuccessResult success:
+				return ExportBarsResult.Success(success.BarCount);
+
+			case SaveBarsResult.NotSavedResult notSaved:
+				return ExportBarsResult.BarsNotSaved(notSaved.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+}

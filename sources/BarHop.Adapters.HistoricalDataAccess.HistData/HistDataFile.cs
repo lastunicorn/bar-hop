@@ -60,6 +60,16 @@ internal sealed partial record HistDataFile(string Path, string Instrument, stri
 		return startsBeforeTheIntervalEnds && endsAfterTheIntervalStarts;
 	}
 
+	/// <summary>
+	/// Tells whether a time is within the period the name gives, from midnight of its first day to midnight of its
+	/// <see cref="End"/>, both on HistData's clock, so that the download may hold a bar starting then.
+	/// </summary>
+	/// <param name="time">The time, on HistData's clock.</param>
+	public bool IsWithinPeriod(DateTime time)
+	{
+		return time >= Start.ToDateTime(TimeOnly.MinValue) && time < End.ToDateTime(TimeOnly.MinValue);
+	}
+
 	[GeneratedRegex(@"^DAT_MT_(?<instrument>[A-Z0-9]+)_(?<timeframe>[A-Z0-9]+)_(?<year>[12][0-9]{3})(?<month>0[1-9]|1[0-2])?\.csv\z")]
 	private static partial Regex NamePattern();
 }

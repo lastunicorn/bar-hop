@@ -117,6 +117,20 @@ public sealed class DukascopyBarSourceTests : BarSourceContract, IDisposable
 		return WriteFile(BidExportName, [Header, "2026-01-05 00:00,1.1,1.1,1.1,1.1"]);
 	}
 
+	/// <summary>
+	/// Gives the path of the bid export of the days of the bars, in a folder that does not exist yet, which the source
+	/// creates.
+	/// </summary>
+	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
+	{
+		return Path.Combine(directory.FullName, "saved", NameBidExport(bars));
+	}
+
+	protected override string ChooseUnknownFormatSaveLocation()
+	{
+		return Path.Combine(directory.FullName, "eurusd.csv");
+	}
+
 	[Fact]
 	public void GivesEachBarTheMeanOfTheAskMinusTheBidPricesAsItsSpread()
 	{
@@ -316,6 +330,145 @@ public sealed class DukascopyBarSourceTests : BarSourceContract, IDisposable
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Fact]
+	public void SavesTheBarsAsDukascopyNodeWritesItsExports()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, [Bid1]);
+
+		Assert.Equal($"{Header}\n{FormatRow(Bid1)}\n", File.ReadAllText(location));
+	}
+
+	[Fact]
+	public void SavesTheSpreadsOfTheBarsOfABidExportAsTheAskExportBesideIt()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		BarDto[] bars = [Bid1 with { Spread = 0.000025m }, Bid2 with { Spread = 0.00002m }];
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, bars);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(bars, success.Bars);
+		BarDto expectedAsk1 = new(Bid1.Time, 1.100025m, 1.100225m, 1.099925m, 1.100125m, null, null, null);
+		Assert.Equal([Header, FormatRow(expectedAsk1), FormatRow(Ask2)], File.ReadAllLines(Path.Combine(directory.FullName, AskExportName)));
+	}
+
+	[Fact]
+	public void SavesTheSpreadsOfTheBarsOfAnAskExportAsTheBidExportBesideIt()
+	{
+		string location = Path.Combine(directory.FullName, AskExportName);
+		BarDto[] bars = [Ask2 with { Spread = 0.00002m }];
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, bars);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(bars, success.Bars);
+		Assert.Equal([Header, FormatRow(Bid2)], File.ReadAllLines(Path.Combine(directory.FullName, BidExportName)));
+	}
+
+	[Fact]
+	public void SavesNoRowOfTheOtherSideForABarWithoutSpread()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		BarDto[] bars = [Bid1, Bid2 with { Spread = 0.00002m }];
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, bars);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(bars, success.Bars);
+		Assert.Equal([Header, FormatRow(Ask2)], File.ReadAllLines(Path.Combine(directory.FullName, AskExportName)));
+	}
+
+	[Fact]
+	public void SavesNoExportOfTheOtherSideForBarsWithoutSpreads()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, [Bid1, Bid2]);
+
+		Assert.Equal([location], Directory.GetFiles(directory.FullName));
+	}
+
+	[Fact]
+	public void SavesNoVolumes()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		barSource.SaveBars(location, [Bid1 with { TickVolume = 42, RealVolume = 1500 }]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([Bid1], success.Bars);
+	}
+
+	[Theory]
+	[InlineData(AskExportName)]
+	[InlineData("eurusd-m1-ask-2026-01-01-2026-01-21T17-14.csv")]
+	[InlineData("eurusd-m1-bid-2026-01-01-2026-01-21T16-57.csv")]
+	public void ReturnsAlreadyExistsAndSavesNothingWhenTheFolderHoldsAnExportOfThePeriod(string existingExportName)
+	{
+		string existingExport = WriteExport(existingExportName, [Ask1]);
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [Bid1]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
+		Assert.Equal([existingExport], Directory.GetFiles(directory.FullName));
+	}
+
+	[Fact]
+	public void ReturnsBarOutsidePeriodAndSavesNothingForABarOutsideThePeriodOfTheName()
+	{
+		BarDto februaryBid = Bid2 with { Time = new DateTime(2026, 2, 2, 0, 0, 0), Spread = 0.00002m };
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [Bid1 with { Spread = 0.000025m }, februaryBid]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+		Assert.Empty(Directory.GetFiles(directory.FullName));
+	}
+
+	[Fact]
+	public void SavesTheBarsAfterTheStartOfAPartialDownloadWhateverItsDownloadTime()
+	{
+		BarDto barAfterTheDownloadTime = Bid1 with { Time = new DateTime(2026, 1, 21, 20, 0, 0) };
+		string location = Path.Combine(directory.FullName, "eurusd-m1-bid-2026-01-01-2026-01-21T16-57.csv");
+		DukascopyBarSource barSource = new();
+
+		SaveBarsResult result = barSource.SaveBars(location, [barAfterTheDownloadTime]);
+
+		Assert.Equal(SaveBarsResult.Success(1), result);
+	}
+
+	[Fact]
+	public void LeavesNeitherExportWhenTheEnumerationOfTheBarsThrows()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarSource barSource = new();
+
+		Assert.Throws<InvalidDataException>(() => barSource.SaveBars(location, EnumerateBarsThenThrow(Bid1 with { Spread = 0.000025m })));
+
+		Assert.Empty(Directory.GetFiles(directory.FullName));
+	}
+
+	private static IEnumerable<BarDto> EnumerateBarsThenThrow(BarDto bar)
+	{
+		yield return bar;
+		throw new InvalidDataException("The data is malformed.");
 	}
 
 	/// <summary>

@@ -39,9 +39,7 @@ internal static class HistDataClock
 	/// </exception>
 	public static DateTime ToUtc(DateTime time, string path)
 	{
-		(TimeZoneInfo timeZone, DateTime zoneTime) = time < LondonClockStart
-			? (NewYorkTimeZone, time)
-			: (LondonTimeZone, time + LondonLead);
+		(TimeZoneInfo timeZone, DateTime zoneTime) = ToZoneTime(time);
 
 		if (timeZone.IsInvalidTime(zoneTime))
 		{
@@ -56,5 +54,42 @@ internal static class HistDataClock
 		}
 
 		return TimeZoneInfo.ConvertTimeToUtc(zoneTime, timeZone);
+	}
+
+	/// <summary>
+	/// Gives the time zone whose clock the time is read on, New York's or London's, and the time on that clock.
+	/// </summary>
+	private static (TimeZoneInfo TimeZone, DateTime ZoneTime) ToZoneTime(DateTime time)
+	{
+		return time < LondonClockStart
+			? (NewYorkTimeZone, time)
+			: (LondonTimeZone, time + LondonLead);
+	}
+
+	/// <summary>
+	/// Gives the time the clock reads at an instant, which <see cref="ToUtc"/> takes back to the instant, unless the
+	/// clock reads that time twice, as <see cref="ReadsTwice"/> tells.
+	/// </summary>
+	/// <param name="utcTime">The instant, in UTC.</param>
+	public static DateTime FromUtc(DateTime utcTime)
+	{
+		DateTime instant = DateTime.SpecifyKind(utcTime, DateTimeKind.Utc);
+		DateTime newYorkTime = TimeZoneInfo.ConvertTimeFromUtc(instant, NewYorkTimeZone);
+
+		// Both clocks are at UTC-5 when the clock changes, so New York's tells which one reads the instant.
+		return newYorkTime < LondonClockStart
+			? newYorkTime
+			: TimeZoneInfo.ConvertTimeFromUtc(instant, LondonTimeZone) - LondonLead;
+	}
+
+	/// <summary>
+	/// Tells whether the clock reads a time twice, for two instants an hour apart, as it does for an hour when daylight
+	/// saving time ends, so that <see cref="ToUtc"/> cannot tell which one it is.
+	/// </summary>
+	/// <param name="time">The time, on HistData's clock.</param>
+	public static bool ReadsTwice(DateTime time)
+	{
+		(TimeZoneInfo timeZone, DateTime zoneTime) = ToZoneTime(time);
+		return timeZone.IsAmbiguousTime(zoneTime);
 	}
 }

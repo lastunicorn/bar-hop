@@ -1,0 +1,73 @@
+using System.Diagnostics;
+using DustInTheWind.BarHop.Domain;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+namespace DustInTheWind.BarHop.UseCases;
+
+/// <summary>
+/// Reading the bars asked for, as the data holds them or resampled to a timeframe, all of them or those of a time
+/// interval, shared by the use cases that list them and export them.
+/// </summary>
+internal static class BarSteps
+{
+	/// <summary>
+	/// Reads the bars of the historical data at a location, resampled to a timeframe, if any, whose time is from the start
+	/// time, included, to the end time, excluded, when given. When resampled, the bars read are the resampled ones
+	/// starting within the interval, each one made of all its bars, even those after the end time.
+	/// </summary>
+	/// <param name="barSource">The source of the bars.</param>
+	/// <param name="dataLocation">Where the historical data is.</param>
+	/// <param name="timeframe">The timeframe, as the user gave it, or <c>null</c> to read the bars as the data holds them.</param>
+	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
+	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
+	/// <returns>
+	/// The bars, read as they are enumerated, or why there are none: a timeframe that is not one or an end time not after
+	/// the start time, found before the source is asked, or bars the source could not read.
+	/// </returns>
+	public static ReadBarsResult ReadBars(IBarSource barSource, string dataLocation, string? timeframe, DateTime? startTime,
+		DateTime? endTime)
+	{
+		Timeframe? parsedTimeframe = null;
+
+		if (timeframe is not null && !Timeframe.TryParse(timeframe, out parsedTimeframe))
+			return ReadBarsResult.InvalidTimeframe();
+
+		if (startTime >= endTime)
+			return ReadBarsResult.InvalidTimeInterval();
+
+		TimeInterval interval = CreateInterval(parsedTimeframe, startTime, endTime);
+
+		switch (barSource.GetBars(dataLocation, interval))
+		{
+			case BarsResult.SuccessResult success:
+				IEnumerable<Bar> bars = success.Bars
+					.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+
+				if (parsedTimeframe is not null)
+					bars = parsedTimeframe.Resample(bars);
+
+				return ReadBarsResult.Success(bars);
+
+			case BarsResult.NotReadResult notRead:
+				return ReadBarsResult.BarsNotRead(notRead.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	/// <summary>
+	/// The interval to ask the bars for: the one the times bound or, when the bars are resampled, the one holding the
+	/// bars of the periods starting within it, each bound rounded up to the start of a period.
+	/// </summary>
+	private static TimeInterval CreateInterval(Timeframe? timeframe, DateTime? startTime, DateTime? endTime)
+	{
+		if (timeframe is null)
+			return new TimeInterval(startTime, endTime);
+
+		DateTime? start = startTime is null ? null : timeframe.RoundUpToPeriodStart(startTime.Value);
+		DateTime? end = endTime is null ? null : timeframe.RoundUpToPeriodStart(endTime.Value);
+
+		return new TimeInterval(start, end);
+	}
+}

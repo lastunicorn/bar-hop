@@ -49,16 +49,45 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 	}
 
 	/// <summary>
-	/// Tells whether an export holds the other side of the same period as this one: the same instrument, timeframe and
-	/// start, whatever their ends, since that of a partial download is its download time, which is rarely the same for
-	/// both sides. Where the two exports are is not compared.
+	/// Tells whether an export holds the other side of the same period as this one, as <see cref="IsOfPeriodOf"/>
+	/// tells it.
 	/// </summary>
 	public bool IsOtherSideOf(DukascopyFile other)
 	{
-		return other.Side != Side
-			&& other.Instrument == Instrument
+		return other.Side != Side && IsOfPeriodOf(other);
+	}
+
+	/// <summary>
+	/// Tells whether an export, of either side, holds the prices of the same period as this one: the same instrument,
+	/// timeframe and start, whatever their ends, since that of a partial download is its download time, which is
+	/// rarely the same for both sides. Where the two exports are is not compared.
+	/// </summary>
+	public bool IsOfPeriodOf(DukascopyFile other)
+	{
+		return other.Instrument == Instrument
 			&& other.Timeframe == Timeframe
 			&& other.Start == Start;
+	}
+
+	/// <summary>
+	/// Gives the export of the other side of the same period, of the same end, in the same folder: the one whose name
+	/// differs from this one's by its side only.
+	/// </summary>
+	public DukascopyFile ToOtherSide()
+	{
+		PriceSide otherSide = Side == PriceSide.Bid ? PriceSide.Ask : PriceSide.Bid;
+
+		// The instrument and the timeframe have no hyphen, so the side is the third part of the name.
+		string[] nameParts = System.IO.Path.GetFileName(Path).Split('-', 4);
+		string otherSideName = $"{nameParts[0]}-{nameParts[1]}-{FormatSide(otherSide)}-{nameParts[3]}";
+		string folder = System.IO.Path.GetDirectoryName(Path) ?? string.Empty;
+
+		return this with { Path = System.IO.Path.Combine(folder, otherSideName), Side = otherSide };
+	}
+
+	private static string FormatSide(PriceSide side)
+	{
+		return side == PriceSide.Bid ? "bid" : "ask";
 	}
 
 	/// <summary>
@@ -75,6 +104,18 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 		bool endsAfterTheIntervalStarts = end is null || interval.Start is null || end > interval.Start;
 
 		return startsBeforeTheIntervalEnds && endsAfterTheIntervalStarts;
+	}
+
+	/// <summary>
+	/// Tells whether a time, in UTC, is within the period the name gives, as <see cref="Overlaps"/> takes it, so that the
+	/// export may hold a bar starting then.
+	/// </summary>
+	public bool IsWithinPeriod(DateTime time)
+	{
+		DateTime start = Start.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+		DateTime? end = End?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+		return time >= start && (end is null || time < end);
 	}
 
 	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-(?<end>[0-9]{4}-[0-9]{2}-[0-9]{2})(?<downloadTime>T[0-9]{2}-[0-9]{2})?\.csv\z")]

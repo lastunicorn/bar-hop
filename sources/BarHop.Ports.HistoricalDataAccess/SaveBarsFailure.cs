@@ -1,0 +1,31 @@
+namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+/// <summary>
+/// Why an <see cref="IBarSource"/> could not save bars as historical data at a location.
+/// </summary>
+public enum SaveBarsFailure
+{
+	/// <summary>
+	/// The location is not one the source saves its format at, such as the path of a file its format does not name
+	/// so, from which it would not read the bars back.
+	/// </summary>
+	UnknownFormat,
+
+	/// <summary>
+	/// There is something at the location already, which the source does not replace, or data the bars saved there
+	/// would be read with, such as the other side of the same prices.
+	/// </summary>
+	AlreadyExists,
+
+	/// <summary>
+	/// The location holds the bars of a period, as a file named after it does, and the time of one of the bars is
+	/// outside it.
+	/// </summary>
+	BarOutsidePeriod,
+
+	/// <summary>
+	/// The time of one of the bars is one the format cannot write so as to read it back: the clock it writes the times
+	/// on reads that time for two instants, as when daylight saving time ends.
+	/// </summary>
+	AmbiguousTime
+}

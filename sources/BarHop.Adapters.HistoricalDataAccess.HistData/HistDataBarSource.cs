@@ -29,6 +29,12 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// HistData's clock, does not overlap the interval is skipped, unread: a download holds the bars of its period only.
 /// Those of the other downloads are read whole, since nothing promises that their lines are in order.
 /// </para>
+/// <para>
+/// Bars are saved as a download, at a path named as HistData names its downloads, so that they are read back, its
+/// lines written through <see cref="MetaTraderCsvWriter"/>, with their times on HistData's clock and a volume of 0,
+/// without their volumes and their spreads. Each bar must start within the period the name gives, and at a time the
+/// clock reads once, which a bar starting at midnight UTC on the last Sunday of October, from 2019, does not.
+/// </para>
 /// </remarks>
 public sealed class HistDataBarSource : IBarSource
 {
@@ -97,5 +103,67 @@ public sealed class HistDataBarSource : IBarSource
 			.SelectMany(x => ReadDownload(x, interval));
 
 		return BarsResult.Success(bars);
+	}
+
+	/// <inheritdoc/>
+	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	{
+		HistDataFile? file = HistDataFile.Parse(location);
+		if (file is null)
+			return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
+
+		if (File.Exists(location) || Directory.Exists(location))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
+
+		Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(location))!);
+
+		// Created new, so that the file deleted when the bars are not saved is the one written here.
+		StreamWriter writer = new(location, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write })
+		{
+			NewLine = "\n"
+		};
+		bool isSaved = false;
+
+		try
+		{
+			SaveBarsResult result = WriteDownload(writer, file, bars);
+			writer.Dispose();
+
+			isSaved = result is SaveBarsResult.SuccessResult;
+			return result;
+		}
+		finally
+		{
+			writer.Dispose();
+
+			if (!isSaved)
+				File.Delete(location);
+		}
+	}
+
+	/// <summary>
+	/// Writes the lines of a download, with the times of the bars on HistData's clock, the volume of its last column at
+	/// 0 and its lines ended by a line feed, as HistData's downloads have them.
+	/// </summary>
+	private static SaveBarsResult WriteDownload(TextWriter writer, HistDataFile file, IEnumerable<BarDto> bars)
+	{
+		int barCount = 0;
+
+		foreach (BarDto bar in bars)
+		{
+			DateTime time = HistDataClock.FromUtc(bar.Time);
+
+			if (!file.IsWithinPeriod(time))
+				return SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod);
+
+			if (HistDataClock.ReadsTwice(time))
+				return SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime);
+
+			MetaTraderRecord record = new(time, bar.Open, bar.High, bar.Low, bar.Close, 0, null, null);
+			MetaTraderCsvWriter.WriteRecord(writer, record);
+			barCount++;
+		}
+
+		return SaveBarsResult.Success(barCount);
 	}
 }

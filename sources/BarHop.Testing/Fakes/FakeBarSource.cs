@@ -3,8 +3,8 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.Testing.Fakes;
 
 /// <summary>
-/// An in-memory <see cref="IBarSource"/>, which records what it was asked for. The contract tests of the port keep it
-/// honest.
+/// An in-memory <see cref="IBarSource"/>, which records what bars it was asked for, and keeps those it saves. The
+/// contract tests of the port keep it honest.
 /// </summary>
 public sealed class FakeBarSource : IBarSource
 {
@@ -12,6 +12,11 @@ public sealed class FakeBarSource : IBarSource
 	/// What <see cref="GetBars"/> returns for each location kept.
 	/// </summary>
 	private readonly Dictionary<string, BarsResult> resultsByLocation = [];
+
+	/// <summary>
+	/// What <see cref="SaveBars"/> returns for each location it refuses to save at.
+	/// </summary>
+	private readonly Dictionary<string, SaveBarsFailure> saveFailuresByLocation = [];
 
 	/// <summary>
 	/// The locations and the intervals the bars were asked for, in the order they were asked.
@@ -54,6 +59,17 @@ public sealed class FakeBarSource : IBarSource
 		throw new InvalidDataException($"The data at {location} is malformed.");
 	}
 
+	/// <summary>
+	/// Makes saving bars at a location fail, as a real source fails at a location it does not save at, or that cannot
+	/// hold the bars.
+	/// </summary>
+	/// <param name="location">The location.</param>
+	/// <param name="reason">The failure <see cref="SaveBars"/> returns there.</param>
+	public void RefuseSaving(string location, SaveBarsFailure reason)
+	{
+		saveFailuresByLocation[location] = reason;
+	}
+
 	/// <inheritdoc/>
 	public BarsResult GetBars(string location, TimeInterval interval)
 	{
@@ -69,5 +85,23 @@ public sealed class FakeBarSource : IBarSource
 			.Where(x => interval.Contains(x.Time));
 
 		return BarsResult.Success(bars);
+	}
+
+	/// <summary>
+	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
+	/// back, unless the location was refused, through <see cref="RefuseSaving"/>, or holds data already.
+	/// </summary>
+	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	{
+		if (saveFailuresByLocation.TryGetValue(location, out SaveBarsFailure failure))
+			return SaveBarsResult.NotSaved(failure);
+
+		if (resultsByLocation.ContainsKey(location))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
+
+		List<BarDto> savedBars = bars.ToList();
+		resultsByLocation[location] = BarsResult.Success(savedBars);
+
+		return SaveBarsResult.Success(savedBars.Count);
 	}
 }

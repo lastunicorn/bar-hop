@@ -6,7 +6,8 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Synthetic;
 /// Bars made up at random, in place of historical data: 1000 one-minute bars from 2026-01-05, the first one opening
 /// at 1.10000, and each next one at the close of the one before it. The numbers come from <see cref="Random.Shared"/>,
 /// so each enumeration gives other bars. The bars have no volumes and no spread. The location of the data is ignored,
-/// so the bars are always given, those within the interval asked for.
+/// so the bars are always given, those within the interval asked for. No bars are saved: the source makes its bars up,
+/// and keeps none, so that no location is one it saves at.
 /// </summary>
 public sealed class RandomBarSource : IBarSource
 {
@@ -61,5 +62,11 @@ public sealed class RandomBarSource : IBarSource
 			time += BarDuration;
 			openPrice = closePrice;
 		}
+	}
+
+	/// <inheritdoc/>
+	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	{
+		return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
 	}
 }

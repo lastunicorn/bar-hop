@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ListBars;
@@ -17,51 +16,26 @@ public sealed class ListBarsUseCase(IBarSource barSource)
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
-		Timeframe? timeframe = null;
-
-		if (input.Timeframe is not null && !Timeframe.TryParse(input.Timeframe, out timeframe))
-			return ListBarsResult.InvalidTimeframe();
-
-		if (input.StartTime >= input.EndTime)
-			return ListBarsResult.InvalidTimeInterval();
-
-		TimeInterval interval = CreateInterval(input, timeframe);
-
-		switch (barSource.GetBars(input.DataLocation, interval))
+		switch (BarSteps.ReadBars(barSource, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
-			case BarsResult.SuccessResult success:
-				IEnumerable<Bar> bars = success.Bars
-					.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
-
-				if (timeframe is not null)
-					bars = timeframe.Resample(bars);
-
-				List<BarRow> rows = bars
+			case ReadBarsResult.SuccessResult success:
+				List<BarRow> rows = success.Bars
 					.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread))
 					.ToList();
 
 				return ListBarsResult.Success(rows);
 
-			case BarsResult.NotReadResult notRead:
-				return ListBarsResult.BarsNotRead(notRead.Reason);
+			case ReadBarsResult.InvalidTimeframeResult:
+				return ListBarsResult.InvalidTimeframe();
+
+			case ReadBarsResult.InvalidTimeIntervalResult:
+				return ListBarsResult.InvalidTimeInterval();
+
+			case ReadBarsResult.BarsNotReadResult barsNotRead:
+				return ListBarsResult.BarsNotRead(barsNotRead.Reason);
 
 			default:
 				throw new UnreachableException();
 		}
-	}
-
-	/// <summary>
-	/// The interval to ask the bars for: the one the input bounds or, when the bars are resampled, the one holding the
-	/// bars of the periods starting within it, each bound rounded up to the start of a period.
-	/// </summary>
-	private static TimeInterval CreateInterval(ListBarsInput input, Timeframe? timeframe)
-	{
-		if (timeframe is null)
-			return new TimeInterval(input.StartTime, input.EndTime);
-
-		DateTime? start = input.StartTime is null ? null : timeframe.RoundUpToPeriodStart(input.StartTime.Value);
-		DateTime? end = input.EndTime is null ? null : timeframe.RoundUpToPeriodStart(input.EndTime.Value);
-
-		return new TimeInterval(start, end);
 	}
 }

@@ -45,6 +45,16 @@ public abstract class BarSourceContract
 	/// </summary>
 	protected abstract string StoreMalformed();
 
+	/// <summary>
+	/// Gives a location where there is nothing yet, where the source saves the bars, so that it reads them back.
+	/// </summary>
+	protected abstract string ChooseSaveLocation(IReadOnlyList<BarDto> bars);
+
+	/// <summary>
+	/// Gives a location where there is nothing, which is not one the source saves at.
+	/// </summary>
+	protected abstract string ChooseUnknownFormatSaveLocation();
+
 	[Fact]
 	public void GivesTheBarsOfTheDataAtTheLocation()
 	{
@@ -208,5 +218,119 @@ public abstract class BarSourceContract
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Fact]
+	public void ReturnsTheNumberOfBarsSaved()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
+		IBarSource barSource = CreateBarSource();
+
+		SaveBarsResult result = barSource.SaveBars(location, [Bar1, Bar2, Bar3]);
+
+		Assert.Equal(SaveBarsResult.Success(3), result);
+	}
+
+	[Fact]
+	public void GivesBackTheBarsItSaved()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
+		IBarSource barSource = CreateBarSource();
+
+		barSource.SaveBars(location, [Bar1, Bar2, Bar3]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([Bar1, Bar2, Bar3], success.Bars);
+	}
+
+	[Fact]
+	public void GivesBackTheBarsItSavedInTheOrderTheyWereGiven()
+	{
+		string location = ChooseSaveLocation([Bar3, Bar1, Bar2]);
+		IBarSource barSource = CreateBarSource();
+
+		barSource.SaveBars(location, [Bar3, Bar1, Bar2]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([Bar3, Bar1, Bar2], success.Bars);
+	}
+
+	[Fact]
+	public void GivesBackThePricesItSavedEvenWhenInconsistent()
+	{
+		string location = ChooseSaveLocation([InconsistentBar]);
+		IBarSource barSource = CreateBarSource();
+
+		barSource.SaveBars(location, [InconsistentBar]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([InconsistentBar], success.Bars);
+	}
+
+	[Fact]
+	public void SavesDataWithoutBarsWhenGivenNone()
+	{
+		string location = ChooseSaveLocation([]);
+		IBarSource barSource = CreateBarSource();
+
+		SaveBarsResult saveResult = barSource.SaveBars(location, []);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(SaveBarsResult.Success(0), saveResult);
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Empty(success.Bars);
+	}
+
+	[Fact]
+	public void ReturnsAlreadyExistsAndKeepsTheDataThereWhenThereIsDataAtTheLocation()
+	{
+		string location = Store([Bar1]);
+		IBarSource barSource = CreateBarSource();
+
+		SaveBarsResult saveResult = barSource.SaveBars(location, [Bar2]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), saveResult);
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal([Bar1], success.Bars);
+	}
+
+	[Fact]
+	public void ReturnsUnknownFormatAndSavesNothingAtALocationItDoesNotSaveAt()
+	{
+		string location = ChooseUnknownFormatSaveLocation();
+		IBarSource barSource = CreateBarSource();
+
+		SaveBarsResult saveResult = barSource.SaveBars(location, [Bar1]);
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), saveResult);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), result);
+	}
+
+	[Fact]
+	public void LeavesNothingAtTheLocationWhenTheEnumerationOfTheBarsThrows()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2]);
+		IBarSource barSource = CreateBarSource();
+
+		Assert.Throws<InvalidDataException>(() => barSource.SaveBars(location, EnumerateBarsThenThrow([Bar1, Bar2])));
+		BarsResult result = barSource.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), result);
+	}
+
+	/// <summary>
+	/// Gives the bars, then throws <see cref="InvalidDataException"/>, as the bars of malformed data do.
+	/// </summary>
+	private static IEnumerable<BarDto> EnumerateBarsThenThrow(IEnumerable<BarDto> bars)
+	{
+		foreach (BarDto bar in bars)
+			yield return bar;
+
+		throw new InvalidDataException("The data is malformed.");
 	}
 }
