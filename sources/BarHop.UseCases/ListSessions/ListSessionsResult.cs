@@ -13,8 +13,8 @@ public abstract record ListSessionsResult
 	/// The sessions were listed.
 	/// </summary>
 	/// <param name="Date">
-	/// The day the sessions start on, on the clock of each session's start: the one asked for, or today, the day it is on
-	/// the clock of the time zone.
+	/// The day the sessions start on, on the clock of each session's start: the date asked for, or the day counted from
+	/// today, the day it is on the clock of the time zone.
 	/// </param>
 	/// <param name="Sessions">The sessions, in the order they start, then in the order they end.</param>
 	/// <param name="TimeZone">The id of the time zone whose clock the sessions' instants are on, such as UTC.</param>
@@ -24,8 +24,8 @@ public abstract record ListSessionsResult
 	/// Creates the outcome of sessions that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
 	/// <param name="date">
-	/// The day the sessions start on, on the clock of each session's start: the one asked for, or today, the day it is on
-	/// the clock of the time zone.
+	/// The day the sessions start on, on the clock of each session's start: the date asked for, or the day counted from
+	/// today, the day it is on the clock of the time zone.
 	/// </param>
 	/// <param name="sessions">The sessions, in the order they start, then in the order they end.</param>
 	/// <param name="timeZone">The id of the time zone whose clock the sessions' instants are on, such as UTC.</param>

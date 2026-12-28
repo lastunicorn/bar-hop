@@ -13,13 +13,4 @@ namespace DustInTheWind.BarHop.Presentation.Commands;
 /// The options it needs one of, as the user types them, such as <c>--date</c> and <c>--today</c>.
 /// </param>
 internal sealed class OptionNeedsOptionException(string commandName, string optionName, params IReadOnlyList<string> neededOptionNames)
-	: CommandUsageException(commandName, $"Option '{optionName}' needs option {FormatOptionNames(neededOptionNames)}.")
-{
-	/// <summary>
-	/// "'--date'", or "'--date' or '--today'".
-	/// </summary>
-	private static string FormatOptionNames(IReadOnlyList<string> optionNames)
-	{
-		return string.Join(" or ", optionNames.Select(x => $"'{x}'"));
-	}
-}
+	: CommandUsageException(commandName, $"Option '{optionName}' needs option {OptionNameList.Format(neededOptionNames, "or")}.");
