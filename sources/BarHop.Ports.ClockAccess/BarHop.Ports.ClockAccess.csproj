@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.BarHop.Ports.ClockAccess</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Ports.ClockAccess</RootNamespace>
+	</PropertyGroup>
+
+</Project>

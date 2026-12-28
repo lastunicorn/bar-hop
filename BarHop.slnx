@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/Ports/">
+    <Project Path="sources/BarHop.Adapters.ClockAccess/BarHop.Adapters.ClockAccess.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Dukascopy/BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.HistData/BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Synthetic/BarHop.Adapters.HistoricalDataAccess.Synthetic.csproj" />
     <Project Path="sources/BarHop.Formats.MetaTraderCsv/BarHop.Formats.MetaTraderCsv.csproj" />
+    <Project Path="sources/BarHop.Ports.ClockAccess/BarHop.Ports.ClockAccess.csproj" />
     <Project Path="sources/BarHop.Ports.HistoricalDataAccess/BarHop.Ports.HistoricalDataAccess.csproj" />
   </Folder>
   <Folder Name="/Tests/">
@@ -12,6 +14,7 @@
     <Project Path="sources/BarHop.UseCases.Tests/BarHop.UseCases.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Ports/">
+    <Project Path="sources/BarHop.Adapters.ClockAccess.Tests/BarHop.Adapters.ClockAccess.Tests.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Tests/BarHop.Adapters.HistoricalDataAccess.Tests.csproj" />
     <Project Path="sources/BarHop.Formats.MetaTraderCsv.Tests/BarHop.Formats.MetaTraderCsv.Tests.csproj" />
   </Folder>

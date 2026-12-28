@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<AssemblyName>DustInTheWind.BarHop.Adapters.ClockAccess.Tests</AssemblyName>
+		<RootNamespace>DustInTheWind.BarHop.Adapters.ClockAccess.Tests</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="xunit.runner.visualstudio" />
+		<PackageReference Include="xunit.v3.mtp-off" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Adapters.ClockAccess\BarHop.Adapters.ClockAccess.csproj" />
+		<ProjectReference Include="..\BarHop.Testing\BarHop.Testing.csproj" />
+	</ItemGroup>
+
+</Project>

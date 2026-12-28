@@ -11,6 +11,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Ports.ClockAccess\BarHop.Ports.ClockAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
 	</ItemGroup>
 

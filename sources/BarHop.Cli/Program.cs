@@ -3,8 +3,10 @@ using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
 using DustInTheWind.Switchboard.Setup.Microsoft;
+using DustInTheWind.BarHop.Adapters.ClockAccess;
 using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 using DustInTheWind.BarHop.Domain.Strategies;
+using DustInTheWind.BarHop.Ports.ClockAccess;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 using DustInTheWind.BarHop.UseCases.ExportBars;
@@ -41,6 +43,7 @@ internal static class Program
 		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
 
 		services.AddSingleton<IBarStore, HistDataBarStore>();
+		services.AddSingleton<IClock, SystemClock>();
 
 		services.AddTransient<RunBacktestUseCase>();
 		services.AddTransient<ListBarsUseCase>();

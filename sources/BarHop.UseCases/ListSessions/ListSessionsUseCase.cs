@@ -3,14 +3,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DustInTheWind.BarHop.Domain.Sessions;
+using DustInTheWind.BarHop.Ports.ClockAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ListSessions;
 
 /// <summary>
-/// Lists the known trading sessions starting on a day, with the instants they start and end at that day, on the clock
-/// of a time zone.
+/// Lists the known trading sessions starting on a day, or today, with the instants they start and end at that day, on the
+/// clock of a time zone.
 /// </summary>
-public sealed partial class ListSessionsUseCase
+/// <param name="clock">The clock today is read from, when the input gives no day.</param>
+public sealed partial class ListSessionsUseCase(IClock clock)
 {
 	/// <summary>
 	/// The greatest offset from UTC a time zone may have, east or west, as <see cref="TimeZoneInfo"/> allows it.
@@ -19,7 +21,8 @@ public sealed partial class ListSessionsUseCase
 
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, as they run on the day given in
-	/// the input, their instants on the clock of the time zone it names, or in UTC when it names none.
+	/// the input, or today when it gives none, their instants on the clock of the time zone it names, or in UTC when it
+	/// names none. Today is the day it is on the clock of that zone.
 	/// </summary>
 	public ListSessionsResult Execute(ListSessionsInput input)
 	{
@@ -36,19 +39,21 @@ public sealed partial class ListSessionsUseCase
 		}
 	}
 
-	private static ListSessionsResult ListSessions(IReadOnlyList<TradingSession> sessions, DateOnly date, string? timeZoneId)
+	private ListSessionsResult ListSessions(IReadOnlyList<TradingSession> sessions, DateOnly? date, string? timeZoneId)
 	{
 		if (!TryFindTimeZone(timeZoneId, out TimeZoneInfo? timeZone))
 			return ListSessionsResult.TimeZoneNotFound(timeZoneId);
 
+		DateOnly day = date ?? ReadToday(timeZone);
+
 		List<SessionRow> rows = sessions
-			.Select(x => x.GetPeriodStartingOn(date))
+			.Select(x => x.GetPeriodStartingOn(day))
 			.OrderBy(x => x.Start)
 			.ThenBy(x => x.End)
 			.Select(x => ToSessionRow(x, timeZone))
 			.ToList();
 
-		return ListSessionsResult.Success(date, rows, timeZone.Id);
+		return ListSessionsResult.Success(day, rows, timeZone.Id);
 	}
 
 	private static bool TryFindTimeZone([NotNullWhen(false)] string? id, [NotNullWhen(true)] out TimeZoneInfo? timeZone)
@@ -112,6 +117,16 @@ public sealed partial class ListSessionsUseCase
 
 		timeZone = TimeZoneInfo.CreateCustomTimeZone(name, offset, name, name);
 		return true;
+	}
+
+	/// <summary>
+	/// The day it is now on the clock of a time zone.
+	/// </summary>
+	private DateOnly ReadToday(TimeZoneInfo timeZone)
+	{
+		DateTime now = TimeZoneInfo.ConvertTimeFromUtc(clock.UtcNow, timeZone);
+
+		return DateOnly.FromDateTime(now);
 	}
 
 	private static SessionRow ToSessionRow(TradingSessionPeriod period, TimeZoneInfo timeZone)

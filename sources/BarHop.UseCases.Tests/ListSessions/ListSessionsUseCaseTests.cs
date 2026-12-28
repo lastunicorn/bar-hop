@@ -1,9 +1,11 @@
+using DustInTheWind.BarHop.Testing.Fakes;
 using DustInTheWind.BarHop.UseCases.ListSessions;
 
 namespace DustInTheWind.BarHop.UseCases.Tests.ListSessions;
 
 /// <summary>
-/// The tests of <see cref="ListSessionsUseCase"/>, on the known sessions of the domain.
+/// The tests of <see cref="ListSessionsUseCase"/>, on the known sessions of the domain, with a clock stopped on a day that
+/// no other test gives.
 /// </summary>
 public sealed class ListSessionsUseCaseTests
 {
@@ -11,7 +13,12 @@ public sealed class ListSessionsUseCaseTests
 
 	private static readonly DateOnly SummerDay = new(2026, 7, 15);
 
-	private readonly ListSessionsUseCase useCase = new();
+	/// <summary>
+	/// The time of the clock: noon in UTC, so that the zones 14 hours east and west of it are on the day after and before.
+	/// </summary>
+	private static readonly DateTime Now = Utc(2026, 3, 10, 12, 0);
+
+	private readonly ListSessionsUseCase useCase = new(new FakeClock(Now));
 
 	[Fact]
 	public void ListsEveryKnownSessionInTheOrderTheyStartThenEndWhenTheInputNamesNone()
@@ -50,6 +57,23 @@ public sealed class ListSessionsUseCaseTests
 		SessionRow expectedSession = new("London", Utc(2026, 7, 15, 7, 0), Utc(2026, 7, 15, 15, 30), new TimeOnly(8, 0),
 			"Europe/London", new TimeOnly(16, 30), "Europe/London");
 		Assert.Equal([expectedSession], success.Sessions);
+	}
+
+	[Theory]
+	[InlineData(null, 10)]
+	[InlineData("UTC+14", 11)]
+	[InlineData("Pacific/Kiritimati", 11)]
+	[InlineData("UTC-14", 9)]
+	public void ListsTheSessionsStartingTodayOnTheClockOfTheTimeZoneInTheInputWhenItGivesNoDay(string? timeZone, int expectedDay)
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(null, [], timeZone));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		DateOnly expectedDate = new(2026, 3, expectedDay);
+		Assert.Equal(expectedDate, success.Date);
+		ListSessionsResult.SuccessResult expectedSuccess = Assert.IsType<ListSessionsResult.SuccessResult>(
+			useCase.Execute(new ListSessionsInput(expectedDate, [], timeZone)));
+		Assert.Equal(expectedSuccess.Sessions, success.Sessions);
 	}
 
 	[Fact]
