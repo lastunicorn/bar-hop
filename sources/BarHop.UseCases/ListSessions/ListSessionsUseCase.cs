@@ -35,7 +35,7 @@ public sealed partial class ListSessionsUseCase
 			.Select(x => ToSessionRow(x, timeZone))
 			.ToList();
 
-		return ListSessionsResult.Success(rows, timeZone.Id);
+		return ListSessionsResult.Success(input.Date, rows, timeZone.Id);
 	}
 
 	private static bool SelectSessions(ListSessionsInput input, [NotNullWhen(true)] out IReadOnlyList<TradingSession>? sessions,

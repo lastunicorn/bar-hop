@@ -38,6 +38,6 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : ICon
 		ListSessionsInput input = new(Date, SessionNames, TimeZone);
 		ListSessionsResult result = listSessions.Execute(input);
 
-		return Task.FromResult(new ListSessionsViewModel(Date, result));
+		return Task.FromResult(new ListSessionsViewModel(result));
 	}
 }

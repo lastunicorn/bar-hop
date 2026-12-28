@@ -41,11 +41,12 @@ public sealed class ListSessionsUseCaseTests
 	}
 
 	[Fact]
-	public void ListsTheSessionsAsTheyRunOnTheDayInTheInput()
+	public void ListsTheSessionsAsTheyRunOnTheDayInTheInputWithThatDay()
 	{
 		ListSessionsResult result = useCase.Execute(new ListSessionsInput(SummerDay, ["London"], null));
 
 		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal(SummerDay, success.Date);
 		SessionRow expectedSession = new("London", Utc(2026, 7, 15, 7, 0), Utc(2026, 7, 15, 15, 30), new TimeOnly(8, 0),
 			"Europe/London", new TimeOnly(16, 30), "Europe/London");
 		Assert.Equal([expectedSession], success.Sessions);

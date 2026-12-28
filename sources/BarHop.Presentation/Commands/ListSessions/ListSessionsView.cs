@@ -24,7 +24,7 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 		switch (viewModel.Result)
 		{
 			case ListSessionsResult.SuccessResult success:
-				DisplaySessions(viewModel.Date, success.Sessions, success.TimeZone);
+				DisplaySessions(success.Date, success.Sessions, success.TimeZone);
 				break;
 
 			case ListSessionsResult.SessionNotFoundResult sessionNotFound:
