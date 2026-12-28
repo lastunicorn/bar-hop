@@ -5,10 +5,11 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 
 /// <summary>
 /// The <c>sessions</c> command given historical data: displays the trading sessions the data covers, each one on each day,
-/// with the open, high, low and close of its bars, all of them or those starting within a time interval. Commando runs it
-/// rather than the other <c>sessions</c> commands, which do not take <c>--data</c>. Its options have no short names but
-/// <c>--sessions</c>'s: <c>-d</c> is <c>--date</c>'s in the <c>sessions</c> command given a day, and Commando, choosing
-/// the command before it converts any value, would find both commands able to run <c>sessions -d 2026-01-15</c>.
+/// with the open, high, low and close of its bars, all of them or those starting within a time interval, in a single table,
+/// or in a table for each session or for each day. Commando runs it rather than the other <c>sessions</c> commands, which
+/// do not take <c>--data</c>. Its options have no short names but <c>--sessions</c>'s and <c>--group-by</c>'s: <c>-d</c>
+/// is <c>--date</c>'s in the <c>sessions</c> command given a day, and Commando, choosing the command before it converts
+/// any value, would find both commands able to run <c>sessions -d 2026-01-15</c>.
 /// </summary>
 [NamedCommand("sessions", Description = "Displays the trading sessions of historical data, with their open, high, low and close.")]
 [CommandOrder(33)]
@@ -43,6 +44,15 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	public DateTime? EndTime { get; set; }
 
 	/// <summary>
+	/// How the sessions are split into tables, or <c>null</c> for a single table. Its converter takes only the names of
+	/// the values, which Commando's own conversion of an enum does not.
+	/// </summary>
+	[NamedParameter("group-by", ShortName = 'g', IsMandatory = false, DefaultValueText = "a single table",
+		Converter = typeof(EnumNameConverter),
+		Description = "Displays a table for each session, its name in the title, given session, or for each day, its date in the title, given date.")]
+	public SessionBarGrouping? GroupBy { get; set; }
+
+	/// <summary>
 	/// Lists the sessions of the historical data. Commando takes a time given with an offset, such as
 	/// <c>2026-01-15T10:00+02:00</c>, to UTC, and keeps a time without an offset as given, in UTC.
 	/// </summary>
@@ -51,6 +61,6 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 		ListSessionBarsInput input = new(DataLocation, SessionNames, StartTime, EndTime);
 		ListSessionBarsResult result = listSessionBars.Execute(input);
 
-		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, result));
+		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, GroupBy, result));
 	}
 }
