@@ -9,6 +9,7 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 using DustInTheWind.BarHop.UseCases.ExportBars;
 using DustInTheWind.BarHop.UseCases.ListBars;
+using DustInTheWind.BarHop.UseCases.ListSessionDefinitions;
 using DustInTheWind.BarHop.UseCases.ListSessions;
 using DustInTheWind.BarHop.UseCases.RunBacktest;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,7 @@ internal static class Program
 		services.AddTransient<ListBarsUseCase>();
 		services.AddTransient<ExportBarsUseCase>();
 		services.AddTransient<ListSessionsUseCase>();
+		services.AddTransient<ListSessionDefinitionsUseCase>();
 	}
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)

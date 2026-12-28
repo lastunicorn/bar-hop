@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -22,48 +23,32 @@ public sealed partial class ListSessionsUseCase
 	/// </summary>
 	public ListSessionsResult Execute(ListSessionsInput input)
 	{
-		if (!SelectSessions(input, out IReadOnlyList<TradingSession>? sessions, out ListSessionsResult? result))
-			return result;
+		switch (SessionSteps.SelectSessions(input.SessionNames))
+		{
+			case SelectSessionsResult.SuccessResult success:
+				return ListSessions(success.Sessions, input.Date, input.TimeZone);
 
-		if (!TryFindTimeZone(input.TimeZone, out TimeZoneInfo? timeZone))
-			return ListSessionsResult.TimeZoneNotFound(input.TimeZone);
+			case SelectSessionsResult.SessionNotFoundResult sessionNotFound:
+				return ListSessionsResult.SessionNotFound(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static ListSessionsResult ListSessions(IReadOnlyList<TradingSession> sessions, DateOnly date, string? timeZoneId)
+	{
+		if (!TryFindTimeZone(timeZoneId, out TimeZoneInfo? timeZone))
+			return ListSessionsResult.TimeZoneNotFound(timeZoneId);
 
 		List<SessionRow> rows = sessions
-			.Select(x => x.GetPeriodStartingOn(input.Date))
+			.Select(x => x.GetPeriodStartingOn(date))
 			.OrderBy(x => x.Start)
 			.ThenBy(x => x.End)
 			.Select(x => ToSessionRow(x, timeZone))
 			.ToList();
 
-		return ListSessionsResult.Success(input.Date, rows, timeZone.Id);
-	}
-
-	private static bool SelectSessions(ListSessionsInput input, [NotNullWhen(true)] out IReadOnlyList<TradingSession>? sessions,
-		[NotNullWhen(false)] out ListSessionsResult? result)
-	{
-		if (input.SessionNames.Count == 0)
-		{
-			sessions = KnownTradingSessions.All;
-			result = null;
-			return true;
-		}
-
-		TradingSessionSelection selection = KnownTradingSessions.Select(input.SessionNames);
-
-		if (selection.UnknownNames.Count > 0)
-		{
-			List<string> knownSessionNames = KnownTradingSessions.All
-				.Select(x => x.Name)
-				.ToList();
-
-			sessions = null;
-			result = ListSessionsResult.SessionNotFound(selection.UnknownNames, knownSessionNames);
-			return false;
-		}
-
-		sessions = selection.Sessions;
-		result = null;
-		return true;
+		return ListSessionsResult.Success(date, rows, timeZone.Id);
 	}
 
 	private static bool TryFindTimeZone([NotNullWhen(false)] string? id, [NotNullWhen(true)] out TimeZoneInfo? timeZone)

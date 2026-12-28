@@ -28,7 +28,7 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 				break;
 
 			case ListSessionsResult.SessionNotFoundResult sessionNotFound:
-				DisplaySessionNotFound(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames);
+				WriteError(SessionNotFoundMessage.Create(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames));
 				break;
 
 			case ListSessionsResult.TimeZoneNotFoundResult timeZoneNotFound:
@@ -73,14 +73,5 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 		return session.StartTimeZone == session.EndTimeZone
 			? $"{localStartTime}-{localEndTime} {session.StartTimeZone}"
 			: $"{localStartTime} {session.StartTimeZone} - {localEndTime} {session.EndTimeZone}";
-	}
-
-	private void DisplaySessionNotFound(IReadOnlyList<string> unknownSessionNames, IReadOnlyList<string> knownSessionNames)
-	{
-		string unknownSessions = unknownSessionNames.Count == 1
-			? $"There is no session named '{unknownSessionNames[0]}'."
-			: $"There are no sessions named {string.Join(", ", unknownSessionNames.Select(x => $"'{x}'"))}.";
-
-		WriteError($"{unknownSessions} The sessions are: {string.Join(", ", knownSessionNames)}.");
 	}
 }
