@@ -57,4 +57,34 @@ public sealed class TradingSession
 
 		return new TradingSessionPeriod(this, start, end);
 	}
+
+	/// <summary>
+	/// The last period of the session starting before an instant: the one starting on the instant's date, on the clock of
+	/// the start's time zone, or the one starting the day before, when the first one starts at the instant or after it.
+	/// </summary>
+	/// <param name="time">The instant, in UTC.</param>
+	public TradingSessionPeriod GetLastPeriodStartingBefore(DateTime time)
+	{
+		DateOnly date = GetLastStartDate(time);
+		TradingSessionPeriod period = GetPeriodStartingOn(date);
+
+		return period.Start < time
+			? period
+			: GetPeriodStartingOn(date.AddDays(-1));
+	}
+
+	/// <summary>
+	/// The day the last period starting at an instant, or before it, starts on, on the clock of the start's time zone: the
+	/// instant's date on that clock, or the day before, when the session starts after the instant that day.
+	/// </summary>
+	/// <param name="time">The instant, in UTC.</param>
+	internal DateOnly GetLastStartDate(DateTime time)
+	{
+		DateTime startZoneTime = TimeZoneInfo.ConvertTimeFromUtc(time, Start.TimeZone);
+		DateOnly date = DateOnly.FromDateTime(startZoneTime);
+
+		return Start.ToUtc(date) <= time
+			? date
+			: date.AddDays(-1);
+	}
 }

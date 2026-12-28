@@ -1,0 +1,256 @@
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+using DustInTheWind.BarHop.Testing.Fakes;
+using DustInTheWind.BarHop.UseCases.ListSessionBars;
+
+namespace DustInTheWind.BarHop.UseCases.Tests.ListSessionBars;
+
+/// <summary>
+/// The tests of <see cref="ListSessionBarsUseCase"/>, on the known sessions of the domain, with a fake bar store holding
+/// bars of January 2026, when London's clock is on UTC: London runs from 08:00 to 16:30 UTC, and Europe to 17:00 UTC.
+/// </summary>
+public sealed class ListSessionBarsUseCaseTests
+{
+	private readonly FakeBarStore barStore = new();
+
+	[Fact]
+	public void ListsTheBarsOfTheSessionsNamedInTheInput()
+	{
+		barStore.Store("eurusd",
+		[
+			CreateBar(Utc(2026, 1, 15, 8, 0), 1.1000m, 1.1010m, 1.0995m, 1.1005m),
+			CreateBar(Utc(2026, 1, 15, 12, 0), 1.1005m, 1.1030m, 1.1000m, 1.1020m),
+			CreateBar(Utc(2026, 1, 15, 15, 0), 1.1020m, 1.1025m, 1.0980m, 1.0990m)
+		]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		SessionBarRow expectedSessionBar = new("London", Utc(2026, 1, 15, 8, 0), Utc(2026, 1, 15, 16, 30), 1.1000m, 1.1030m,
+			1.0980m, 1.0990m, 3);
+		Assert.Equal([expectedSessionBar], success.SessionBars);
+	}
+
+	[Fact]
+	public void ListsEveryKnownSessionInTheOrderTheyStartThenEndWhenTheInputNamesNone()
+	{
+		barStore.Store("eurusd",
+		[
+			CreateBar(Utc(2026, 1, 15, 0, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m),
+			CreateBar(Utc(2026, 1, 15, 8, 30), 1.1001m, 1.1001m, 1.1001m, 1.1001m),
+			CreateBar(Utc(2026, 1, 15, 15, 0), 1.1002m, 1.1002m, 1.1002m, 1.1002m),
+			CreateBar(Utc(2026, 1, 15, 21, 30), 1.1003m, 1.1003m, 1.1003m, 1.1003m)
+		]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(["Tokyo", "Asia", "London", "Europe", "America", "New York"], success.SessionBars.Select(x => x.SessionName));
+		Assert.Equal(["Tokyo", "Asia", "London", "Europe", "New York", "America"], success.SessionNames);
+	}
+
+	[Fact]
+	public void GivesTheNamesOfTheSessionsSelectedInTheOrderOfTheKnownSessionsWhetherOrNotTheyHaveBars()
+	{
+		barStore.Store("eurusd", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["new york", "London", "london"], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(["London", "New York"], success.SessionNames);
+		Assert.Equal(["London"], success.SessionBars.Select(x => x.SessionName));
+	}
+
+	[Fact]
+	public void ListsNoSessionWhenNoSessionHoldsABar()
+	{
+		barStore.Store("eurusd", [CreateBar(Utc(2026, 1, 15, 20, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Empty(success.SessionBars);
+		Assert.Equal(["London"], success.SessionNames);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreForEveryBarOfTheLocationInTheInputWhenItGivesNoTimeInterval()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
+	}
+
+	[Fact]
+	public void ListsTheSessionsStartingFromTheStartTimeToBeforeTheEndTime()
+	{
+		barStore.Store("eurusd",
+		[
+			CreateBar(Utc(2026, 1, 14, 12, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m),
+			CreateBar(Utc(2026, 1, 15, 12, 0), 1.1001m, 1.1001m, 1.1001m, 1.1001m),
+			CreateBar(Utc(2026, 1, 16, 12, 0), 1.1002m, 1.1002m, 1.1002m, 1.1002m)
+		]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 0, 0),
+			Utc(2026, 1, 16, 0, 0)));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal([Utc(2026, 1, 15, 8, 0)], success.SessionBars.Select(x => x.Start));
+	}
+
+	[Fact]
+	public void ListsASessionStartingBeforeTheEndTimeWholeWithItsBarsAfterIt()
+	{
+		barStore.Store("eurusd",
+		[
+			CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1010m, 1.0990m, 1.1005m),
+			CreateBar(Utc(2026, 1, 15, 15, 0), 1.1005m, 1.1020m, 1.1000m, 1.1015m)
+		]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, Utc(2026, 1, 15, 12, 0)));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		SessionBarRow expectedSessionBar = new("London", Utc(2026, 1, 15, 8, 0), Utc(2026, 1, 15, 16, 30), 1.1000m, 1.1020m,
+			1.0990m, 1.1015m, 2);
+		Assert.Equal([expectedSessionBar], success.SessionBars);
+	}
+
+	[Fact]
+	public void LeavesOutASessionStartingBeforeTheStartTimeThoughSomeOfItsBarsAreAfterIt()
+	{
+		barStore.Store("eurusd",
+		[
+			CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m),
+			CreateBar(Utc(2026, 1, 15, 15, 0), 1.1001m, 1.1001m, 1.1001m, 1.1001m),
+			CreateBar(Utc(2026, 1, 16, 9, 0), 1.1002m, 1.1002m, 1.1002m, 1.1002m)
+		]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 12, 0), null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal([Utc(2026, 1, 16, 8, 0)], success.SessionBars.Select(x => x.Start));
+	}
+
+	[Fact]
+	public void AsksTheBarStoreFromTheStartTimeToTheLatestEndOfTheLastPeriodsStartingBeforeTheEndTime()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", ["London", "Europe"], Utc(2026, 1, 15, 0, 0), Utc(2026, 1, 15, 12, 0)));
+
+		TimeInterval expectedInterval = new(Utc(2026, 1, 15, 0, 0), Utc(2026, 1, 15, 17, 0));
+		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreToTheEndTimeWhenTheLastPeriodsStartingBeforeItEndBeforeIt()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, Utc(2026, 1, 15, 20, 0)));
+
+		TimeInterval expectedInterval = new(null, Utc(2026, 1, 15, 20, 0));
+		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreFromTheStartTimeWithoutEndWhenTheInputGivesNoEndTime()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 0, 0), null));
+
+		TimeInterval expectedInterval = new(Utc(2026, 1, 15, 0, 0), null);
+		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsSessionNotFoundWithTheUnknownAndTheKnownNamesWhenANameIsTheNameOfNoKnownSession()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["Sydney", "London", "Frankfurt"], null, null));
+
+		ListSessionBarsResult.SessionNotFoundResult sessionNotFound = Assert.IsType<ListSessionBarsResult.SessionNotFoundResult>(result);
+		Assert.Equal(["Sydney", "Frankfurt"], sessionNotFound.UnknownSessionNames);
+		Assert.Equal(["Tokyo", "Asia", "London", "Europe", "New York", "America"], sessionNotFound.KnownSessionNames);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenANameIsTheNameOfNoKnownSession()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", ["Sydney"], null, null));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsInvalidTimeIntervalWhenTheEndTimeIsNotAfterTheStartTime()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", [], Utc(2026, 1, 15, 0, 0),
+			Utc(2026, 1, 15, 0, 0)));
+
+		Assert.Equal(ListSessionBarsResult.InvalidTimeInterval(), result);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenTheEndTimeIsBeforeTheStartTime()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", [], Utc(2026, 1, 16, 0, 0), Utc(2026, 1, 15, 0, 0)));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenThereIsNothingAtTheLocation()
+	{
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("missing", [], null, null));
+
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.NotFound), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsInAnUnknownFormat()
+	{
+		barStore.StoreUnknownFormat("notes");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("notes", [], null, null));
+
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
+	}
+
+	private static BarDto CreateBar(DateTime time, decimal open, decimal high, decimal low, decimal close)
+	{
+		return new BarDto(time, open, high, low, close, null, null, null);
+	}
+
+	private static DateTime Utc(int year, int month, int day, int hour, int minute)
+	{
+		return new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+	}
+}

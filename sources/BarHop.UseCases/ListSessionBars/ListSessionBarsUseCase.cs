@@ -1,0 +1,96 @@
+using System.Diagnostics;
+using DustInTheWind.BarHop.Domain;
+using DustInTheWind.BarHop.Domain.Sessions;
+using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+
+namespace DustInTheWind.BarHop.UseCases.ListSessionBars;
+
+/// <summary>
+/// Lists the known trading sessions in the historical bars of the <see cref="IBarStore"/>: each period of a session
+/// holding bars, with the open, high, low and close of its bars, all of them or those starting within a time interval.
+/// </summary>
+public sealed class ListSessionBarsUseCase(IBarStore barStore)
+{
+	/// <summary>
+	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
+	/// data at the location given in the input: the periods starting within the interval the input bounds, each one made
+	/// of all its bars, even those after the end time.
+	/// </summary>
+	public ListSessionBarsResult Execute(ListSessionBarsInput input)
+	{
+		switch (SessionSteps.SelectSessions(input.SessionNames))
+		{
+			case SelectSessionsResult.SuccessResult success:
+				return ListSessionBars(success.Sessions, input);
+
+			case SelectSessionsResult.SessionNotFoundResult sessionNotFound:
+				return ListSessionBarsResult.SessionNotFound(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private ListSessionBarsResult ListSessionBars(IReadOnlyList<TradingSession> sessions, ListSessionBarsInput input)
+	{
+		if (input.StartTime >= input.EndTime)
+			return ListSessionBarsResult.InvalidTimeInterval();
+
+		TimeInterval interval = CreateInterval(sessions, input.StartTime, input.EndTime);
+
+		switch (barStore.GetBars(input.DataLocation, interval))
+		{
+			case BarsResult.SuccessResult success:
+				IEnumerable<Bar> bars = success.Bars
+					.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+
+				List<SessionBarRow> rows = SessionBar.Aggregate(sessions, bars)
+					.Where(x => StartsWithin(x.Period, input.StartTime, input.EndTime))
+					.Select(x => ToSessionBarRow(x))
+					.ToList();
+
+				List<string> sessionNames = sessions
+					.Select(x => x.Name)
+					.ToList();
+
+				return ListSessionBarsResult.Success(sessionNames, rows);
+
+			case BarsResult.NotReadResult notRead:
+				return ListSessionBarsResult.BarsNotRead(notRead.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	/// <summary>
+	/// The interval to ask the bars for: from the start time to the end time or, when it is later, to the end of the last
+	/// period of a session starting before the end time, so that each period starting within the interval asked for gets
+	/// all its bars.
+	/// </summary>
+	private static TimeInterval CreateInterval(IReadOnlyList<TradingSession> sessions, DateTime? startTime, DateTime? endTime)
+	{
+		if (endTime is null)
+			return new TimeInterval(startTime, null);
+
+		DateTime end = sessions
+			.Select(x => x.GetLastPeriodStartingBefore(endTime.Value).End)
+			.Append(endTime.Value)
+			.Max();
+
+		return new TimeInterval(startTime, end);
+	}
+
+	private static bool StartsWithin(TradingSessionPeriod period, DateTime? startTime, DateTime? endTime)
+	{
+		return (startTime is null || period.Start >= startTime) && (endTime is null || period.Start < endTime);
+	}
+
+	private static SessionBarRow ToSessionBarRow(SessionBar sessionBar)
+	{
+		TradingSessionPeriod period = sessionBar.Period;
+
+		return new SessionBarRow(period.Session.Name, period.Start, period.End, sessionBar.Open, sessionBar.High,
+			sessionBar.Low, sessionBar.Close, sessionBar.BarCount);
+	}
+}

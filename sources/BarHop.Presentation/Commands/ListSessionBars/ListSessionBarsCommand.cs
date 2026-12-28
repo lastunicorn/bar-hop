@@ -1,0 +1,56 @@
+using DustInTheWind.ConsoleTools.Commando;
+using DustInTheWind.BarHop.UseCases.ListSessionBars;
+
+namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
+
+/// <summary>
+/// The <c>sessions</c> command given historical data: displays the trading sessions the data covers, each one on each day,
+/// with the open, high, low and close of its bars, all of them or those starting within a time interval. Commando runs it
+/// rather than the other <c>sessions</c> commands, which do not take <c>--data</c>. Its options have no short names but
+/// <c>--sessions</c>'s: <c>-d</c> is <c>--date</c>'s in the <c>sessions</c> command given a day, and Commando, choosing
+/// the command before it converts any value, would find both commands able to run <c>sessions -d 2026-01-15</c>.
+/// </summary>
+[NamedCommand("sessions", Description = "Displays the trading sessions of historical data, with their open, high, low and close.")]
+[CommandOrder(33)]
+public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBars) : IConsoleCommand<ListSessionBarsViewModel>
+{
+	/// <summary>
+	/// Where the historical data is.
+	/// </summary>
+	[NamedParameter("data",
+		Description = "Where the historical data is: a file, or a folder of files, of one-minute bars, since a bar counts whole in the session it starts in.")]
+	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The names of the sessions to display, or none for every known session.
+	/// </summary>
+	[NamedParameter("sessions", ShortName = 's', IsMandatory = false, DefaultValueText = "all of them",
+		Description = "The names of the sessions, separated by commas, such as \"London,New York\".")]
+	public List<string> SessionNames { get; set; } = [];
+
+	/// <summary>
+	/// The first time a session displayed may start at, or <c>null</c> to display from the first one.
+	/// </summary>
+	[NamedParameter("start-time", IsMandatory = false,
+		Description = "The first time a session displayed may start at, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", in UTC. From the first session by default.")]
+	public DateTime? StartTime { get; set; }
+
+	/// <summary>
+	/// The time from which the sessions starting are no longer displayed, or <c>null</c> to display to the last one.
+	/// </summary>
+	[NamedParameter("end-time", IsMandatory = false,
+		Description = "The time from which the sessions starting are no longer displayed, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", in UTC. A session starting before it is displayed whole. To the last session by default.")]
+	public DateTime? EndTime { get; set; }
+
+	/// <summary>
+	/// Lists the sessions of the historical data. Commando takes a time given with an offset, such as
+	/// <c>2026-01-15T10:00+02:00</c>, to UTC, and keeps a time without an offset as given, in UTC.
+	/// </summary>
+	public Task<ListSessionBarsViewModel> Execute()
+	{
+		ListSessionBarsInput input = new(DataLocation, SessionNames, StartTime, EndTime);
+		ListSessionBarsResult result = listSessionBars.Execute(input);
+
+		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, result));
+	}
+}

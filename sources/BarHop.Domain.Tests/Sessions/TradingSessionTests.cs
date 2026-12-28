@@ -112,6 +112,49 @@ public sealed class TradingSessionTests
 		Assert.Equal(new DateTime(2026, 1, 14, 20, 0, 0), period.End);
 	}
 
+	[Fact]
+	public void GivesThePeriodOfTheDayAsTheLastStartingBeforeAnInstantAfterItsStart()
+	{
+		TradingSession session = CreateSession(8, 0, London, 16, 30, London);
+
+		TradingSessionPeriod period = session.GetLastPeriodStartingBefore(new DateTime(2026, 1, 15, 20, 0, 0, DateTimeKind.Utc));
+
+		Assert.Equal(new DateTime(2026, 1, 15, 8, 0, 0), period.Start);
+		Assert.Equal(new DateTime(2026, 1, 15, 16, 30, 0), period.End);
+	}
+
+	[Fact]
+	public void GivesThePeriodOfTheDayBeforeAsTheLastStartingBeforeAnInstantBeforeTheStartOfTheDay()
+	{
+		TradingSession session = CreateSession(8, 0, London, 16, 30, London);
+
+		TradingSessionPeriod period = session.GetLastPeriodStartingBefore(new DateTime(2026, 1, 15, 7, 0, 0, DateTimeKind.Utc));
+
+		Assert.Equal(new DateTime(2026, 1, 14, 8, 0, 0), period.Start);
+	}
+
+	[Fact]
+	public void GivesThePeriodOfTheDayBeforeAsTheLastStartingBeforeTheStartOfTheDay()
+	{
+		TradingSession session = CreateSession(8, 0, London, 16, 30, London);
+
+		TradingSessionPeriod period = session.GetLastPeriodStartingBefore(new DateTime(2026, 1, 15, 8, 0, 0, DateTimeKind.Utc));
+
+		Assert.Equal(new DateTime(2026, 1, 14, 8, 0, 0), period.Start);
+	}
+
+	[Fact]
+	public void GivesTheLastPeriodStartingBeforeAnInstantOnTheClockOfItsStartZone()
+	{
+		// Sydney is at UTC+11 in January: at 22:00 UTC on the 14th, it is 09:00 on the 15th there, after the start of the
+		// session of the 15th, at 21:00 UTC on the 14th.
+		TradingSession session = CreateSession(8, 0, Sydney, 16, 0, Sydney);
+
+		TradingSessionPeriod period = session.GetLastPeriodStartingBefore(new DateTime(2026, 1, 14, 22, 0, 0, DateTimeKind.Utc));
+
+		Assert.Equal(new DateTime(2026, 1, 14, 21, 0, 0), period.Start);
+	}
+
 	private static TradingSession CreateSession(int startHour, int startMinute, TimeZoneInfo startTimeZone,
 		int endHour, int endMinute, TimeZoneInfo endTimeZone)
 	{
