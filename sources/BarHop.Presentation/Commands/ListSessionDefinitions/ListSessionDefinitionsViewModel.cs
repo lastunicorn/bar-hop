@@ -1,7 +1,7 @@
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.BarHop.UseCases.ListSessionDefinitions;
 
-namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
+namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionDefinitions;
 
 /// <summary>
 /// What <see cref="ListSessionDefinitionsView"/> displays.

@@ -3,7 +3,7 @@ using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.UseCases.ExportBars;
 
-namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
+namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
 
 /// <summary>
 /// Displays how many bars were saved, and where, or, on stderr, why they were not.

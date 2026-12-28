@@ -3,7 +3,7 @@ using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls.Tables;
 using DustInTheWind.BarHop.UseCases.ListSessionDefinitions;
 
-namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
+namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionDefinitions;
 
 /// <summary>
 /// Displays the trading sessions by the hours they are defined by as a table, one row per session, with the time of day

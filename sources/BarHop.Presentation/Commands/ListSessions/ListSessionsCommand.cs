@@ -1,26 +1,28 @@
 using DustInTheWind.ConsoleTools.Commando;
-using DustInTheWind.BarHop.UseCases.ListSessionDefinitions;
 using DustInTheWind.BarHop.UseCases.ListSessions;
 
 namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
 
 /// <summary>
-/// The <c>sessions</c> command: displays the trading sessions by the hours they are defined by, or, given a day, a date or
-/// yesterday, today or tomorrow, those starting on that day, with the instants they start and end at, on the clock of a
-/// time zone.
+/// The <c>sessions</c> command given a day, a date or yesterday, today or tomorrow: displays the trading sessions starting
+/// on that day, with the instants they start and end at, on the clock of a time zone. Commando runs it rather than the
+/// <c>sessions</c> commands that display them by the hours they are defined by, which take none of its options but
+/// <c>--sessions</c>.
 /// </summary>
-[NamedCommand(Name, Description = "Displays the trading sessions, or those starting on a day: a date, yesterday, today or tomorrow.")]
-public sealed class ListSessionsCommand(ListSessionsUseCase listSessions, ListSessionDefinitionsUseCase listSessionDefinitions)
-	: IConsoleCommand<IHasExitCode>
+[NamedCommand(Name, Description = "Displays the trading sessions starting on a day: a date, yesterday, today or tomorrow.")]
+[CommandOrder(32)]
+public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : IConsoleCommand<ListSessionsViewModel>
 {
 	private const string Name = "sessions";
 
+	private static readonly string[] DayOptionNames = ["--date", "--yesterday", "--today", "--tomorrow"];
+
 	/// <summary>
 	/// The day the sessions start on, or <c>null</c> for a day counted from today, when <see cref="Yesterday"/>,
-	/// <see cref="Today"/> or <see cref="Tomorrow"/> is set, or to display them by the hours they are defined by.
+	/// <see cref="Today"/> or <see cref="Tomorrow"/> is set.
 	/// </summary>
 	[NamedParameter("date", ShortName = 'd', IsMandatory = false,
-		Description = "The day the sessions start on, as yyyy-MM-dd, on the clock of each session. Without it, --yesterday, --today or --tomorrow, the sessions are displayed by the hours they are defined by, on the clock of their own time zones.")]
+		Description = "The day the sessions start on, as yyyy-MM-dd, on the clock of each session.")]
 	public DateOnly? Date { get; set; }
 
 	/// <summary>
@@ -48,46 +50,47 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions, ListSe
 	/// <summary>
 	/// The names of the sessions to display, or none for every known session.
 	/// </summary>
-	[NamedParameter("sessions", ShortName = 's', IsMandatory = false,
-		Description = "The names of the sessions, separated by commas, such as \"London,New York\". All of them by default.")]
+	[NamedParameter("sessions", ShortName = 's', IsMandatory = false, DefaultValueText = "all of them",
+		Description = "The names of the sessions, separated by commas, such as \"London,New York\".")]
 	public List<string> SessionNames { get; set; } = [];
 
 	/// <summary>
 	/// The id of the time zone to display the instants on the clock of, or <c>null</c> for UTC.
 	/// </summary>
-	[NamedParameter("timezone", ShortName = 't', IsMandatory = false,
-		Description = "The time zone to display the start and the end of the sessions in, on the day given by --date, --yesterday, --today or --tomorrow, one of which it needs, case ignored: by its IANA id, such as Europe/Bucharest or America/New_York, or as a fixed offset from UTC, such as UTC+2 or UTC-05:30, which does not follow daylight saving time. UTC by default.")]
+	[NamedParameter("timezone", ShortName = 't', IsMandatory = false, DefaultValueText = "UTC",
+		Description = "The time zone to display the start and the end of the sessions in, on the day given by --date, --yesterday, --today or --tomorrow, one of which it needs, case ignored: by its IANA id, such as Europe/Bucharest or America/New_York, or as a fixed offset from UTC, such as UTC+2 or UTC-05:30, which does not follow daylight saving time.")]
 	public string? TimeZone { get; set; }
 
 	/// <summary>
-	/// Lists the sessions on the day given, a date or yesterday, today or tomorrow, or by the hours they are defined by when
-	/// no day is.
+	/// Lists the sessions on the day given, a date or yesterday, today or tomorrow.
 	/// </summary>
-	/// <returns>
-	/// A <see cref="ListSessionsViewModel"/> or a <see cref="ListSessionDefinitionsViewModel"/>, each displayed by its own
-	/// view, since Commando picks the views by the type of the view model returned.
-	/// </returns>
 	/// <exception cref="OptionsExcludeEachOtherException">Several days are given.</exception>
 	/// <exception cref="OptionNeedsOptionException">A time zone is given without a day.</exception>
-	public Task<IHasExitCode> Execute()
+	/// <exception cref="OptionMissingException">No day is given, by a flag given false or a date left empty.</exception>
+	public Task<ListSessionsViewModel> Execute()
 	{
 		List<string> dayOptionNames = GetDayOptionNames();
 
 		if (dayOptionNames.Count > 1)
 			throw new OptionsExcludeEachOtherException(Name, dayOptionNames);
 
-		bool isOnADay = dayOptionNames.Count == 1;
+		// Commando cannot declare that one of the options of the day is mandatory. The other sessions commands run when
+		// none of them is given, unless --timezone is, which they do not take, and a flag given false, or a date left
+		// empty, gives no day.
+		if (dayOptionNames.Count == 0)
+		{
+			// The hours a session is defined by are on the clock of its own time zone. On the clock of another, they
+			// depend on the day, through daylight saving time.
+			if (TimeZone is not null)
+				throw new OptionNeedsOptionException(Name, "--timezone", DayOptionNames);
 
-		// The hours a session is defined by are on the clock of its own time zone. On the clock of another, they depend on
-		// the day, through daylight saving time.
-		if (!isOnADay && TimeZone is not null)
-			throw new OptionNeedsOptionException(Name, "--timezone", "--date", "--yesterday", "--today", "--tomorrow");
+			throw new OptionMissingException(Name, DayOptionNames);
+		}
 
-		IHasExitCode viewModel = isOnADay
-			? ListSessions(GetStartDay())
-			: ListSessionDefinitions();
+		ListSessionsInput input = new(GetStartDay(), SessionNames, TimeZone);
+		ListSessionsResult result = listSessions.Execute(input);
 
-		return Task.FromResult(viewModel);
+		return Task.FromResult(new ListSessionsViewModel(result));
 	}
 
 	/// <summary>
@@ -127,21 +130,5 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions, ListSe
 			return StartDay.FromToday(1);
 
 		return StartDay.FromToday(0);
-	}
-
-	private ListSessionsViewModel ListSessions(StartDay day)
-	{
-		ListSessionsInput input = new(day, SessionNames, TimeZone);
-		ListSessionsResult result = listSessions.Execute(input);
-
-		return new ListSessionsViewModel(result);
-	}
-
-	private ListSessionDefinitionsViewModel ListSessionDefinitions()
-	{
-		ListSessionDefinitionsInput input = new(SessionNames);
-		ListSessionDefinitionsResult result = listSessionDefinitions.Execute(input);
-
-		return new ListSessionDefinitionsViewModel(result);
 	}
 }

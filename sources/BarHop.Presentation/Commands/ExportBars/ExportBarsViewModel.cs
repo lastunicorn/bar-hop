@@ -1,7 +1,7 @@
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.BarHop.UseCases.ExportBars;
 
-namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
+namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
 
 /// <summary>
 /// What <see cref="ExportBarsView"/> displays.
