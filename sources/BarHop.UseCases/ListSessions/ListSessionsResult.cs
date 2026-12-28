@@ -13,15 +13,17 @@ public abstract record ListSessionsResult
 	/// The sessions were listed.
 	/// </summary>
 	/// <param name="Sessions">The sessions, in the order they start, then in the order they end.</param>
-	public sealed record SuccessResult(IReadOnlyList<SessionRow> Sessions) : ListSessionsResult;
+	/// <param name="TimeZone">The id of the time zone whose clock the sessions' instants are on, such as UTC.</param>
+	public sealed record SuccessResult(IReadOnlyList<SessionRow> Sessions, string TimeZone) : ListSessionsResult;
 
 	/// <summary>
 	/// Creates the outcome of sessions that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
 	/// <param name="sessions">The sessions, in the order they start, then in the order they end.</param>
-	public static ListSessionsResult Success(IReadOnlyList<SessionRow> sessions)
+	/// <param name="timeZone">The id of the time zone whose clock the sessions' instants are on, such as UTC.</param>
+	public static ListSessionsResult Success(IReadOnlyList<SessionRow> sessions, string timeZone)
 	{
-		return new SuccessResult(sessions);
+		return new SuccessResult(sessions, timeZone);
 	}
 
 	/// <summary>
@@ -40,5 +42,18 @@ public abstract record ListSessionsResult
 	public static ListSessionsResult SessionNotFound(IReadOnlyList<string> unknownSessionNames, IReadOnlyList<string> knownSessionNames)
 	{
 		return new SessionNotFoundResult(unknownSessionNames, knownSessionNames);
+	}
+
+	/// <summary>
+	/// No time zone of the system's tz database has the id asked for.
+	/// </summary>
+	public sealed record TimeZoneNotFoundResult : ListSessionsResult;
+
+	/// <summary>
+	/// Creates the outcome of an id that no time zone has: a <see cref="TimeZoneNotFoundResult"/>.
+	/// </summary>
+	public static ListSessionsResult TimeZoneNotFound()
+	{
+		return new TimeZoneNotFoundResult();
 	}
 }

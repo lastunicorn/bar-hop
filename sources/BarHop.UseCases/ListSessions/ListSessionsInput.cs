@@ -7,4 +7,8 @@ namespace DustInTheWind.BarHop.UseCases.ListSessions;
 /// <param name="SessionNames">
 /// The names of the sessions to list, case ignored, or none for every known session.
 /// </param>
-public sealed record ListSessionsInput(DateOnly Date, IReadOnlyList<string> SessionNames);
+/// <param name="TimeZone">
+/// The id of the time zone whose clock the sessions' instants are given on, as the user gave it, such as
+/// <c>Europe/Bucharest</c>, case ignored, or <c>null</c> for UTC.
+/// </param>
+public sealed record ListSessionsInput(DateOnly Date, IReadOnlyList<string> SessionNames, string? TimeZone);

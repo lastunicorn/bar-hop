@@ -5,7 +5,7 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
 
 /// <summary>
 /// The <c>sessions</c> command: displays the trading sessions starting on a day, with the instants they start and end
-/// at.
+/// at, on the clock of a time zone.
 /// </summary>
 [NamedCommand("sessions", Description = "Displays the trading sessions starting on a day.")]
 public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : IConsoleCommand<ListSessionsViewModel>
@@ -24,13 +24,20 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : ICon
 	public List<string> SessionNames { get; set; } = [];
 
 	/// <summary>
+	/// The id of the time zone to display the instants on the clock of, or <c>null</c> for UTC.
+	/// </summary>
+	[NamedParameter("timezone", ShortName = 't', IsMandatory = false,
+		Description = "The time zone to display the start and the end of the sessions in, by its IANA id, case ignored, such as Europe/Bucharest or America/New_York. UTC by default.")]
+	public string? TimeZone { get; set; }
+
+	/// <summary>
 	/// Lists the sessions.
 	/// </summary>
 	public Task<ListSessionsViewModel> Execute()
 	{
-		ListSessionsInput input = new(Date, SessionNames);
+		ListSessionsInput input = new(Date, SessionNames, TimeZone);
 		ListSessionsResult result = listSessions.Execute(input);
 
-		return Task.FromResult(new ListSessionsViewModel(Date, result));
+		return Task.FromResult(new ListSessionsViewModel(Date, TimeZone, result));
 	}
 }

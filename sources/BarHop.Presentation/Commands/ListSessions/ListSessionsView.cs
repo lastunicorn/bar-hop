@@ -7,7 +7,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
 
 /// <summary>
 /// Displays the trading sessions starting on a day as a table, one row per session, with the instants they start and
-/// end at in UTC and the hours they are defined by, or, on stderr, the names that no known session has.
+/// end at, on the clock of the time zone asked for, and the hours they are defined by, or, on stderr, the names that no
+/// known session has or the id that no time zone has.
 /// </summary>
 internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 {
@@ -23,11 +24,16 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 		switch (viewModel.Result)
 		{
 			case ListSessionsResult.SuccessResult success:
-				DisplaySessions(viewModel.Date, success.Sessions);
+				DisplaySessions(viewModel.Date, success.Sessions, success.TimeZone);
 				break;
 
 			case ListSessionsResult.SessionNotFoundResult sessionNotFound:
 				DisplaySessionNotFound(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames);
+				break;
+
+			case ListSessionsResult.TimeZoneNotFoundResult:
+				WriteError($"There is no time zone '{viewModel.TimeZone}'. A time zone is given by its IANA id, such as "
+					+ "Europe/London, America/New_York or UTC.");
 				break;
 
 			default:
@@ -35,12 +41,12 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 		}
 	}
 
-	private static void DisplaySessions(DateOnly date, IReadOnlyList<SessionRow> sessions)
+	private static void DisplaySessions(DateOnly date, IReadOnlyList<SessionRow> sessions, string timeZone)
 	{
 		DataGrid dataGrid = new($"Sessions starting on {date.ToString(DateFormat)}");
 		dataGrid.Columns.Add(new Column("Session"));
-		dataGrid.Columns.Add(new Column("Start (UTC)"));
-		dataGrid.Columns.Add(new Column("End (UTC)"));
+		dataGrid.Columns.Add(new Column($"Start ({timeZone})"));
+		dataGrid.Columns.Add(new Column($"End ({timeZone})"));
 		dataGrid.Columns.Add(new Column("Local hours"));
 
 		foreach (SessionRow session in sessions)

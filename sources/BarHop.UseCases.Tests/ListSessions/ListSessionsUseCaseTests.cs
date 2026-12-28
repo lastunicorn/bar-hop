@@ -16,7 +16,7 @@ public sealed class ListSessionsUseCaseTests
 	[Fact]
 	public void ListsEveryKnownSessionInTheOrderTheyStartThenEndWhenTheInputNamesNone()
 	{
-		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, []));
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, [], null));
 
 		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
 		SessionRow[] expectedSessions =
@@ -34,7 +34,7 @@ public sealed class ListSessionsUseCaseTests
 	[Fact]
 	public void ListsTheSessionsNamedInTheInputIgnoringCase()
 	{
-		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["new york", "London"]));
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["new york", "London"], null));
 
 		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
 		Assert.Equal(["London", "New York"], success.Sessions.Select(x => x.Name));
@@ -43,7 +43,7 @@ public sealed class ListSessionsUseCaseTests
 	[Fact]
 	public void ListsTheSessionsAsTheyRunOnTheDayInTheInput()
 	{
-		ListSessionsResult result = useCase.Execute(new ListSessionsInput(SummerDay, ["London"]));
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(SummerDay, ["London"], null));
 
 		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
 		SessionRow expectedSession = new("London", Utc(2026, 7, 15, 7, 0), Utc(2026, 7, 15, 15, 30), new TimeOnly(8, 0),
@@ -52,9 +52,60 @@ public sealed class ListSessionsUseCaseTests
 	}
 
 	[Fact]
+	public void GivesTheInstantsInUtcWhenTheInputNamesNoTimeZone()
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], null));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal("UTC", success.TimeZone);
+		Assert.Equal(Utc(2026, 1, 15, 8, 0), success.Sessions[0].Start);
+	}
+
+	[Fact]
+	public void GivesTheInstantsOnTheClockOfTheTimeZoneInTheInputKeepingTheLocalHours()
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], "Asia/Tokyo"));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal("Asia/Tokyo", success.TimeZone);
+		SessionRow expectedSession = new("London", ZoneTime(2026, 1, 15, 17, 0), ZoneTime(2026, 1, 16, 1, 30),
+			new TimeOnly(8, 0), "Europe/London", new TimeOnly(16, 30), "Europe/London");
+		Assert.Equal([expectedSession], success.Sessions);
+	}
+
+	[Theory]
+	[InlineData(1, 0)]
+	[InlineData(7, 1)]
+	public void GivesTheInstantsAtTheOffsetTheTimeZoneHasOnTheDay(int month, int expectedHour)
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(new DateOnly(2026, month, 15), ["Tokyo"], "Europe/London"));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal(ZoneTime(2026, month, 15, expectedHour, 0), success.Sessions[0].Start);
+	}
+
+	[Fact]
+	public void FindsTheTimeZoneIgnoringCase()
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], "europe/bucharest"));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal("Europe/Bucharest", success.TimeZone);
+		Assert.Equal(ZoneTime(2026, 1, 15, 10, 0), success.Sessions[0].Start);
+	}
+
+	[Fact]
+	public void ReturnsTimeZoneNotFoundWhenNoTimeZoneHasTheIdInTheInput()
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], "Nowhere/City"));
+
+		Assert.IsType<ListSessionsResult.TimeZoneNotFoundResult>(result);
+	}
+
+	[Fact]
 	public void ReturnsSessionNotFoundWithTheUnknownAndTheKnownNamesWhenANameIsTheNameOfNoKnownSession()
 	{
-		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["Sydney", "London", "Frankfurt"]));
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["Sydney", "London", "Frankfurt"], null));
 
 		ListSessionsResult.SessionNotFoundResult sessionNotFound = Assert.IsType<ListSessionsResult.SessionNotFoundResult>(result);
 		Assert.Equal(["Sydney", "Frankfurt"], sessionNotFound.UnknownSessionNames);
@@ -64,5 +115,13 @@ public sealed class ListSessionsUseCaseTests
 	private static DateTime Utc(int year, int month, int day, int hour, int minute)
 	{
 		return new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+	}
+
+	/// <summary>
+	/// A time on the clock of the time zone asked for.
+	/// </summary>
+	private static DateTime ZoneTime(int year, int month, int day, int hour, int minute)
+	{
+		return new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Unspecified);
 	}
 }
