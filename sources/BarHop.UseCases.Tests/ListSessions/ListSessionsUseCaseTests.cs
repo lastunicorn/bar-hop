@@ -94,6 +94,51 @@ public sealed class ListSessionsUseCaseTests
 		Assert.Equal(ZoneTime(2026, 1, 15, 10, 0), success.Sessions[0].Start);
 	}
 
+	[Theory]
+	[InlineData("UTC+2", "UTC+02:00", 15, 10, 0)]
+	[InlineData("utc+02", "UTC+02:00", 15, 10, 0)]
+	[InlineData("UTC+05:30", "UTC+05:30", 15, 13, 30)]
+	[InlineData("UTC-3", "UTC-03:00", 15, 5, 0)]
+	[InlineData("UTC-02", "UTC-02:00", 15, 6, 0)]
+	[InlineData("UTC-0", "UTC+00:00", 15, 8, 0)]
+	[InlineData("UTC+14", "UTC+14:00", 15, 22, 0)]
+	[InlineData("UTC-14:00", "UTC-14:00", 14, 18, 0)]
+	public void GivesTheInstantsAtTheOffsetFromUtcInTheInput(string timeZone, string expectedTimeZone, int expectedDay,
+		int expectedHour, int expectedMinute)
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], timeZone));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal(expectedTimeZone, success.TimeZone);
+		Assert.Equal(ZoneTime(2026, 1, expectedDay, expectedHour, expectedMinute), success.Sessions[0].Start);
+	}
+
+	[Fact]
+	public void KeepsTheOffsetFromUtcAllYear()
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(SummerDay, ["London"], "UTC+2"));
+
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal(ZoneTime(2026, 7, 15, 9, 0), success.Sessions[0].Start);
+	}
+
+	[Theory]
+	[InlineData("UTC+15")]
+	[InlineData("UTC+14:30")]
+	[InlineData("UTC+2:7")]
+	[InlineData("UTC+2:60")]
+	[InlineData("UTC+123")]
+	[InlineData("UTC+")]
+	[InlineData("UTC 2")]
+	[InlineData("GMT+2")]
+	public void ReturnsTimeZoneNotFoundWhenAnOffsetFromUtcIsBeyond14HoursOrMalformed(string timeZone)
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], timeZone));
+
+		ListSessionsResult.TimeZoneNotFoundResult timeZoneNotFound = Assert.IsType<ListSessionsResult.TimeZoneNotFoundResult>(result);
+		Assert.Equal(timeZone, timeZoneNotFound.TimeZone);
+	}
+
 	[Fact]
 	public void ReturnsTimeZoneNotFoundWithTheIdWhenNoTimeZoneHasTheIdInTheInput()
 	{

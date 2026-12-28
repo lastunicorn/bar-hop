@@ -45,7 +45,8 @@ public abstract record ListSessionsResult
 	}
 
 	/// <summary>
-	/// No time zone of the system's tz database has the id asked for.
+	/// No time zone of the system's tz database has the id asked for, and it is not an offset from UTC either, or one
+	/// beyond 14 hours.
 	/// </summary>
 	/// <param name="TimeZone">The id asked for, as it was given.</param>
 	public sealed record TimeZoneNotFoundResult(string TimeZone) : ListSessionsResult;

@@ -33,7 +33,8 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 
 			case ListSessionsResult.TimeZoneNotFoundResult timeZoneNotFound:
 				WriteError($"There is no time zone '{timeZoneNotFound.TimeZone}'. A time zone is given by its IANA id, "
-					+ "such as Europe/London, America/New_York or UTC.");
+					+ "such as Europe/London, America/New_York or UTC, or as an offset from UTC, from UTC-14:00 to "
+					+ "UTC+14:00, such as UTC+2 or UTC-05:30.");
 				break;
 
 			default:

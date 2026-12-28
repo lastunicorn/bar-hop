@@ -27,7 +27,7 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : ICon
 	/// The id of the time zone to display the instants on the clock of, or <c>null</c> for UTC.
 	/// </summary>
 	[NamedParameter("timezone", ShortName = 't', IsMandatory = false,
-		Description = "The time zone to display the start and the end of the sessions in, by its IANA id, case ignored, such as Europe/Bucharest or America/New_York. UTC by default.")]
+		Description = "The time zone to display the start and the end of the sessions in, case ignored: by its IANA id, such as Europe/Bucharest or America/New_York, or as a fixed offset from UTC, such as UTC+2 or UTC-05:30, which does not follow daylight saving time. UTC by default.")]
 	public string? TimeZone { get; set; }
 
 	/// <summary>
