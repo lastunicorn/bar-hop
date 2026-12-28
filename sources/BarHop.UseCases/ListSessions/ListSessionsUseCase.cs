@@ -19,7 +19,7 @@ public sealed class ListSessionsUseCase
 			return result;
 
 		if (!TryFindTimeZone(input.TimeZone, out TimeZoneInfo? timeZone))
-			return ListSessionsResult.TimeZoneNotFound();
+			return ListSessionsResult.TimeZoneNotFound(input.TimeZone);
 
 		List<SessionRow> rows = sessions
 			.Select(x => x.GetPeriodStartingOn(input.Date))
@@ -59,7 +59,7 @@ public sealed class ListSessionsUseCase
 		return true;
 	}
 
-	private static bool TryFindTimeZone(string? id, [NotNullWhen(true)] out TimeZoneInfo? timeZone)
+	private static bool TryFindTimeZone([NotNullWhen(false)] string? id, [NotNullWhen(true)] out TimeZoneInfo? timeZone)
 	{
 		if (id is null)
 		{

@@ -95,11 +95,12 @@ public sealed class ListSessionsUseCaseTests
 	}
 
 	[Fact]
-	public void ReturnsTimeZoneNotFoundWhenNoTimeZoneHasTheIdInTheInput()
+	public void ReturnsTimeZoneNotFoundWithTheIdWhenNoTimeZoneHasTheIdInTheInput()
 	{
 		ListSessionsResult result = useCase.Execute(new ListSessionsInput(WinterDay, ["London"], "Nowhere/City"));
 
-		Assert.IsType<ListSessionsResult.TimeZoneNotFoundResult>(result);
+		ListSessionsResult.TimeZoneNotFoundResult timeZoneNotFound = Assert.IsType<ListSessionsResult.TimeZoneNotFoundResult>(result);
+		Assert.Equal("Nowhere/City", timeZoneNotFound.TimeZone);
 	}
 
 	[Fact]

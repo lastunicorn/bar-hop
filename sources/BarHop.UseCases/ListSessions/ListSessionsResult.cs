@@ -47,13 +47,15 @@ public abstract record ListSessionsResult
 	/// <summary>
 	/// No time zone of the system's tz database has the id asked for.
 	/// </summary>
-	public sealed record TimeZoneNotFoundResult : ListSessionsResult;
+	/// <param name="TimeZone">The id asked for, as it was given.</param>
+	public sealed record TimeZoneNotFoundResult(string TimeZone) : ListSessionsResult;
 
 	/// <summary>
 	/// Creates the outcome of an id that no time zone has: a <see cref="TimeZoneNotFoundResult"/>.
 	/// </summary>
-	public static ListSessionsResult TimeZoneNotFound()
+	/// <param name="timeZone">The id asked for, as it was given.</param>
+	public static ListSessionsResult TimeZoneNotFound(string timeZone)
 	{
-		return new TimeZoneNotFoundResult();
+		return new TimeZoneNotFoundResult(timeZone);
 	}
 }

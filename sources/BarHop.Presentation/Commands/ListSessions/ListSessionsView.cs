@@ -31,9 +31,9 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 				DisplaySessionNotFound(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames);
 				break;
 
-			case ListSessionsResult.TimeZoneNotFoundResult:
-				WriteError($"There is no time zone '{viewModel.TimeZone}'. A time zone is given by its IANA id, such as "
-					+ "Europe/London, America/New_York or UTC.");
+			case ListSessionsResult.TimeZoneNotFoundResult timeZoneNotFound:
+				WriteError($"There is no time zone '{timeZoneNotFound.TimeZone}'. A time zone is given by its IANA id, "
+					+ "such as Europe/London, America/New_York or UTC.");
 				break;
 
 			default:
