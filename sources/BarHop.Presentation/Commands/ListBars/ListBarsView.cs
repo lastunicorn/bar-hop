@@ -10,7 +10,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 /// Displays the historical data bars as a table, one row per bar, or, on stderr, why they could not be listed. The
 /// columns of the volumes and of the spread are displayed only when some bar has a value for them. The title names the
 /// instrument of the data, when it does, and the prices are written with the decimals of its symbol, or, with a warning
-/// on stderr, as the data writes them, when it is no known symbol.
+/// on stderr, as the data writes them, when it is no known symbol. When the symbol given overrides another instrument the
+/// data names, a warning on stderr names both, even when there are no bars.
 /// </summary>
 internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 {
@@ -25,6 +26,11 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		{
 			case ListBarsResult.SuccessResult success:
 				DisplayBars(success.Instrument, success.PriceDecimals, success.Bars);
+				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
+				break;
+
+			case ListBarsResult.SymbolNotFoundResult symbolNotFound:
+				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
 			case ListBarsResult.InvalidTimeframeResult:
@@ -106,5 +112,11 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 	{
 		if (instrument is not null && priceDecimals is null)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
+	}
+
+	private void WarnOfOverriddenInstrument(string? instrument, string? overriddenInstrument)
+	{
+		if (instrument is not null && overriddenInstrument is not null)
+			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
 	}
 }

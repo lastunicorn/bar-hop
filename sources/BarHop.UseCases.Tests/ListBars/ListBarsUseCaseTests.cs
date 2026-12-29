@@ -23,7 +23,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -40,7 +40,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListBarsInput("eurusd", null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", null, null, null, null));
 
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
@@ -51,7 +51,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar3.Time));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, Bar2.Time, Bar3.Time));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -67,7 +67,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar3.Time));
+		useCase.Execute(new ListBarsInput("eurusd", null, null, Bar2.Time, Bar3.Time));
 
 		Assert.Equal([new BarsRequest("eurusd", new TimeInterval(Bar2.Time, Bar3.Time))], barStore.Requests);
 	}
@@ -78,7 +78,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "5m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "5m", null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -97,7 +97,7 @@ public sealed class ListBarsUseCaseTests
 
 		// The 00:00 bar starts before 00:01, so it is not listed, even though Bar2 is within the interval, while the
 		// 00:05 bar is made of Bar3, even though Bar3 is after 00:06.
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "5m", new DateTime(2026, 1, 5, 0, 1, 0),
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "5m", new DateTime(2026, 1, 5, 0, 1, 0),
 			new DateTime(2026, 1, 5, 0, 6, 0)));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
@@ -114,10 +114,36 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListBarsInput("eurusd", "5m", new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0)));
+		useCase.Execute(new ListBarsInput("eurusd", null, "5m", new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0)));
 
 		TimeInterval expectedInterval = new(new DateTime(2026, 1, 5, 0, 5, 0), new DateTime(2026, 1, 5, 0, 10, 0));
 		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsSymbolNotFoundWithTheNameAndTheKnownNamesWhenNoKnownSymbolHasTheName()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "BTCUSD", null, null, null));
+
+		ListBarsResult.SymbolNotFoundResult symbolNotFound = Assert.IsType<ListBarsResult.SymbolNotFoundResult>(result);
+		Assert.Equal("BTCUSD", symbolNotFound.UnknownSymbolName);
+		Assert.Equal(
+			["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY", "XAUUSD", "XAGUSD", "DEUIDXEUR"],
+			symbolNotFound.KnownSymbolNames);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenNoKnownSymbolHasTheName()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListBarsInput("eurusd", "BTCUSD", null, null, null));
+
+		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
@@ -126,7 +152,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "7m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "7m", null, null));
 
 		Assert.Equal(ListBarsResult.InvalidTimeframe(), result);
 	}
@@ -137,7 +163,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListBarsInput("eurusd", "5x", null, null));
+		useCase.Execute(new ListBarsInput("eurusd", null, "5x", null, null));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -148,7 +174,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, Bar2.Time, Bar2.Time));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, Bar2.Time, Bar2.Time));
 
 		Assert.Equal(ListBarsResult.InvalidTimeInterval(), result);
 	}
@@ -159,7 +185,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListBarsInput("eurusd", null, Bar3.Time, Bar2.Time));
+		useCase.Execute(new ListBarsInput("eurusd", null, null, Bar3.Time, Bar2.Time));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -169,7 +195,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.NotFound), result);
 	}
@@ -180,7 +206,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.StoreUnknownFormat("notes");
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -191,7 +217,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.StoreSeveralInstruments("forex");
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
 	}
@@ -202,7 +228,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "xauusd");
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
@@ -215,7 +241,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "gbpjpy");
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("gbpjpy", success.Instrument);
@@ -228,10 +254,77 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1]);
 		ListBarsUseCase useCase = new(barStore);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
 		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenInstrumentWhenTheInputNamesNoSymbol()
+	{
+		barStore.Store("data", [Bar1], "gbpusd");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheNameAndThePriceDecimalsOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
+	{
+		barStore.Store("data", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", "xauusd", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("XAUUSD", success.Instrument);
+		Assert.Equal(3, success.PriceDecimals);
+		Assert.Null(success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheSymbolTheInputNamesOverTheKnownSymbolOfTheInstrumentTheDataNames()
+	{
+		barStore.Store("data", [Bar1], "usdjpy");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", "EURUSD", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Equal(5, success.PriceDecimals);
+		Assert.Equal("USDJPY", success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheSymbolTheInputNamesOverAnInstrumentTheDataNamesThatIsNoKnownSymbol()
+	{
+		barStore.Store("data", [Bar1], "gbpjpy");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", "EURUSD", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Equal(5, success.PriceDecimals);
+		Assert.Equal("gbpjpy", success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenInstrumentWhenTheDataNamesTheSymbolTheInputNamesIgnoringCase()
+	{
+		barStore.Store("data", [Bar1], "eurusd");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", "EURUSD", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Null(success.OverriddenInstrument);
 	}
 }

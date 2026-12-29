@@ -15,37 +15,67 @@ public abstract record ListBarsResult
 	/// The bars were listed.
 	/// </summary>
 	/// <param name="Instrument">
-	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
-	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// The instrument the bars are of: the name of the symbol named in the input, or, without one, that of the known
+	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
+	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
 	/// <param name="PriceDecimals">
 	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or the data names none.
+	/// it is no known symbol, or there is no instrument.
+	/// </param>
+	/// <param name="OverriddenInstrument">
+	/// The instrument the data names, which the symbol named in the input overrides: the name of its known symbol, or,
+	/// when no known symbol has it, the name the data gives it, or <c>null</c> when the input names no symbol, or the data
+	/// names no instrument, or names that symbol.
 	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, IReadOnlyList<BarRow> Bars) : ListBarsResult;
+	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, string? OverriddenInstrument,
+		IReadOnlyList<BarRow> Bars) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
 	/// <param name="instrument">
-	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
-	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// The instrument the bars are of: the name of the symbol named in the input, or, without one, that of the known
+	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
+	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
 	/// <param name="priceDecimals">
 	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or the data names none.
+	/// it is no known symbol, or there is no instrument.
+	/// </param>
+	/// <param name="overriddenInstrument">
+	/// The instrument the data names, which the symbol named in the input overrides, or <c>null</c> when it overrides none.
 	/// </param>
 	/// <param name="bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public static ListBarsResult Success(string? instrument, int? priceDecimals, IReadOnlyList<BarRow> bars)
+	public static ListBarsResult Success(string? instrument, int? priceDecimals, string? overriddenInstrument,
+		IReadOnlyList<BarRow> bars)
 	{
-		return new SuccessResult(instrument, priceDecimals, bars);
+		return new SuccessResult(instrument, priceDecimals, overriddenInstrument, bars);
+	}
+
+	/// <summary>
+	/// The name of the symbol asked for is the name of no known symbol.
+	/// </summary>
+	/// <param name="UnknownSymbolName">The name asked for, as it was given.</param>
+	/// <param name="KnownSymbolNames">The names of the known symbols.</param>
+	public sealed record SymbolNotFoundResult(string UnknownSymbolName, IReadOnlyList<string> KnownSymbolNames)
+		: ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a symbol name that no known symbol has: a <see cref="SymbolNotFoundResult"/>.
+	/// </summary>
+	/// <param name="unknownSymbolName">The name asked for, as it was given.</param>
+	/// <param name="knownSymbolNames">The names of the known symbols.</param>
+	public static ListBarsResult SymbolNotFound(string unknownSymbolName, IReadOnlyList<string> knownSymbolNames)
+	{
+		return new SymbolNotFoundResult(unknownSymbolName, knownSymbolNames);
 	}
 
 	/// <summary>

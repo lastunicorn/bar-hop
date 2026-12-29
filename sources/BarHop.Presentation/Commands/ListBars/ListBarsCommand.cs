@@ -5,7 +5,10 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 
 /// <summary>
 /// The <c>bars</c> command: displays the historical data bars, the ones a backtest runs on, as the data holds them or
-/// resampled to a timeframe, all of them or those starting within a time interval.
+/// resampled to a timeframe, all of them or those starting within a time interval, taken to be of the symbol given, if
+/// any. The option of the symbol has no short name, <c>-s</c> being <c>--start-time</c>'s. The <c>bars</c> command that
+/// exports the bars does not take it, since a symbol changes nothing of what it saves, so that Commando finds the two
+/// commands tied on a command line giving both <c>--symbol</c> and <c>--output</c>.
 /// </summary>
 [NamedCommand("bars", Description = "Displays the historical data bars.")]
 [CommandOrder(20)]
@@ -17,6 +20,14 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	[NamedParameter("data", ShortName = 'd',
 		Description = "Where the historical data is: a file, or a folder of files.")]
 	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
+	/// data names.
+	/// </summary>
+	[NamedParameter("symbol", IsMandatory = false, DefaultValueText = "the instrument the data names",
+		Description = "The symbol the data is of, such as EURUSD, named in the title, its decimals those the prices are written with. It overrides the instrument the data names, with a warning when they differ.")]
+	public string? SymbolName { get; set; }
 
 	/// <summary>
 	/// The timeframe to resample the bars to, or <c>null</c> to display them as the data holds them.
@@ -45,7 +56,7 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	/// </summary>
 	public Task<ListBarsViewModel> Execute()
 	{
-		ListBarsInput input = new(DataLocation, Timeframe, StartTime, EndTime);
+		ListBarsInput input = new(DataLocation, SymbolName, Timeframe, StartTime, EndTime);
 		ListBarsResult result = listBars.Execute(input);
 
 		return Task.FromResult(new ListBarsViewModel(DataLocation, Timeframe, result));
