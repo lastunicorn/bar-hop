@@ -4,6 +4,11 @@ namespace DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 /// Where the historical bars a backtest runs on are kept: they are read from it, and bars are saved to it as
 /// historical data, in its format, so that they are read back.
 /// </summary>
+/// <remarks>
+/// The stores are plug-ins, which may be built apart from the application, against another version of this port, and
+/// are given the application's when they are loaded. A change to the port, such as a member added to this interface or
+/// a parameter to the constructor of one of its records, breaks the stores built against an earlier version.
+/// </remarks>
 public interface IBarStore
 {
 	/// <summary>

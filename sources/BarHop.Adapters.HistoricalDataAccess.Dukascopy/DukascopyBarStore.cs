@@ -1,4 +1,5 @@
 using System.Globalization;
+using DustInTheWind.Switchboard;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
@@ -43,6 +44,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// side, which the export saved would be read with.
 /// </para>
 /// </remarks>
+[Plugin("dukascopy")]
 public sealed class DukascopyBarStore : IBarStore
 {
 	/// <summary>

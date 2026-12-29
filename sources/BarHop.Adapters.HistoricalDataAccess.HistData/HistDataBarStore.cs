@@ -1,3 +1,4 @@
+using DustInTheWind.Switchboard;
 using DustInTheWind.BarHop.Formats.MetaTraderCsv;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
@@ -41,6 +42,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// does not.
 /// </para>
 /// </remarks>
+[Plugin("histdata")]
 public sealed class HistDataBarStore : IBarStore
 {
 	/// <inheritdoc/>

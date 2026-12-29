@@ -2,6 +2,8 @@
 
 Date: 2026-12-18
 
+Since [0004](0004-bar-stores-as-plug-ins.md), the strategies are loaded from `strategies/`, beside the `bar-stores/` of the adapters of the port for historical data, rather than from `plugins/`.
+
 ## Context
 
 The strategies were classes of the domain, found by reflection in the domain's assembly and created by name through the domain's `StrategyFactory`. Adding a strategy meant changing the domain and rebuilding the application, and `RandomStrategy`, which draws its numbers from `Random.Shared`, was an exception to the domain's purity.

@@ -3,10 +3,13 @@
 	<PropertyGroup>
 		<AssemblyName>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy</AssemblyName>
 		<RootNamespace>DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy</RootNamespace>
+		<EnableDynamicLoading>true</EnableDynamicLoading>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
+		<!-- Shared with the application that loads the bar stores, so left out of the output. -->
+		<PackageReference Include="DustInTheWind.Switchboard" ExcludeAssets="runtime" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" Private="false" ExcludeAssets="runtime" />
 	</ItemGroup>
 
 </Project>

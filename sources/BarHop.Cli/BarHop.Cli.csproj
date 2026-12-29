@@ -13,7 +13,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\BarHop.Adapters.ClockAccess\BarHop.Adapters.ClockAccess.csproj" />
-		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
 		<ProjectReference Include="..\BarHop.Domain\BarHop.Domain.csproj" />
 		<ProjectReference Include="..\BarHop.Ports.ClockAccess\BarHop.Ports.ClockAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
@@ -22,20 +21,26 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Built first, but not referenced: the strategies are loaded as plug-ins, from plugins/. -->
-		<ProjectReference Include="..\BarHop.Strategies\BarHop.Strategies.csproj" ReferenceOutputAssembly="false" />
+		<!--
+			Built first, but not referenced: loaded as plug-ins, each one from the directory beside the executable that its
+			PluginDirectory names.
+		-->
+		<ProjectReference Include="..\BarHop.Strategies\BarHop.Strategies.csproj" ReferenceOutputAssembly="false" PluginDirectory="strategies" />
+		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.Dukascopy\BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" ReferenceOutputAssembly="false" PluginDirectory="bar-stores" />
+		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" ReferenceOutputAssembly="false" PluginDirectory="bar-stores" />
 	</ItemGroup>
 
-	<!-- The files of the strategies project's output, which go into plugins/ beside the executable. -->
-	<Target Name="GetStrategiesFiles">
-		<MSBuild Projects="..\BarHop.Strategies\BarHop.Strategies.csproj" Targets="GetTargetPath">
-			<Output TaskParameter="TargetOutputs" ItemName="StrategiesAssembly" />
-		</MSBuild>
-		<PropertyGroup>
-			<StrategiesOutputDir>@(StrategiesAssembly->'%(RootDir)%(Directory)')</StrategiesOutputDir>
-		</PropertyGroup>
+	<!-- The files of the plug-in projects' outputs, each one with the directory it goes into beside the executable. -->
+	<Target Name="GetPluginFiles">
 		<ItemGroup>
-			<StrategiesFile Include="$(StrategiesOutputDir)*.*" />
+			<PluginProject Include="@(ProjectReference)" Condition="'%(ProjectReference.PluginDirectory)' != ''" />
+		</ItemGroup>
+		<!-- Each output keeps the metadata of its project, its PluginDirectory among them. -->
+		<MSBuild Projects="@(PluginProject)" Targets="GetTargetPath">
+			<Output TaskParameter="TargetOutputs" ItemName="PluginAssembly" />
+		</MSBuild>
+		<ItemGroup>
+			<PluginFile Include="%(PluginAssembly.RootDir)%(PluginAssembly.Directory)*.*" PluginDirectory="%(PluginAssembly.PluginDirectory)" />
 		</ItemGroup>
 	</Target>
 
@@ -43,14 +48,14 @@
 		Recorded as files the build writes, so that dotnet clean deletes them, and the next build deletes those that a build
 		no longer writes, such as the files of a renamed assembly. Recording them after the build would be too late.
 	-->
-	<Target Name="CopyStrategiesToOutput" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="GetStrategiesFiles">
-		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true">
+	<Target Name="CopyPluginsToOutput" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="GetPluginFiles">
+		<Copy SourceFiles="@(PluginFile)" DestinationFolder="$(OutDir)%(PluginFile.PluginDirectory)" SkipUnchangedFiles="true">
 			<Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
 		</Copy>
 	</Target>
 
-	<Target Name="CopyStrategiesToPublishDirectory" AfterTargets="Publish" DependsOnTargets="GetStrategiesFiles">
-		<Copy SourceFiles="@(StrategiesFile)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
+	<Target Name="CopyPluginsToPublishDirectory" AfterTargets="Publish" DependsOnTargets="GetPluginFiles">
+		<Copy SourceFiles="@(PluginFile)" DestinationFolder="$(PublishDir)%(PluginFile.PluginDirectory)" SkipUnchangedFiles="true" />
 	</Target>
 
 </Project>

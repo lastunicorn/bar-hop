@@ -2,9 +2,9 @@ using DustInTheWind.ConsoleTools;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Setup.Microsoft;
+using DustInTheWind.Switchboard;
 using DustInTheWind.Switchboard.Setup.Microsoft;
 using DustInTheWind.BarHop.Adapters.ClockAccess;
-using DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 using DustInTheWind.BarHop.Domain.Strategies;
 using DustInTheWind.BarHop.Ports.ClockAccess;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
@@ -27,6 +27,11 @@ internal static class Program
 {
 	private static readonly IConsoleOutput ConsoleOutput = new SystemConsoleOutput();
 
+	/// <summary>
+	/// The name of the bar store every command reads its data with, until a command names the format of its data.
+	/// </summary>
+	private const string DefaultBarStoreName = "histdata";
+
 	private static async Task<int> Main(string[] args)
 	{
 		// RunAsync builds the application under HandleExceptions too: strategies that fail to load reach it.
@@ -41,10 +46,12 @@ internal static class Program
 
 	private static void ConfigureServices(IServiceCollection services)
 	{
-		// The strategies are plug-ins, which the build copies into plugins/, beside the executable.
-		services.AddPlugins<IStrategy>(options => options.Directory = "plugins");
+		// The strategies and the bar stores are plug-ins, which the build copies beside the executable, each kind into a
+		// directory of its own.
+		services.AddPlugins<IStrategy>(options => options.Directory = "strategies");
+		services.AddPlugins<IBarStore>(options => options.Directory = "bar-stores");
 
-		services.AddSingleton<IBarStore, HistDataBarStore>();
+		services.AddSingleton<IBarStore>(CreateDefaultBarStore);
 		services.AddSingleton<IClock, SystemClock>();
 
 		services.AddTransient<RunBacktestUseCase>();
@@ -54,6 +61,15 @@ internal static class Program
 		services.AddTransient<ListSessionDefinitionsUseCase>();
 		services.AddTransient<ListSessionBarsUseCase>();
 		services.AddTransient<ListSymbolsUseCase>();
+	}
+
+	// Found when a command first needs it, so that the commands reading no bars run without it.
+	private static IBarStore CreateDefaultBarStore(IServiceProvider serviceProvider)
+	{
+		PluginFactory<IBarStore> barStoreFactory = serviceProvider.GetRequiredService<PluginFactory<IBarStore>>();
+
+		return barStoreFactory.Create(DefaultBarStoreName)
+			?? throw new InvalidOperationException($"No bar store is named {DefaultBarStoreName} in bar-stores/.");
 	}
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)
