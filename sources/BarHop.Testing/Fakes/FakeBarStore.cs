@@ -19,6 +19,11 @@ public sealed class FakeBarStore : IBarStore
 	private readonly Dictionary<string, SaveBarsFailure> saveFailuresByLocation = [];
 
 	/// <summary>
+	/// The timeframe each location names, as a file named after the length of its bars does.
+	/// </summary>
+	private readonly Dictionary<string, TimeSpan> timeframesByLocation = [];
+
+	/// <summary>
 	/// The locations and the intervals the bars were asked for, in the order they were asked.
 	/// </summary>
 	public List<BarsRequest> Requests { get; } = [];
@@ -93,6 +98,18 @@ public sealed class FakeBarStore : IBarStore
 		saveFailuresByLocation[location] = reason;
 	}
 
+	/// <summary>
+	/// Makes a location name a timeframe, as a file named after the length of its bars does, so that
+	/// <see cref="SaveBars"/> refuses bars of another timeframe there, and gives back with it the bars saved there
+	/// without one.
+	/// </summary>
+	/// <param name="location">The location.</param>
+	/// <param name="timeframe">The length of the bars it names.</param>
+	public void NameTimeframe(string location, TimeSpan timeframe)
+	{
+		timeframesByLocation[location] = timeframe;
+	}
+
 	/// <inheritdoc/>
 	public BarsResult GetBars(string location, TimeInterval interval)
 	{
@@ -112,19 +129,27 @@ public sealed class FakeBarStore : IBarStore
 
 	/// <summary>
 	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
-	/// back, naming no instrument and no timeframe, unless the location was refused, through <see cref="RefuseSaving"/>,
-	/// or holds data already.
+	/// back, naming no instrument, and with their timeframe, the one given, or the one the location names, through
+	/// <see cref="NameTimeframe"/>. It refuses a location refused through <see cref="RefuseSaving"/>, one naming
+	/// another timeframe than the one given, and one that holds data already.
 	/// </summary>
-	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
 	{
 		if (saveFailuresByLocation.TryGetValue(location, out SaveBarsFailure failure))
 			return SaveBarsResult.NotSaved(failure);
+
+		TimeSpan? locationTimeframe = timeframesByLocation.TryGetValue(location, out TimeSpan namedTimeframe)
+			? namedTimeframe
+			: null;
+
+		if (timeframe is not null && locationTimeframe is not null && timeframe != locationTimeframe)
+			return SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch);
 
 		if (resultsByLocation.ContainsKey(location))
 			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
 
 		List<BarDto> savedBars = bars.ToList();
-		resultsByLocation[location] = BarsResult.Success(null, null, savedBars);
+		resultsByLocation[location] = BarsResult.Success(null, timeframe ?? locationTimeframe, savedBars);
 
 		return SaveBarsResult.Success(savedBars.Count);
 	}

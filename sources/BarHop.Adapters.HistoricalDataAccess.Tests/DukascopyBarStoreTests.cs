@@ -12,6 +12,11 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Tests;
 public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 {
 	/// <summary>
+	/// The timeframe of the bars saved, which the names of the files they are saved to give.
+	/// </summary>
+	private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
+
+	/// <summary>
 	/// The name dukascopy-node gives a bid export of one month.
 	/// </summary>
 	private const string BidExportName = "eurusd-m1-bid-2026-01-01-2026-02-01.csv";
@@ -159,11 +164,6 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	protected override string SavedInstrument => "eurusd";
-
-	/// <summary>
-	/// One minute: <see cref="ChooseSaveLocation"/> names its export <c>m1</c>.
-	/// </summary>
-	protected override TimeSpan? SavedTimeframe => TimeSpan.FromMinutes(1);
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -464,7 +464,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, [Bid1]);
+		barStore.SaveBars(location, OneMinute, [Bid1]);
 
 		Assert.Equal($"{Header}\n{FormatRow(Bid1)}\n", File.ReadAllText(location));
 	}
@@ -476,7 +476,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Bid1 with { Spread = 0.000025m }, Bid2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, bars);
+		barStore.SaveBars(location, OneMinute, bars);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -492,7 +492,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Ask2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, bars);
+		barStore.SaveBars(location, OneMinute, bars);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -507,7 +507,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Bid1, Bid2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, bars);
+		barStore.SaveBars(location, OneMinute, bars);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -521,7 +521,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, [Bid1, Bid2]);
+		barStore.SaveBars(location, OneMinute, [Bid1, Bid2]);
 
 		Assert.Equal([location], Directory.GetFiles(directory.FullName));
 	}
@@ -532,7 +532,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, [Bid1 with { TickVolume = 42, RealVolume = 1500 }]);
+		barStore.SaveBars(location, OneMinute, [Bid1 with { TickVolume = 42, RealVolume = 1500 }]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -549,7 +549,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [Bid1]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
 		Assert.Equal([existingExport], Directory.GetFiles(directory.FullName));
@@ -562,9 +562,21 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [Bid1 with { Spread = 0.000025m }, februaryBid]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1 with { Spread = 0.000025m }, februaryBid]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+		Assert.Empty(Directory.GetFiles(directory.FullName));
+	}
+
+	[Fact]
+	public void ReturnsTimeframeMismatchAndSavesNeitherExportForBarsOfAnotherTimeframeThanTheName()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarStore barStore = new();
+
+		SaveBarsResult result = barStore.SaveBars(location, TimeSpan.FromMinutes(5), [Bid1 with { Spread = 0.000025m }]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch), result);
 		Assert.Empty(Directory.GetFiles(directory.FullName));
 	}
 
@@ -575,7 +587,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, "eurusd-m1-bid-2026-01-01-2026-01-21T16-57.csv");
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [barAfterTheDownloadTime]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [barAfterTheDownloadTime]);
 
 		Assert.Equal(SaveBarsResult.Success(1), result);
 	}
@@ -586,7 +598,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, EnumerateBarsThenThrow(Bid1 with { Spread = 0.000025m })));
+		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, OneMinute, EnumerateBarsThenThrow(Bid1 with { Spread = 0.000025m })));
 
 		Assert.Empty(Directory.GetFiles(directory.FullName));
 	}

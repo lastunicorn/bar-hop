@@ -65,20 +65,21 @@ public sealed class FakeBarStoreTests : BarStoreContract
 		return location;
 	}
 
+	/// <summary>
+	/// A location naming one minute, as the real stores' do.
+	/// </summary>
 	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
 	{
-		return "saved";
+		const string location = "saved";
+		fakeBarStore.NameTimeframe(location, TimeSpan.FromMinutes(1));
+
+		return location;
 	}
 
 	/// <summary>
 	/// None: a location of the fake names nothing.
 	/// </summary>
 	protected override string? SavedInstrument => null;
-
-	/// <summary>
-	/// None: a location of the fake names nothing.
-	/// </summary>
-	protected override TimeSpan? SavedTimeframe => null;
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -143,7 +144,7 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	public void GivesBackTheVolumesAndTheSpreadsItSaved()
 	{
 		BarDto barWithVolumesAndSpread = Bar with { TickVolume = 42, RealVolume = 1500, Spread = 0.000025m };
-		fakeBarStore.SaveBars("saved", [barWithVolumesAndSpread]);
+		fakeBarStore.SaveBars("saved", null, [barWithVolumesAndSpread]);
 
 		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded);
 
@@ -152,11 +153,22 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	}
 
 	[Fact]
+	public void GivesBackTheTimeframeItSavedBarsWithAtALocationNamingNone()
+	{
+		fakeBarStore.SaveBars("saved", TimeSpan.FromMinutes(5), [Bar]);
+
+		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromMinutes(5), success.Timeframe);
+	}
+
+	[Fact]
 	public void ReturnsTheFailureItWasToldToSavingAtALocation()
 	{
 		fakeBarStore.RefuseSaving("eurusd", SaveBarsFailure.BarOutsidePeriod);
 
-		SaveBarsResult result = fakeBarStore.SaveBars("eurusd", [Bar]);
+		SaveBarsResult result = fakeBarStore.SaveBars("eurusd", null, [Bar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}

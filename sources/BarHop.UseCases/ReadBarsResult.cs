@@ -19,20 +19,25 @@ internal abstract record ReadBarsResult
 	/// <param name="Instrument">
 	/// The instrument the bars are of, as the data names it, or <c>null</c> if the data does not name it.
 	/// </param>
+	/// <param name="Timeframe">
+	/// The length of the bars: the timeframe they are resampled to, or, without one, the one the data names, or
+	/// <c>null</c> if the data does not name one.
+	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for, read as they are enumerated, so they are enumerated once.
 	/// </param>
-	public sealed record SuccessResult(string? Instrument, IEnumerable<Bar> Bars) : ReadBarsResult;
+	public sealed record SuccessResult(string? Instrument, TimeSpan? Timeframe, IEnumerable<Bar> Bars) : ReadBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were read: a <see cref="SuccessResult"/>.
 	/// </summary>
 	/// <param name="instrument">The instrument the bars are of, as the data names it, or <c>null</c>.</param>
+	/// <param name="timeframe">The length of the bars, or <c>null</c> if it is not known.</param>
 	/// <param name="bars">The bars, read as they are enumerated.</param>
-	public static ReadBarsResult Success(string? instrument, IEnumerable<Bar> bars)
+	public static ReadBarsResult Success(string? instrument, TimeSpan? timeframe, IEnumerable<Bar> bars)
 	{
-		return new SuccessResult(instrument, bars);
+		return new SuccessResult(instrument, timeframe, bars);
 	}
 
 	/// <summary>

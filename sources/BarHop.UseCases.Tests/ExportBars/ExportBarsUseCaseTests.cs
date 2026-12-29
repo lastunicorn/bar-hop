@@ -84,6 +84,58 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
+	public void SavesTheBarsAsBarsOfTheTimeframeTheyAreResampledTo()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(1));
+		ExportBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ExportBarsInput("eurusd", "5m", null, null, "export"));
+
+		Assert.Equal(TimeSpan.FromMinutes(5), ReadSavedTimeframe("export"));
+	}
+
+	private TimeSpan? ReadSavedTimeframe(string location)
+	{
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		return Assert.IsType<BarsResult.SuccessResult>(result).Timeframe;
+	}
+
+	[Fact]
+	public void SavesTheBarsAsBarsOfTheTimeframeTheDataNamesWhenNotResampled()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(1));
+		ExportBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
+
+		Assert.Equal(TimeSpan.FromMinutes(1), ReadSavedTimeframe("export"));
+	}
+
+	[Fact]
+	public void SavesTheBarsOfDataNamingNoTimeframeWithoutOneWhenNotResampled()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ExportBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
+
+		Assert.Null(ReadSavedTimeframe("export"));
+	}
+
+	[Fact]
+	public void ReturnsBarsNotSavedAndSavesNothingWhenTheOutputLocationNamesAnotherTimeframeThanTheBars()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(1));
+		barStore.NameTimeframe("export", TimeSpan.FromMinutes(1));
+		ExportBarsUseCase useCase = new(barStore);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", "5m", null, null, "export"));
+
+		Assert.Equal(ExportBarsResult.BarsNotSaved(SaveBarsFailure.TimeframeMismatch), result);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
+	}
+
+	[Fact]
 	public void AsksTheBarStoreForTheTimeIntervalRoundedUpToTheStartsOfThePeriodsOfTheTimeframe()
 	{
 		barStore.Store("eurusd", [Bar1]);

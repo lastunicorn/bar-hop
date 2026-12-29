@@ -41,7 +41,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
-				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, barsNotSaved.Reason));
+				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, viewModel.Timeframe, barsNotSaved.Reason));
 				break;
 
 			default:
@@ -49,7 +49,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 		}
 	}
 
-	private static string CreateNotSavedMessage(string outputLocation, SaveBarsFailure reason)
+	private static string CreateNotSavedMessage(string outputLocation, string? timeframe, SaveBarsFailure reason)
 	{
 		return reason switch
 		{
@@ -64,6 +64,13 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 			SaveBarsFailure.AmbiguousTime => $"The bars are not saved to '{outputLocation}': the format writes the "
 				+ "times on a clock that reads the time of some bar twice, when daylight saving time ends, so that it "
 				+ "could not be read back.",
+			SaveBarsFailure.TimeframeMismatch => timeframe is null
+				? $"The bars are not saved to '{outputLocation}': its name gives another timeframe than that of the "
+					+ "historical data, so that they would be read back as bars of the wrong length. Name it after the "
+					+ "timeframe of the data, or resample the bars to the one it gives."
+				: $"The bars are not saved to '{outputLocation}': its name gives another timeframe than {timeframe}, "
+					+ "the one they are resampled to, so that they would be read back as bars of the wrong length. Name "
+					+ $"it after {timeframe}.",
 			_ => throw new UnreachableException()
 		};
 	}

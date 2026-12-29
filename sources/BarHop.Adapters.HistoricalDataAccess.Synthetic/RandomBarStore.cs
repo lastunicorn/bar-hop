@@ -66,7 +66,7 @@ public sealed class RandomBarStore : IBarStore
 	}
 
 	/// <inheritdoc/>
-	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
 	{
 		return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
 	}

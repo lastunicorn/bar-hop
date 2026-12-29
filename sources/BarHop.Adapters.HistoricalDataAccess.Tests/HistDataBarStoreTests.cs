@@ -13,6 +13,11 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Tests;
 public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 {
 	/// <summary>
+	/// The timeframe of the bars saved, which the names of the files they are saved to give.
+	/// </summary>
+	private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
+
+	/// <summary>
 	/// The name HistData gives the download of January 2026.
 	/// </summary>
 	private const string JanuaryDownloadName = "DAT_MT_EURUSD_M1_202601.csv";
@@ -174,11 +179,6 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	protected override string SavedInstrument => "EURUSD";
-
-	/// <summary>
-	/// One minute: <see cref="ChooseSaveLocation"/> names its download <c>M1</c>.
-	/// </summary>
-	protected override TimeSpan? SavedTimeframe => TimeSpan.FromMinutes(1);
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -413,7 +413,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, [JanuaryBar]);
+		barStore.SaveBars(location, OneMinute, [JanuaryBar]);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -430,7 +430,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		BarDto bar = new(DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, [bar]);
+		barStore.SaveBars(location, OneMinute, [bar]);
 
 		Assert.Equal([$"{expectedDate},{expectedTimeOfDay},1.1,1.1,1.1,1.1,0"], File.ReadAllLines(location));
 	}
@@ -441,7 +441,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
+		barStore.SaveBars(location, OneMinute, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -455,7 +455,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, fileName);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), result);
 		Assert.False(File.Exists(location));
@@ -468,7 +468,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		Directory.CreateDirectory(location);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
 	}
@@ -479,10 +479,33 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [JanuaryBar, FebruaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar, FebruaryBar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 		Assert.False(File.Exists(location));
+	}
+
+	[Fact]
+	public void ReturnsTimeframeMismatchAndSavesNothingForBarsOfAKnownTimeframeAtANameWithoutAFixedLength()
+	{
+		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_MN1_2026.csv");
+		HistDataBarStore barStore = new();
+
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch), result);
+		Assert.False(File.Exists(location));
+	}
+
+	[Fact]
+	public void SavesBarsOfAnUnknownTimeframeAtANameWithoutAFixedLength()
+	{
+		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_MN1_2026.csv");
+		HistDataBarStore barStore = new();
+
+		SaveBarsResult result = barStore.SaveBars(location, null, [JanuaryBar]);
+
+		Assert.Equal(SaveBarsResult.Success(1), result);
 	}
 
 	[Fact]
@@ -492,7 +515,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		BarDto firstBarOfJanuaryInUtc = JanuaryBar with { Time = new DateTime(2026, 1, 1, 3, 0, 0) }; // 2025-12-31 22:00 there.
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [firstBarOfJanuaryInUtc]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [firstBarOfJanuaryInUtc]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}
@@ -506,7 +529,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{time[..4]}.csv");
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, [bar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [bar]);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime), result);
 		Assert.False(File.Exists(location));

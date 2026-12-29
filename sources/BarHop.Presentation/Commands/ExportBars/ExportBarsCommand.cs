@@ -44,7 +44,7 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// Where to save the bars.
 	/// </summary>
 	[NamedParameter("output", ShortName = 'o',
-		Description = "The file to save the bars to, in the format of the historical data, named as that format names its files, so that it can be read back with --data. It must not exist yet.")]
+		Description = "The file to save the bars to, in the format of the historical data, named as that format names its files, after the timeframe of the bars, such as DAT_MT_EURUSD_M5_2025.csv for 5m bars, so that it can be read back with --data. It must not exist yet.")]
 	public string OutputLocation { get; set; } = string.Empty;
 
 	/// <summary>

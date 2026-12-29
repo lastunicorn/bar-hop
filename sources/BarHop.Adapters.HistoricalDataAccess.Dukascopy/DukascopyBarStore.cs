@@ -37,8 +37,9 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// Bars are saved as an export, at a path named as dukascopy-node names its exports, so that they are read back, with
 /// the prices of the side its name gives, and without their volumes. Their spreads are saved as the export of the
 /// other side, beside it, its prices those of the bars plus the spread, for an ask export, or minus it, for a bid one,
-/// a bar without a spread having no row there. Without spreads, there is no such export. Each bar must start within
-/// the period the name gives. Nothing is saved where the folder holds an export of the same period already, of either
+/// a bar without a spread having no row there. Without spreads, there is no such export. The timeframe of the name
+/// must be that of the bars, when it is given, which a name without a fixed length, such as <c>mn1</c>, never is. Each
+/// bar must start within the period the name gives. Nothing is saved where the folder holds an export of the same period already, of either
 /// side, which the export saved would be read with.
 /// </para>
 /// </remarks>
@@ -277,11 +278,14 @@ public sealed class DukascopyBarStore : IBarStore
 	}
 
 	/// <inheritdoc/>
-	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
 	{
 		DukascopyFile? file = DukascopyFile.Parse(location);
 		if (file is null)
 			return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
+
+		if (timeframe is not null && timeframe != file.TimeframeDuration)
+			return SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch);
 
 		if (Directory.Exists(location) || HasExportOfPeriodOf(file))
 			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);

@@ -8,6 +8,16 @@ namespace DustInTheWind.BarHop.Testing.Contracts;
 /// </summary>
 public abstract class BarStoreContract
 {
+	/// <summary>
+	/// The timeframe of the bars saved, which the locations <see cref="ChooseSaveLocation"/> gives name.
+	/// </summary>
+	private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
+
+	/// <summary>
+	/// Another timeframe than the one the locations <see cref="ChooseSaveLocation"/> gives name.
+	/// </summary>
+	private static readonly TimeSpan FiveMinutes = TimeSpan.FromMinutes(5);
+
 	private static readonly BarDto Bar1 = new(new DateTime(2026, 1, 5, 0, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, null, null, null);
 
 	private static readonly BarDto Bar2 = new(new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, 1.10035m, 1.10005m, 1.10030m, null, null, null);
@@ -73,7 +83,8 @@ public abstract class BarStoreContract
 	protected abstract string StoreMalformed();
 
 	/// <summary>
-	/// Gives a location where there is nothing yet, where the store saves the bars, so that it reads them back.
+	/// Gives a location where there is nothing yet, where the store saves the bars, as bars of one minute, so that it
+	/// reads them back: one that names that timeframe, as a file named after the length of its bars does.
 	/// </summary>
 	protected abstract string ChooseSaveLocation(IReadOnlyList<BarDto> bars);
 
@@ -82,12 +93,6 @@ public abstract class BarStoreContract
 	/// back, or <c>null</c> if the store names none there.
 	/// </summary>
 	protected abstract string? SavedInstrument { get; }
-
-	/// <summary>
-	/// The timeframe the data saved at a location <see cref="ChooseSaveLocation"/> gives is of, as the store gives it
-	/// back, or <c>null</c> if the store names none there.
-	/// </summary>
-	protected abstract TimeSpan? SavedTimeframe { get; }
 
 	/// <summary>
 	/// Gives a location where there is nothing, which is not one the store saves at.
@@ -357,7 +362,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
 		IBarStore barStore = CreateBarStore();
 
-		SaveBarsResult result = barStore.SaveBars(location, [Bar1, Bar2, Bar3]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bar1, Bar2, Bar3]);
 
 		Assert.Equal(SaveBarsResult.Success(3), result);
 	}
@@ -368,7 +373,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
 		IBarStore barStore = CreateBarStore();
 
-		barStore.SaveBars(location, [Bar1, Bar2, Bar3]);
+		barStore.SaveBars(location, OneMinute, [Bar1, Bar2, Bar3]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -381,7 +386,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar3, Bar1, Bar2]);
 		IBarStore barStore = CreateBarStore();
 
-		barStore.SaveBars(location, [Bar3, Bar1, Bar2]);
+		barStore.SaveBars(location, OneMinute, [Bar3, Bar1, Bar2]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -394,7 +399,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([InconsistentBar]);
 		IBarStore barStore = CreateBarStore();
 
-		barStore.SaveBars(location, [InconsistentBar]);
+		barStore.SaveBars(location, OneMinute, [InconsistentBar]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -407,7 +412,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
 		IBarStore barStore = CreateBarStore();
 
-		barStore.SaveBars(location, [Bar1, Bar2, Bar3]);
+		barStore.SaveBars(location, OneMinute, [Bar1, Bar2, Bar3]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
@@ -420,11 +425,38 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
 		IBarStore barStore = CreateBarStore();
 
-		barStore.SaveBars(location, [Bar1, Bar2, Bar3]);
+		barStore.SaveBars(location, OneMinute, [Bar1, Bar2, Bar3]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
-		Assert.Equal(SavedTimeframe, success.Timeframe);
+		Assert.Equal(OneMinute, success.Timeframe);
+	}
+
+	[Fact]
+	public void SavesBarsOfAnUnknownTimeframeAsBarsOfTheTimeframeTheLocationNames()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		SaveBarsResult saveResult = barStore.SaveBars(location, null, [Bar1, Bar2, Bar3]);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(SaveBarsResult.Success(3), saveResult);
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(OneMinute, success.Timeframe);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeMismatchAndSavesNothingWhenTheLocationNamesAnotherTimeframe()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		SaveBarsResult saveResult = barStore.SaveBars(location, FiveMinutes, [Bar1, Bar2, Bar3]);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch), saveResult);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), result);
 	}
 
 	[Fact]
@@ -433,7 +465,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([]);
 		IBarStore barStore = CreateBarStore();
 
-		SaveBarsResult saveResult = barStore.SaveBars(location, []);
+		SaveBarsResult saveResult = barStore.SaveBars(location, OneMinute, []);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		Assert.Equal(SaveBarsResult.Success(0), saveResult);
@@ -447,7 +479,7 @@ public abstract class BarStoreContract
 		string location = Store([Bar1]);
 		IBarStore barStore = CreateBarStore();
 
-		SaveBarsResult saveResult = barStore.SaveBars(location, [Bar2]);
+		SaveBarsResult saveResult = barStore.SaveBars(location, OneMinute, [Bar2]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), saveResult);
@@ -461,7 +493,7 @@ public abstract class BarStoreContract
 		string location = ChooseUnknownFormatSaveLocation();
 		IBarStore barStore = CreateBarStore();
 
-		SaveBarsResult saveResult = barStore.SaveBars(location, [Bar1]);
+		SaveBarsResult saveResult = barStore.SaveBars(location, OneMinute, [Bar1]);
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), saveResult);
@@ -474,7 +506,7 @@ public abstract class BarStoreContract
 		string location = ChooseSaveLocation([Bar1, Bar2]);
 		IBarStore barStore = CreateBarStore();
 
-		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, EnumerateBarsThenThrow([Bar1, Bar2])));
+		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, OneMinute, EnumerateBarsThenThrow([Bar1, Bar2])));
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), result);

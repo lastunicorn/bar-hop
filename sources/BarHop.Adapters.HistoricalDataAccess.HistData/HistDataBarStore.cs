@@ -35,8 +35,10 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// <para>
 /// Bars are saved as a download, at a path named as HistData names its downloads, so that they are read back, its
 /// lines written through <see cref="MetaTraderCsvWriter"/>, with their times on HistData's clock and a volume of 0,
-/// without their volumes and their spreads. Each bar must start within the period the name gives, and at a time the
-/// clock reads once, which a bar starting at midnight UTC on the last Sunday of October, from 2019, does not.
+/// without their volumes and their spreads. The timeframe of the name must be that of the bars, when it is given, which
+/// a name without a fixed length, such as <c>MN1</c>, never is. Each bar must start within the period the name gives,
+/// and at a time the clock reads once, which a bar starting at midnight UTC on the last Sunday of October, from 2019,
+/// does not.
 /// </para>
 /// </remarks>
 public sealed class HistDataBarStore : IBarStore
@@ -125,11 +127,14 @@ public sealed class HistDataBarStore : IBarStore
 	}
 
 	/// <inheritdoc/>
-	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
 	{
 		HistDataFile? file = HistDataFile.Parse(location);
 		if (file is null)
 			return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);
+
+		if (timeframe is not null && timeframe != file.TimeframeDuration)
+			return SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch);
 
 		if (File.Exists(location) || Directory.Exists(location))
 			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);

@@ -44,17 +44,22 @@ public interface IBarStore
 	/// so that <see cref="GetBars"/> gives them back from it, in the order given, but for the volumes and the spreads
 	/// the format does not record, which are not saved. The bars are enumerated once, as they are saved, so that they
 	/// need not all be in memory. When they cannot all be saved, or their enumeration throws, nothing is left at the
-	/// location.
+	/// location. A location that names a timeframe, as a file named after the length of its bars does, holds bars of
+	/// that timeframe only, so that the data names it truly, and <see cref="GetBars"/> gives it back.
 	/// </summary>
 	/// <param name="location">
 	/// Where to save the data, in the form the store understands, as for <see cref="GetBars"/>. The folders of a path
 	/// that do not exist yet are created.
 	/// </param>
+	/// <param name="timeframe">
+	/// The length of the bars, which a location naming a timeframe must name, or <c>null</c> when it is not known, which
+	/// any location takes, giving the bars back with the timeframe it names, if any.
+	/// </param>
 	/// <param name="bars">The bars, as plain data, which the caller made from the domain's bars.</param>
 	/// <returns>
-	/// The number of bars saved, or why they were not: a location the store does not save its format at, something
-	/// there already, or a bar the location or the format cannot hold.
+	/// The number of bars saved, or why they were not: a location the store does not save its format at, one naming
+	/// another timeframe than the bars', something there already, or a bar the location or the format cannot hold.
 	/// </returns>
 	/// <exception cref="IOException">The data could not be written, as on a full disk.</exception>
-	SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars);
+	SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars);
 }

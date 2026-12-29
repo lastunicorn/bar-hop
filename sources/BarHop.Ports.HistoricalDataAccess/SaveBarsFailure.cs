@@ -27,5 +27,11 @@ public enum SaveBarsFailure
 	/// The time of one of the bars is one the format cannot write so as to read it back: the clock it writes the times
 	/// on reads that time for two instants, as when daylight saving time ends.
 	/// </summary>
-	AmbiguousTime
+	AmbiguousTime,
+
+	/// <summary>
+	/// The location names a timeframe, as a file named after the length of its bars does, and the bars are of another
+	/// one, so that they would be read back as bars of the wrong length.
+	/// </summary>
+	TimeframeMismatch
 }

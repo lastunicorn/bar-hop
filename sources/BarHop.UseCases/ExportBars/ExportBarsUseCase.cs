@@ -14,15 +14,16 @@ public sealed class ExportBarsUseCase(IBarStore barStore)
 	/// <summary>
 	/// Saves, at the output location given in the input, the bars of the historical data at the data location given in
 	/// the input, resampled to the timeframe given in the input, if any, whose time is within the interval the input
-	/// bounds, as <see cref="ListBars.ListBarsUseCase"/> lists them. The bars are read as they are saved, so that they
-	/// need not all be in memory.
+	/// bounds, as <see cref="ListBars.ListBarsUseCase"/> lists them, as bars of their timeframe, the one they are
+	/// resampled to, or, without one, the one the data names, which an output location naming a timeframe must name. The
+	/// bars are read as they are saved, so that they need not all be in memory.
 	/// </summary>
 	public ExportBarsResult Execute(ExportBarsInput input)
 	{
 		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
-				return SaveBars(input.OutputLocation, success.Bars);
+				return SaveBars(input.OutputLocation, success.Timeframe, success.Bars);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ExportBarsResult.InvalidTimeframe();
@@ -41,12 +42,12 @@ public sealed class ExportBarsUseCase(IBarStore barStore)
 		}
 	}
 
-	private ExportBarsResult SaveBars(string outputLocation, IEnumerable<Bar> bars)
+	private ExportBarsResult SaveBars(string outputLocation, TimeSpan? timeframe, IEnumerable<Bar> bars)
 	{
 		IEnumerable<BarDto> barDtos = bars
 			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
-		switch (barStore.SaveBars(outputLocation, barDtos))
+		switch (barStore.SaveBars(outputLocation, timeframe, barDtos))
 		{
 			case SaveBarsResult.SuccessResult success:
 				return ExportBarsResult.Success(success.BarCount);

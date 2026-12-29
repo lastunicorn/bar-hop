@@ -74,9 +74,9 @@ internal static class BarSteps
 		IEnumerable<Bar> bars = data.Bars
 			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
-		if (timeframe is not null)
-			bars = timeframe.Resample(bars);
+		if (timeframe is null)
+			return ReadBarsResult.Success(data.Instrument, data.Timeframe, bars);
 
-		return ReadBarsResult.Success(data.Instrument, bars);
+		return ReadBarsResult.Success(data.Instrument, timeframe.Duration, timeframe.Resample(bars));
 	}
 }
