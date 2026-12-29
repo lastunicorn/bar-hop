@@ -33,6 +33,9 @@ public sealed class ExportBarsUseCase(IBarStore barStore)
 			case ReadBarsResult.BarsNotReadResult barsNotRead:
 				return ExportBarsResult.BarsNotRead(barsNotRead.Reason);
 
+			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
+				return ExportBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
+
 			default:
 				throw new UnreachableException();
 		}

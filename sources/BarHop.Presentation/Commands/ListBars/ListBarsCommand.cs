@@ -33,7 +33,7 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	/// The timeframe to resample the bars to, or <c>null</c> to display them as the data holds them.
 	/// </summary>
 	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
-		Description = "The timeframe to resample the bars to, such as 5m, 15m, 1h, 4h or 1d. The bars as the data holds them by default.")]
+		Description = "The timeframe to resample the bars to, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, as 15m of M5 data. The bars as the data holds them by default.")]
 	public string? Timeframe { get; set; }
 
 	/// <summary>

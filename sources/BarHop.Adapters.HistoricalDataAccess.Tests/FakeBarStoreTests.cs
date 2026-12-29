@@ -24,17 +24,27 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
 		const string location = "bars";
-		fakeBarStore.Store(location, bars, "EURUSD");
+		fakeBarStore.Store(location, bars, "EURUSD", TimeSpan.FromMinutes(1));
 
 		return location;
 	}
 
 	protected override string StoredInstrument => "EURUSD";
 
+	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
+
 	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
 	{
 		const string location = "several-instruments";
 		fakeBarStore.StoreSeveralInstruments(location);
+
+		return location;
+	}
+
+	protected override string StoreSeveralTimeframes(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
+	{
+		const string location = "several-timeframes";
+		fakeBarStore.StoreSeveralTimeframes(location);
 
 		return location;
 	}
@@ -64,6 +74,11 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	/// None: a location of the fake names nothing.
 	/// </summary>
 	protected override string? SavedInstrument => null;
+
+	/// <summary>
+	/// None: a location of the fake names nothing.
+	/// </summary>
+	protected override TimeSpan? SavedTimeframe => null;
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -97,6 +112,17 @@ public sealed class FakeBarStoreTests : BarStoreContract
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
+	}
+
+	[Fact]
+	public void GivesNoTimeframeForDataKeptWithoutOne()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.Timeframe);
 	}
 
 	[Fact]

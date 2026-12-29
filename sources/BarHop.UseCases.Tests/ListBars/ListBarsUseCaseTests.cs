@@ -223,6 +223,54 @@ public sealed class ListBarsUseCaseTests
 	}
 
 	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralTimeframes()
+	{
+		barStore.StoreSeveralTimeframes("eurusd");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, null, null));
+
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataWhenTheTimeframeIsNotAWholeMultipleOfTheTimeframeOfTheData()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "1m", null, null));
+
+		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+	}
+
+	[Fact]
+	public void ResamplesTheBarsToAWholeMultipleOfTheTimeframeOfTheData()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(1));
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "5m", null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		DateTime[] expectedTimes = [new DateTime(2026, 1, 5, 0, 0, 0), new DateTime(2026, 1, 5, 0, 5, 0)];
+		Assert.Equal(expectedTimes, success.Bars.Select(x => x.Time));
+	}
+
+	[Fact]
+	public void ResamplesTheBarsOfDataNamingNoTimeframeToAnyTimeframe()
+	{
+		barStore.Store("eurusd", [Bar1, Bar3]);
+		ListBarsUseCase useCase = new(barStore);
+
+		// Bar1 and Bar3 are 7 minutes apart, yet nothing tells the data's bars are longer than one minute.
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, "1m", null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal([Bar1.Time, Bar3.Time], success.Bars.Select(x => x.Time));
+	}
+
+	[Fact]
 	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
 	{
 		barStore.Store("data", [Bar1], "xauusd");

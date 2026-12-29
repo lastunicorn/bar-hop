@@ -16,8 +16,12 @@ public abstract record BarsResult
 	/// The instrument the data is of, as the data names it, such as <c>EURUSD</c> or <c>eurusd</c>, or <c>null</c> if
 	/// the data does not name it.
 	/// </param>
+	/// <param name="Timeframe">
+	/// The length of the bars, as the data names it, such as one minute for <c>M1</c> or <c>m1</c>, or <c>null</c> if the
+	/// data does not name it, or names one that has no fixed length, such as a month.
+	/// </param>
 	/// <param name="Bars">Its bars, which may be read as they are enumerated, so they are enumerated once.</param>
-	public sealed record SuccessResult(string? Instrument, IEnumerable<BarDto> Bars) : BarsResult;
+	public sealed record SuccessResult(string? Instrument, TimeSpan? Timeframe, IEnumerable<BarDto> Bars) : BarsResult;
 
 	/// <summary>
 	/// Creates the outcome of a location holding historical data: a <see cref="SuccessResult"/>.
@@ -25,10 +29,14 @@ public abstract record BarsResult
 	/// <param name="instrument">
 	/// The instrument the data is of, as the data names it, or <c>null</c> if the data does not name it.
 	/// </param>
+	/// <param name="timeframe">
+	/// The length of the bars, as the data names it, or <c>null</c> if the data does not name it, or names one that has
+	/// no fixed length.
+	/// </param>
 	/// <param name="bars">Its bars, which may be read as they are enumerated, so they are enumerated once.</param>
-	public static BarsResult Success(string? instrument, IEnumerable<BarDto> bars)
+	public static BarsResult Success(string? instrument, TimeSpan? timeframe, IEnumerable<BarDto> bars)
 	{
-		return new SuccessResult(instrument, bars);
+		return new SuccessResult(instrument, timeframe, bars);
 	}
 
 	/// <summary>

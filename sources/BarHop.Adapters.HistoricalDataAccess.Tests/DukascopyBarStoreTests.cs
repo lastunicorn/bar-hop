@@ -62,22 +62,22 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
-		return WriteExport(NameBidExport("eurusd", bars), bars);
+		return WriteExport(NameBidExport("eurusd", "m1", bars), bars);
 	}
 
 	/// <summary>
-	/// The name dukascopy-node gives the bid export of an instrument of the days of the bars, or of January 2026 for
-	/// none.
+	/// The name dukascopy-node gives the bid export of an instrument in a timeframe of the days of the bars, or of
+	/// January 2026 for none.
 	/// </summary>
-	private static string NameBidExport(string instrument, IReadOnlyList<BarDto> bars)
+	private static string NameBidExport(string instrument, string timeframe, IReadOnlyList<BarDto> bars)
 	{
 		if (bars.Count == 0)
-			return $"{instrument}-m1-bid-2026-01-01-2026-02-01.csv";
+			return $"{instrument}-{timeframe}-bid-2026-01-01-2026-02-01.csv";
 
 		DateOnly start = DateOnly.FromDateTime(bars.Min(x => x.Time));
 		DateOnly end = DateOnly.FromDateTime(bars.Max(x => x.Time)).AddDays(1);
 
-		return string.Create(CultureInfo.InvariantCulture, $"{instrument}-m1-bid-{start:yyyy-MM-dd}-{end:yyyy-MM-dd}.csv");
+		return string.Create(CultureInfo.InvariantCulture, $"{instrument}-{timeframe}-bid-{start:yyyy-MM-dd}-{end:yyyy-MM-dd}.csv");
 	}
 
 	protected override string StoredInstrument => "eurusd";
@@ -88,8 +88,25 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
 	{
-		WriteExport(Path.Combine("several", NameBidExport("eurusd", firstBars)), firstBars);
-		WriteExport(Path.Combine("several", NameBidExport("gbpusd", secondBars)), secondBars);
+		WriteExport(Path.Combine("several", NameBidExport("eurusd", "m1", firstBars)), firstBars);
+		WriteExport(Path.Combine("several", NameBidExport("gbpusd", "m1", secondBars)), secondBars);
+
+		return Path.Combine(directory.FullName, "several");
+	}
+
+	/// <summary>
+	/// One minute: <see cref="Store"/> names its export <c>m1</c>.
+	/// </summary>
+	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
+
+	/// <summary>
+	/// Keeps the bars in the one-minute and the five-minute bid exports of eurusd, in one folder, each one named after the
+	/// days of its bars.
+	/// </summary>
+	protected override string StoreSeveralTimeframes(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
+	{
+		WriteExport(Path.Combine("several", NameBidExport("eurusd", "m1", firstBars)), firstBars);
+		WriteExport(Path.Combine("several", NameBidExport("eurusd", "m5", secondBars)), secondBars);
 
 		return Path.Combine(directory.FullName, "several");
 	}
@@ -138,10 +155,15 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
 	{
-		return Path.Combine(directory.FullName, "saved", NameBidExport("eurusd", bars));
+		return Path.Combine(directory.FullName, "saved", NameBidExport("eurusd", "m1", bars));
 	}
 
 	protected override string SavedInstrument => "eurusd";
+
+	/// <summary>
+	/// One minute: <see cref="ChooseSaveLocation"/> names its export <c>m1</c>.
+	/// </summary>
+	protected override TimeSpan? SavedTimeframe => TimeSpan.FromMinutes(1);
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -283,6 +305,65 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("eurusd", success.Instrument);
 		Assert.Equal([Bid1], success.Bars);
+	}
+
+	[Theory]
+	[InlineData("s1", 1)]
+	[InlineData("m1", 60)]
+	[InlineData("m15", 900)]
+	[InlineData("h1", 3600)]
+	[InlineData("h4", 14400)]
+	[InlineData("d1", 86400)]
+	public void GivesTheLengthOfTheBarsTheTimeframeOfTheNameGives(string timeframe, int expectedSeconds)
+	{
+		string location = WriteExport($"eurusd-{timeframe}-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), success.Timeframe);
+	}
+
+	[Theory]
+	[InlineData("mn1")]
+	[InlineData("tick")]
+	public void GivesNoTimeframeForATimeframeWithoutAFixedLength(string timeframe)
+	{
+		string location = WriteExport($"eurusd-{timeframe}-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.Timeframe);
+	}
+
+	[Fact]
+	public void GivesTheTimeframeTheNamesOfTheBidExportsOfAFolderGive()
+	{
+		WriteExport(BidExportName, [Bid1]);
+		WriteExport(AskExportName, [Ask1]);
+		WriteExport(Path.Combine("february", "eurusd-m1-bid-2026-02-01-2026-03-01.csv"), [Bid2]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
+	}
+
+	[Fact]
+	public void IgnoresTheTimeframeOfAnAskExportOfAFolderWithoutItsBidExport()
+	{
+		WriteExport(BidExportName, [Bid1]);
+		WriteExport("eurusd-m5-ask-2026-01-01-2026-02-01.csv", [Ask1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
 	}
 
 	[Fact]

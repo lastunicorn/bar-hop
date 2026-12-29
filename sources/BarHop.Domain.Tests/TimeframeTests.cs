@@ -69,6 +69,41 @@ public sealed class TimeframeTests
 		Assert.Throws<ArgumentException>(() => new Timeframe(TimeSpan.FromMinutes(7)));
 	}
 
+	[Theory]
+	[InlineData("15m", 5)]
+	[InlineData("5m", 5)]
+	[InlineData("1h", 1)]
+	[InlineData("1d", 240)]
+	public void IsAMultipleOfADurationThatFitsInItAWholeNumberOfTimes(string text, int minutes)
+	{
+		Timeframe.TryParse(text, out Timeframe? timeframe);
+
+		Assert.True(timeframe!.IsMultipleOf(TimeSpan.FromMinutes(minutes)));
+	}
+
+	[Theory]
+	[InlineData("10m", 4)]
+	[InlineData("1m", 5)]
+	[InlineData("1d", 7 * 1440)]
+	public void IsNotAMultipleOfADurationThatDoesNotFitInItAWholeNumberOfTimes(string text, int minutes)
+	{
+		Timeframe.TryParse(text, out Timeframe? timeframe);
+
+		Assert.False(timeframe!.IsMultipleOf(TimeSpan.FromMinutes(minutes)));
+	}
+
+	[Fact]
+	public void IsAMultipleOfADurationOfSeconds()
+	{
+		Assert.True(FiveMinutes.IsMultipleOf(TimeSpan.FromSeconds(1)));
+	}
+
+	[Fact]
+	public void ThrowsWhenTheDurationItIsAMultipleOfIsNotPositive()
+	{
+		Assert.Throws<ArgumentException>(() => FiveMinutes.IsMultipleOf(TimeSpan.Zero));
+	}
+
 	[Fact]
 	public void MergesTheBarsOfAPeriodIntoOneBar()
 	{

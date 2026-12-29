@@ -98,6 +98,11 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 				result = RunBacktestResult.BarsNotRead(barsNotRead.Reason);
 				return false;
 
+			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
+				data = null;
+				result = RunBacktestResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
+				return false;
+
 			default:
 				throw new UnreachableException();
 		}

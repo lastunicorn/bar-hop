@@ -46,6 +46,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;
 
+			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
+				break;
+
 			default:
 				throw new UnreachableException();
 		}

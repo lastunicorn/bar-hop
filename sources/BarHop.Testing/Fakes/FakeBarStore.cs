@@ -29,9 +29,13 @@ public sealed class FakeBarStore : IBarStore
 	/// <param name="location">The location of the data.</param>
 	/// <param name="bars">The bars of the data.</param>
 	/// <param name="instrument">The instrument the data is of, as it names it, or <c>null</c> for data naming none.</param>
-	public void Store(string location, IEnumerable<BarDto> bars, string? instrument = null)
+	/// <param name="timeframe">
+	/// The length of the bars, as the data names it, or <c>null</c> for data naming none. Nothing checks that the bars are
+	/// that long, as a real store does not.
+	/// </param>
+	public void Store(string location, IEnumerable<BarDto> bars, string? instrument = null, TimeSpan? timeframe = null)
 	{
-		resultsByLocation[location] = BarsResult.Success(instrument, bars.ToList());
+		resultsByLocation[location] = BarsResult.Success(instrument, timeframe, bars.ToList());
 	}
 
 	/// <summary>
@@ -51,6 +55,14 @@ public sealed class FakeBarStore : IBarStore
 	}
 
 	/// <summary>
+	/// Keeps the data of several timeframes at a location, which is not read.
+	/// </summary>
+	public void StoreSeveralTimeframes(string location)
+	{
+		resultsByLocation[location] = BarsResult.NotRead(BarsFailure.SeveralTimeframes);
+	}
+
+	/// <summary>
 	/// Keeps malformed data at a location: enumerating its bars gives those before the malformed part, then throws
 	/// <see cref="InvalidDataException"/>.
 	/// </summary>
@@ -59,7 +71,7 @@ public sealed class FakeBarStore : IBarStore
 	public void StoreMalformed(string location, IEnumerable<BarDto> barsBeforeTheError)
 	{
 		IEnumerable<BarDto> bars = EnumerateMalformedData(location, barsBeforeTheError.ToList());
-		resultsByLocation[location] = BarsResult.Success(null, bars);
+		resultsByLocation[location] = BarsResult.Success(null, null, bars);
 	}
 
 	private static IEnumerable<BarDto> EnumerateMalformedData(string location, IReadOnlyList<BarDto> barsBeforeTheError)
@@ -95,13 +107,13 @@ public sealed class FakeBarStore : IBarStore
 		IEnumerable<BarDto> bars = success.Bars
 			.Where(x => interval.Contains(x.Time));
 
-		return BarsResult.Success(success.Instrument, bars);
+		return BarsResult.Success(success.Instrument, success.Timeframe, bars);
 	}
 
 	/// <summary>
 	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
-	/// back, naming no instrument, unless the location was refused, through <see cref="RefuseSaving"/>, or holds data
-	/// already.
+	/// back, naming no instrument and no timeframe, unless the location was refused, through <see cref="RefuseSaving"/>,
+	/// or holds data already.
 	/// </summary>
 	public SaveBarsResult SaveBars(string location, IEnumerable<BarDto> bars)
 	{
@@ -112,7 +124,7 @@ public sealed class FakeBarStore : IBarStore
 			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
 
 		List<BarDto> savedBars = bars.ToList();
-		resultsByLocation[location] = BarsResult.Success(null, savedBars);
+		resultsByLocation[location] = BarsResult.Success(null, null, savedBars);
 
 		return SaveBarsResult.Success(savedBars.Count);
 	}

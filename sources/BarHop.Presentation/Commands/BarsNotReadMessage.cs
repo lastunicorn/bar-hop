@@ -21,6 +21,8 @@ internal static class BarsNotReadMessage
 			BarsFailure.UnknownFormat => $"There is no historical data in a known format at '{dataLocation}'.",
 			BarsFailure.SeveralInstruments => $"The historical data at '{dataLocation}' is of several instruments. Give a "
 				+ "file, or a folder, of one instrument.",
+			BarsFailure.SeveralTimeframes => $"The historical data at '{dataLocation}' is of several timeframes. Give a "
+				+ "file, or a folder, of one timeframe.",
 			_ => throw new UnreachableException()
 		};
 	}

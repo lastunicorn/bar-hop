@@ -13,7 +13,8 @@ public sealed record ListBarsViewModel(string DataLocation, string? Timeframe, L
 {
 	/// <summary>
 	/// The exit code of the process: 1 when no known symbol has the name given, the timeframe is not one, the end time is
-	/// not after the start time, or the bars could not be read, and 0 when they are listed, even with a warning.
+	/// not after the start time, the bars could not be read, or the timeframe is not a whole multiple of the data's, and
+	/// 0 when they are listed, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is ListBarsResult.SuccessResult ? 0 : 1;
 }

@@ -52,6 +52,10 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;
 
+			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
+				break;
+
 			default:
 				throw new UnreachableException();
 		}

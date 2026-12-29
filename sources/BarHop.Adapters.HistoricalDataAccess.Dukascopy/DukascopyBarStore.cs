@@ -14,8 +14,10 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// <para>
 /// The location of the data is the path of the export or of the folder. The instrument of the data is the one the
 /// names of the exports read give, such as <c>eurusd</c>, and a folder holding the bid exports of several instruments
-/// is not read, whatever the interval. The exports of a folder are read one after the other, by timeframe and start,
-/// which is calendar order. Their names are checked at once, while their rows are read as the bars are enumerated, in
+/// is not read, whatever the interval. So is the timeframe of the data, the length of its bars, <c>m1</c> being one
+/// minute, and a folder holding the bid exports of several timeframes is not read either, while a timeframe without a
+/// fixed length, such as <c>mn1</c>, gives none. The exports of a folder are read one after the other, by timeframe and
+/// start, which is calendar order. Their names are checked at once, while their rows are read as the bars are enumerated, in
 /// file order, as stored: the source's anomalies, such as missing days or flat filler bars, reach the caller.
 /// </para>
 /// <para>
@@ -69,7 +71,7 @@ public sealed class DukascopyBarStore : IBarStore
 			? ReadExport(file, interval)
 			: [];
 
-		return BarsResult.Success(file.Instrument, bars);
+		return BarsResult.Success(file.Instrument, file.TimeframeDuration, bars);
 	}
 
 	/// <summary>
@@ -259,11 +261,19 @@ public sealed class DukascopyBarStore : IBarStore
 		if (instruments.Count > 1)
 			return BarsResult.NotRead(BarsFailure.SeveralInstruments);
 
+		List<string> timeframes = files
+			.Select(x => x.Timeframe)
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+
+		if (timeframes.Count > 1)
+			return BarsResult.NotRead(BarsFailure.SeveralTimeframes);
+
 		IEnumerable<BarDto> bars = files
 			.Where(x => x.Overlaps(interval))
 			.SelectMany(x => ReadExport(x, interval));
 
-		return BarsResult.Success(instruments[0], bars);
+		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, bars);
 	}
 
 	/// <inheritdoc/>

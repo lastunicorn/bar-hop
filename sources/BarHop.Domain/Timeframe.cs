@@ -70,6 +70,21 @@ public sealed record Timeframe
 	}
 
 	/// <summary>
+	/// Tells whether the timeframe is a whole multiple of a duration, such as the length of the bars of some data, so
+	/// that each of its periods is made of whole bars of that length: <c>15m</c> is a multiple of 5 minutes, while
+	/// <c>10m</c> is not a multiple of 4 minutes, though both divide a day. <see cref="Resample"/> cannot tell bars
+	/// longer than the timeframe, so this is how a caller knows the bars can be resampled to it.
+	/// </summary>
+	/// <exception cref="ArgumentException">The duration is not positive.</exception>
+	public bool IsMultipleOf(TimeSpan duration)
+	{
+		if (duration <= TimeSpan.Zero)
+			throw new ArgumentException($"The duration ({duration}) is not positive.", nameof(duration));
+
+		return Duration.Ticks % duration.Ticks == 0;
+	}
+
+	/// <summary>
 	/// Merges the bars of each period into one bar, which starts when the period starts. Its open is the open of the
 	/// period's first bar, its close the close of its last one, its high the highest of their highs and its low the
 	/// lowest of their lows. Its volumes are the sums of theirs, or <c>null</c> when one of them does not record its

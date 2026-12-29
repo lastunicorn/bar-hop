@@ -275,6 +275,40 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralTimeframes()
+	{
+		barStore.StoreSeveralTimeframes("eurusd");
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", null, null, null, null));
+
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataWhenTheTimeframeIsNotAWholeMultipleOfTheTimeframeOfTheData()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", null, "1m", null, null));
+
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+	}
+
+	[Fact]
+	public void BacktestsTheStrategyOnTheBarsResampledToAWholeMultipleOfTheTimeframeOfTheData()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar5, Bar6], null, TimeSpan.FromMinutes(1));
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd", null, "5m", null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal([new DateTime(2026, 1, 5, 0, 5, 0)], success.Positions.Select(x => x.OpenTime));
+	}
+
+	[Fact]
 	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
 	{
 		barStore.Store("data", [Bar1], "xauusd");

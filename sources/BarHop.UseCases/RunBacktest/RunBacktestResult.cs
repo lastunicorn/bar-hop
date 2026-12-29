@@ -128,4 +128,21 @@ public abstract record RunBacktestResult
 	{
 		return new BarsNotReadResult(reason);
 	}
+
+	/// <summary>
+	/// The timeframe asked for is not a whole multiple of the timeframe the data names, the length of its bars, so that
+	/// they cannot be resampled to it, as five-minute bars cannot be resampled to one minute.
+	/// </summary>
+	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe) : RunBacktestResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
+	/// <see cref="TimeframeNotMultipleOfDataResult"/>.
+	/// </summary>
+	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
+	public static RunBacktestResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
+	{
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
+	}
 }

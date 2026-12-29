@@ -20,8 +20,10 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// <para>
 /// The location of the data is the path of the download or of the folder. The instrument of the data is the one the
 /// names of the downloads give, such as <c>EURUSD</c>, and a folder holding the downloads of several instruments is not
-/// read, whatever the interval. The downloads of a folder are read one after the other, by timeframe and start, which
-/// is calendar order. Their names are checked at once, while their lines are read as the bars are enumerated, in file
+/// read, whatever the interval. So is the timeframe of the data, the length of its bars, <c>M1</c> being one minute,
+/// and a folder holding the downloads of several timeframes is not read either, while a timeframe without a fixed
+/// length, such as <c>MN1</c>, gives none. The downloads of a folder are read one after the other, by timeframe and
+/// start, which is calendar order. Their names are checked at once, while their lines are read as the bars are enumerated, in file
 /// order, as stored: the source's anomalies, such as missing hours, reach the caller. The report of the gaps of a
 /// download, beside it, is not read.
 /// </para>
@@ -61,7 +63,7 @@ public sealed class HistDataBarStore : IBarStore
 			? ReadDownload(file, interval)
 			: [];
 
-		return BarsResult.Success(file.Instrument, bars);
+		return BarsResult.Success(file.Instrument, file.TimeframeDuration, bars);
 	}
 
 	/// <summary>
@@ -107,11 +109,19 @@ public sealed class HistDataBarStore : IBarStore
 		if (instruments.Count > 1)
 			return BarsResult.NotRead(BarsFailure.SeveralInstruments);
 
+		List<string> timeframes = files
+			.Select(x => x.Timeframe)
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+
+		if (timeframes.Count > 1)
+			return BarsResult.NotRead(BarsFailure.SeveralTimeframes);
+
 		IEnumerable<BarDto> bars = files
 			.Where(x => x.Overlaps(interval))
 			.SelectMany(x => ReadDownload(x, interval));
 
-		return BarsResult.Success(instruments[0], bars);
+		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, bars);
 	}
 
 	/// <inheritdoc/>

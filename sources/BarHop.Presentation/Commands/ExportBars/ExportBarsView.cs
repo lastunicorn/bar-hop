@@ -36,6 +36,10 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;
 
+			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
+				break;
+
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
 				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, barsNotSaved.Reason));
 				break;

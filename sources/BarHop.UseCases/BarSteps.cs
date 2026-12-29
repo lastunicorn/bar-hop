@@ -40,13 +40,7 @@ internal static class BarSteps
 		switch (barStore.GetBars(dataLocation, interval))
 		{
 			case BarsResult.SuccessResult success:
-				IEnumerable<Bar> bars = success.Bars
-					.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
-
-				if (parsedTimeframe is not null)
-					bars = parsedTimeframe.Resample(bars);
-
-				return ReadBarsResult.Success(success.Instrument, bars);
+				return ResampleBars(success, parsedTimeframe);
 
 			case BarsResult.NotReadResult notRead:
 				return ReadBarsResult.BarsNotRead(notRead.Reason);
@@ -69,5 +63,20 @@ internal static class BarSteps
 		DateTime? end = endTime is null ? null : timeframe.RoundUpToPeriodStart(endTime.Value);
 
 		return new TimeInterval(start, end);
+	}
+
+	private static ReadBarsResult ResampleBars(BarsResult.SuccessResult data, Timeframe? timeframe)
+	{
+		// Checked before any bar is read, since the data names its timeframe at once.
+		if (timeframe is not null && data.Timeframe is TimeSpan dataTimeframe && !timeframe.IsMultipleOf(dataTimeframe))
+			return ReadBarsResult.TimeframeNotMultipleOfData(dataTimeframe);
+
+		IEnumerable<Bar> bars = data.Bars
+			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+
+		if (timeframe is not null)
+			bars = timeframe.Resample(bars);
+
+		return ReadBarsResult.Success(data.Instrument, bars);
 	}
 }

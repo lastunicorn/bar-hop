@@ -20,5 +20,11 @@ public enum BarsFailure
 	/// The data at the location names several instruments, such as a folder holding the files of two, whose bars do not
 	/// make one series.
 	/// </summary>
-	SeveralInstruments
+	SeveralInstruments,
+
+	/// <summary>
+	/// The data at the location names several timeframes, such as a folder holding the one-minute and the five-minute
+	/// bars of an instrument, whose bars do not make one series.
+	/// </summary>
+	SeveralTimeframes
 }

@@ -15,8 +15,10 @@ public interface IBarStore
 	/// times are in UTC, whatever the clock the data records them on. A volume or a spread the data does not record is
 	/// <c>null</c>, and a spread is in the unit of the prices. Data without bars in the interval gives none. The
 	/// instrument the data is of is given as the data names it, as a file name does, or not at all when the data does
-	/// not name it, and data naming several is not read. Like whether there is data, it is known at once, whatever the
-	/// interval.
+	/// not name it, and data naming several is not read. So is the timeframe of its bars, their length: it is given as
+	/// the data names it, without checking that the bars are that long, or not at all when the data does not name one,
+	/// or names one without a fixed length, such as a month, and data naming several is not read. Like whether there is
+	/// data, both are known at once, whatever the interval.
 	/// </summary>
 	/// <param name="location">
 	/// Where the data is, in the form the store understands: the path of a file or a folder, a table, the key of a data
@@ -28,9 +30,9 @@ public interface IBarStore
 	/// store may skip, unread, the data it knows to be outside it.
 	/// </param>
 	/// <returns>
-	/// The bars, as plain data, for the caller to turn into the domain's bars, with the instrument the data names, or
-	/// why there are none: nothing at the location, nothing there in a format the store reads, or data naming several
-	/// instruments.
+	/// The bars, as plain data, for the caller to turn into the domain's bars, with the instrument and the timeframe the
+	/// data names, or why there are none: nothing at the location, nothing there in a format the store reads, or data
+	/// naming several instruments, or several timeframes.
 	/// </returns>
 	/// <exception cref="InvalidDataException">
 	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.

@@ -164,6 +164,29 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralTimeframes()
+	{
+		barStore.StoreSeveralTimeframes("eurusd");
+		ExportBarsUseCase useCase = new(barStore);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
+
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataAndSavesNothingWhenTheTimeframeIsNotAWholeMultipleOfTheTimeframeOfTheData()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		ExportBarsUseCase useCase = new(barStore);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", "1m", null, null, "export"));
+
+		Assert.Equal(ExportBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
+	}
+
+	[Fact]
 	public void ReturnsBarsNotSavedAndKeepsTheDataThereWhenThereIsDataAtTheOutputLocation()
 	{
 		barStore.Store("eurusd", [Bar1]);

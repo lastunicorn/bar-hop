@@ -71,19 +71,20 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
-		return WriteFile(NameDownload("EURUSD", bars), bars.Select(FormatLine));
+		return WriteFile(NameDownload("EURUSD", "M1", bars), bars.Select(FormatLine));
 	}
 
 	/// <summary>
-	/// The name HistData gives the download of an instrument of the year of the bars, on its clock, or of 2026 for none.
+	/// The name HistData gives the download of an instrument in a timeframe of the year of the bars, on its clock, or of
+	/// 2026 for none.
 	/// </summary>
-	private static string NameDownload(string instrument, IReadOnlyList<BarDto> bars)
+	private static string NameDownload(string instrument, string timeframe, IReadOnlyList<BarDto> bars)
 	{
 		int year = bars.Count == 0
 			? 2026
 			: ToHistDataClock(bars[0].Time).Year;
 
-		return string.Create(CultureInfo.InvariantCulture, $"DAT_MT_{instrument}_M1_{year}.csv");
+		return string.Create(CultureInfo.InvariantCulture, $"DAT_MT_{instrument}_{timeframe}_{year}.csv");
 	}
 
 	/// <summary>
@@ -127,8 +128,25 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
 	{
-		WriteFile(Path.Combine("several", NameDownload("EURUSD", firstBars)), firstBars.Select(FormatLine));
-		WriteFile(Path.Combine("several", NameDownload("GBPUSD", secondBars)), secondBars.Select(FormatLine));
+		WriteFile(Path.Combine("several", NameDownload("EURUSD", "M1", firstBars)), firstBars.Select(FormatLine));
+		WriteFile(Path.Combine("several", NameDownload("GBPUSD", "M1", secondBars)), secondBars.Select(FormatLine));
+
+		return Path.Combine(directory.FullName, "several");
+	}
+
+	/// <summary>
+	/// One minute: <see cref="Store"/> names its download <c>M1</c>.
+	/// </summary>
+	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
+
+	/// <summary>
+	/// Keeps the bars in the one-minute and the five-minute downloads of EURUSD, in one folder, each one named after the
+	/// year of its bars.
+	/// </summary>
+	protected override string StoreSeveralTimeframes(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
+	{
+		WriteFile(Path.Combine("several", NameDownload("EURUSD", "M1", firstBars)), firstBars.Select(FormatLine));
+		WriteFile(Path.Combine("several", NameDownload("EURUSD", "M5", secondBars)), secondBars.Select(FormatLine));
 
 		return Path.Combine(directory.FullName, "several");
 	}
@@ -152,10 +170,15 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
 	{
-		return Path.Combine(directory.FullName, "saved", NameDownload("EURUSD", bars));
+		return Path.Combine(directory.FullName, "saved", NameDownload("EURUSD", "M1", bars));
 	}
 
 	protected override string SavedInstrument => "EURUSD";
+
+	/// <summary>
+	/// One minute: <see cref="ChooseSaveLocation"/> names its download <c>M1</c>.
+	/// </summary>
+	protected override TimeSpan? SavedTimeframe => TimeSpan.FromMinutes(1);
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -261,6 +284,50 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
+	}
+
+	[Theory]
+	[InlineData("M1", 1)]
+	[InlineData("M15", 15)]
+	[InlineData("H1", 60)]
+	[InlineData("H4", 240)]
+	[InlineData("D1", 1440)]
+	[InlineData("W1", 10080)]
+	public void GivesTheLengthOfTheBarsTheTimeframeOfTheNameGives(string timeframe, int expectedMinutes)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_{timeframe}_2026.csv", [JanuaryLine]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), success.Timeframe);
+	}
+
+	[Fact]
+	public void GivesNoTimeframeForAMonthlyTimeframeWhoseLengthVaries()
+	{
+		string location = WriteFile("DAT_MT_EURUSD_MN1_2026.csv", [JanuaryLine]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.Timeframe);
+	}
+
+	[Fact]
+	public void GivesTheTimeframeTheNamesOfTheDownloadsOfAFolderGive()
+	{
+		WriteFile(Path.Combine("a", JanuaryDownloadName), [JanuaryLine]);
+		WriteFile(Path.Combine("b", FebruaryDownloadName), [FebruaryLine]);
+		WriteFile("DAT_MT_EURUSD_M5_202601.txt", ["HistData.com (c) 2012"]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
 	}
 
 	[Fact]

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
@@ -18,6 +19,31 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// <param name="End">The day after the last day of its period, on HistData's clock.</param>
 internal sealed partial record HistDataFile(string Path, string Instrument, string Timeframe, DateOnly Start, DateOnly End)
 {
+	/// <summary>
+	/// The length of the bars, as the timeframe of the name gives it in MetaTrader's notation, a unit followed by a
+	/// number: <c>M</c> for minutes, <c>H</c> for hours, <c>D</c> for days and <c>W</c> for weeks, so that <c>M1</c> is
+	/// one minute. It is <c>null</c> for a timeframe without a fixed length, such as <c>MN1</c>, a month.
+	/// </summary>
+	public TimeSpan? TimeframeDuration => ParseTimeframeDuration(Timeframe);
+
+	private static TimeSpan? ParseTimeframeDuration(string timeframe)
+	{
+		Match match = TimeframePattern().Match(timeframe);
+		if (!match.Success)
+			return null;
+
+		int count = int.Parse(match.Groups["count"].Value, CultureInfo.InvariantCulture);
+
+		return match.Groups["unit"].Value switch
+		{
+			"M" => TimeSpan.FromMinutes(count),
+			"H" => TimeSpan.FromHours(count),
+			"D" => TimeSpan.FromDays(count),
+			"W" => TimeSpan.FromDays(7 * count),
+			_ => throw new UnreachableException()
+		};
+	}
+
 	/// <summary>
 	/// Reads what the file name of a path says of the download, without reading the file.
 	/// </summary>
@@ -72,4 +98,7 @@ internal sealed partial record HistDataFile(string Path, string Instrument, stri
 
 	[GeneratedRegex(@"^DAT_MT_(?<instrument>[A-Z0-9]+)_(?<timeframe>[A-Z0-9]+)_(?<year>[12][0-9]{3})(?<month>0[1-9]|1[0-2])?\.csv\z")]
 	private static partial Regex NamePattern();
+
+	[GeneratedRegex(@"^(?<unit>[MHDW])(?<count>[1-9][0-9]{0,3})\z")]
+	private static partial Regex TimeframePattern();
 }

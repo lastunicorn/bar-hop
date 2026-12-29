@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
@@ -25,6 +26,32 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 	/// The format of the dates in the name.
 	/// </summary>
 	private const string DateFormat = "yyyy-MM-dd";
+
+	/// <summary>
+	/// The length of the bars, as the timeframe of the name gives it in dukascopy-node's notation, a unit followed by a
+	/// number: <c>s</c> for seconds, <c>m</c> for minutes, <c>h</c> for hours and <c>d</c> for days, so that <c>m1</c> is
+	/// one minute. It is <c>null</c> for a timeframe without a fixed length, such as <c>mn1</c>, a month, or
+	/// <c>tick</c>.
+	/// </summary>
+	public TimeSpan? TimeframeDuration => ParseTimeframeDuration(Timeframe);
+
+	private static TimeSpan? ParseTimeframeDuration(string timeframe)
+	{
+		Match match = TimeframePattern().Match(timeframe);
+		if (!match.Success)
+			return null;
+
+		int count = int.Parse(match.Groups["count"].Value, CultureInfo.InvariantCulture);
+
+		return match.Groups["unit"].Value switch
+		{
+			"s" => TimeSpan.FromSeconds(count),
+			"m" => TimeSpan.FromMinutes(count),
+			"h" => TimeSpan.FromHours(count),
+			"d" => TimeSpan.FromDays(count),
+			_ => throw new UnreachableException()
+		};
+	}
 
 	/// <summary>
 	/// Reads what the file name of a path says of the export, without reading the file.
@@ -120,4 +147,7 @@ internal sealed partial record DukascopyFile(string Path, string Instrument, str
 
 	[GeneratedRegex(@"^(?<instrument>[a-z0-9]+)-(?<timeframe>[a-z0-9]+)-(?<side>bid|ask)-(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2})-(?<end>[0-9]{4}-[0-9]{2}-[0-9]{2})(?<downloadTime>T[0-9]{2}-[0-9]{2})?\.csv\z")]
 	private static partial Regex NamePattern();
+
+	[GeneratedRegex(@"^(?<unit>[smhd])(?<count>[1-9][0-9]{0,3})\z")]
+	private static partial Regex TimeframePattern();
 }

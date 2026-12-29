@@ -14,8 +14,9 @@ public sealed record ExportBarsViewModel(string DataLocation, string? Timeframe,
 	: IHasExitCode
 {
 	/// <summary>
-	/// The exit code of the process: 1 when the timeframe is not one, the end time is not after the start time, or the
-	/// bars could not be read or saved, and 0 when they are saved.
+	/// The exit code of the process: 1 when the timeframe is not one, the end time is not after the start time, the bars
+	/// could not be read, the timeframe is not a whole multiple of the data's, or the bars could not be saved, and 0 when
+	/// they are saved.
 	/// </summary>
 	public int ExitCode => Result is ExportBarsResult.SuccessResult ? 0 : 1;
 }

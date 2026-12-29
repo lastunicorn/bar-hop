@@ -69,6 +69,23 @@ public abstract record ExportBarsResult
 	}
 
 	/// <summary>
+	/// The timeframe asked for is not a whole multiple of the timeframe the data names, the length of its bars, so that
+	/// they cannot be resampled to it, as five-minute bars cannot be resampled to one minute.
+	/// </summary>
+	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe) : ExportBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
+	/// <see cref="TimeframeNotMultipleOfDataResult"/>.
+	/// </summary>
+	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
+	public static ExportBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
+	{
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
+	}
+
+	/// <summary>
 	/// The bars could not be saved at the output location, where nothing was left.
 	/// </summary>
 	/// <param name="Reason">Why.</param>

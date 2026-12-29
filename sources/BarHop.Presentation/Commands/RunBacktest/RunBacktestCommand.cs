@@ -37,7 +37,7 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// The timeframe to resample the bars to before running on them, or <c>null</c> to run on them as the data holds them.
 	/// </summary>
 	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
-		Description = "The timeframe to resample the bars to before running on them, such as 5m, 15m, 1h, 4h or 1d. Given with a time interval, the backtest runs on the resampled bars starting within it, each one whole. The bars as the data holds them by default.")]
+		Description = "The timeframe to resample the bars to before running on them, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, as 15m of M5 data. Given with a time interval, the backtest runs on the resampled bars starting within it, each one whole. The bars as the data holds them by default.")]
 	public string? Timeframe { get; set; }
 
 	/// <summary>

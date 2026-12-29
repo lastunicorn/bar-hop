@@ -54,6 +54,9 @@ public sealed class ListBarsUseCase(IBarStore barStore)
 			case ReadBarsResult.BarsNotReadResult barsNotRead:
 				return ListBarsResult.BarsNotRead(barsNotRead.Reason);
 
+			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
+				return ListBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
+
 			default:
 				throw new UnreachableException();
 		}
