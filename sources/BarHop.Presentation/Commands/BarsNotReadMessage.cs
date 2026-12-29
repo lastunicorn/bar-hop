@@ -19,6 +19,8 @@ internal static class BarsNotReadMessage
 		{
 			BarsFailure.NotFound => $"There is nothing at '{dataLocation}'.",
 			BarsFailure.UnknownFormat => $"There is no historical data in a known format at '{dataLocation}'.",
+			BarsFailure.SeveralInstruments => $"The historical data at '{dataLocation}' is of several instruments. Give a "
+				+ "file, or a folder, of one instrument.",
 			_ => throw new UnreachableException()
 		};
 	}

@@ -20,6 +20,11 @@ public abstract class BarStoreContract
 	private static readonly BarDto InconsistentBar = new(new DateTime(2024, 10, 9, 23, 9, 0), 1.0939m, 1.094m, 1.09391m, 1.094m, null, null, null);
 
 	/// <summary>
+	/// A bar of another year than the others, so that the data holding it is outside an interval holding them.
+	/// </summary>
+	private static readonly BarDto BarOfTheYearBefore = new(new DateTime(2025, 6, 2, 10, 0, 0), 1.15000m, 1.15010m, 1.14990m, 1.15005m, null, null, null);
+
+	/// <summary>
 	/// A location where there is nothing.
 	/// </summary>
 	protected abstract string MissingLocation { get; }
@@ -36,6 +41,17 @@ public abstract class BarStoreContract
 	protected abstract string Store(IReadOnlyList<BarDto> bars);
 
 	/// <summary>
+	/// The instrument the data <see cref="Store"/> keeps is of, as the store gives it.
+	/// </summary>
+	protected abstract string StoredInstrument { get; }
+
+	/// <summary>
+	/// Keeps the historical data of two instruments, each one holding its bars, where the store reads them from one
+	/// location, such as two files of one folder, and returns the location.
+	/// </summary>
+	protected abstract string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars);
+
+	/// <summary>
 	/// Keeps data in a format the store does not read, and returns its location.
 	/// </summary>
 	protected abstract string StoreUnknownFormat();
@@ -49,6 +65,12 @@ public abstract class BarStoreContract
 	/// Gives a location where there is nothing yet, where the store saves the bars, so that it reads them back.
 	/// </summary>
 	protected abstract string ChooseSaveLocation(IReadOnlyList<BarDto> bars);
+
+	/// <summary>
+	/// The instrument the data saved at a location <see cref="ChooseSaveLocation"/> gives is of, as the store gives it
+	/// back, or <c>null</c> if the store names none there.
+	/// </summary>
+	protected abstract string? SavedInstrument { get; }
 
 	/// <summary>
 	/// Gives a location where there is nothing, which is not one the store saves at.
@@ -188,6 +210,52 @@ public abstract class BarStoreContract
 	}
 
 	[Fact]
+	public void GivesTheInstrumentTheDataIsOf()
+	{
+		string location = Store([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(StoredInstrument, success.Instrument);
+	}
+
+	[Fact]
+	public void GivesTheInstrumentTheDataIsOfForAnIntervalOutsideTheData()
+	{
+		string location = Store([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2027, 1, 1, 0, 0, 0), null));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(StoredInstrument, success.Instrument);
+	}
+
+	[Fact]
+	public void ReturnsSeveralInstrumentsWhenTheDataAtTheLocationIsOfSeveralInstruments()
+	{
+		string location = StoreSeveralInstruments([Bar1, Bar2], [Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
+	public void ReturnsSeveralInstrumentsEvenWhenTheDataOfOneOfThemIsOutsideTheInterval()
+	{
+		string location = StoreSeveralInstruments([Bar1, Bar2, Bar3], [BarOfTheYearBefore]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, new TimeInterval(Bar1.Time, null));
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
 	public void ReturnsNotFoundWhenThereIsNothingAtTheLocation()
 	{
 		IBarStore barStore = CreateBarStore();
@@ -268,6 +336,19 @@ public abstract class BarStoreContract
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([InconsistentBar], success.Bars);
+	}
+
+	[Fact]
+	public void GivesTheInstrumentOfTheDataItSaved()
+	{
+		string location = ChooseSaveLocation([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		barStore.SaveBars(location, [Bar1, Bar2, Bar3]);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(SavedInstrument, success.Instrument);
 	}
 
 	[Fact]

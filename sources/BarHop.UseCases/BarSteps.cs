@@ -21,7 +21,7 @@ internal static class BarSteps
 	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
 	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
 	/// <returns>
-	/// The bars, read as they are enumerated, or why there are none: a timeframe that is not one or an end time not after
+	/// The bars, read as they are enumerated, with the instrument the data names, or why there are none: a timeframe that is not one or an end time not after
 	/// the start time, found before the store is asked, or bars the store could not read.
 	/// </returns>
 	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, string? timeframe, DateTime? startTime,
@@ -46,7 +46,7 @@ internal static class BarSteps
 				if (parsedTimeframe is not null)
 					bars = parsedTimeframe.Resample(bars);
 
-				return ReadBarsResult.Success(bars);
+				return ReadBarsResult.Success(success.Instrument, bars);
 
 			case BarsResult.NotReadResult notRead:
 				return ReadBarsResult.BarsNotRead(notRead.Reason);

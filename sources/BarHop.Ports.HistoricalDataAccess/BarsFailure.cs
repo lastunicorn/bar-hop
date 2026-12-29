@@ -14,5 +14,11 @@ public enum BarsFailure
 	/// Nothing at the location is in a format the store reads, such as a file of another format, or a folder holding
 	/// none of its format.
 	/// </summary>
-	UnknownFormat
+	UnknownFormat,
+
+	/// <summary>
+	/// The data at the location names several instruments, such as a folder holding the files of two, whose bars do not
+	/// make one series.
+	/// </summary>
+	SeveralInstruments
 }

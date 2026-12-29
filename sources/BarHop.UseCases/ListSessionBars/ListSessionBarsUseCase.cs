@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Domain.Sessions;
+using DustInTheWind.BarHop.Domain.Symbols;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ListSessionBars;
@@ -53,7 +54,9 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 					.Select(x => x.Name)
 					.ToList();
 
-				return ListSessionBarsResult.Success(sessionNames, rows);
+				Symbol? symbol = success.Instrument is null ? null : KnownSymbols.Find(success.Instrument);
+
+				return ListSessionBarsResult.Success(symbol?.Name ?? success.Instrument, symbol?.PriceDecimals, sessionNames, rows);
 
 			case BarsResult.NotReadResult notRead:
 				return ListSessionBarsResult.BarsNotRead(notRead.Reason);

@@ -9,7 +9,9 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
 /// Displays the positions opened by the backtest as a table, one row per position,
-/// or, on stderr, why the backtest could not be run.
+/// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, and the
+/// prices and the profits are written with the decimals of its symbol, or, with a warning on stderr, as the backtest
+/// gives them, when it is no known symbol.
 /// </summary>
 internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
@@ -24,7 +26,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		switch (viewModel.Result)
 		{
 			case RunBacktestResult.SuccessResult success:
-				DisplayPositions(success.Positions);
+				DisplayPositions(success.Instrument, success.PriceDecimals, success.Positions);
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:
@@ -45,7 +47,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		}
 	}
 
-	private static void DisplayPositions(IReadOnlyList<PositionRow> positions)
+	private void DisplayPositions(string? instrument, int? priceDecimals, IReadOnlyList<PositionRow> positions)
 	{
 		if (positions.Count == 0)
 		{
@@ -53,7 +55,9 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 			return;
 		}
 
-		DataGrid dataGrid = new("Positions");
+		PriceFormat priceFormat = new(priceDecimals);
+
+		DataGrid dataGrid = new(InstrumentTitle.Create(instrument, "positions"));
 		dataGrid.Columns.Add(new Column("Side"));
 		dataGrid.Columns.Add(new Column("Open Time"));
 		dataGrid.Columns.Add(new Column("Open Price", HorizontalAlignment.Right));
@@ -66,13 +70,14 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 			dataGrid.Rows.Add(
 				FormatSide(position.Side),
 				position.OpenTime.ToString(TimeFormat),
-				position.OpenPrice.ToString(),
+				priceFormat.Format(position.OpenPrice),
 				position.CloseTime?.ToString(TimeFormat) ?? Missing,
-				position.ClosePrice?.ToString() ?? Missing,
-				position.Profit?.ToString() ?? Missing);
+				position.ClosePrice is null ? Missing : priceFormat.Format(position.ClosePrice.Value),
+				position.Profit is null ? Missing : priceFormat.Format(position.Profit.Value));
 		}
 
 		dataGrid.Display();
+		WarnOfUnknownSymbol(instrument, priceDecimals);
 	}
 
 	private static string FormatSide(Side side)
@@ -83,6 +88,12 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 			Side.Short => "Short",
 			_ => throw new UnreachableException()
 		};
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	{
+		if (instrument is not null && priceDecimals is null)
+			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 
 	private void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)

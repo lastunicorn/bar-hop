@@ -184,4 +184,54 @@ public sealed class ListBarsUseCaseTests
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralInstruments()
+	{
+		barStore.StoreSeveralInstruments("forex");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", null, null, null));
+
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
+	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
+	{
+		barStore.Store("data", [Bar1], "xauusd");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("XAUUSD", success.Instrument);
+		Assert.Equal(3, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbolWithoutPriceDecimals()
+	{
+		barStore.Store("data", [Bar1], "gbpjpy");
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal("gbpjpy", success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNeitherAnInstrumentNorPriceDecimalsWhenTheDataNamesNoInstrument()
+	{
+		barStore.Store("data", [Bar1]);
+		ListBarsUseCase useCase = new(barStore);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Null(success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
 }

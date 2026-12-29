@@ -90,4 +90,15 @@ public static class KnownSymbols
 
 		return new SymbolSelection(symbols, unknownNames);
 	}
+
+	/// <summary>
+	/// Finds the known symbol of a name, ignoring case, so that the name an instrument has in historical data, such as
+	/// Dukascopy's <c>eurusd</c>, finds its symbol.
+	/// </summary>
+	/// <param name="name">The name of the symbol.</param>
+	/// <returns>The symbol, or <c>null</c> if no known symbol has the name.</returns>
+	public static Symbol? Find(string name)
+	{
+		return All.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+	}
 }

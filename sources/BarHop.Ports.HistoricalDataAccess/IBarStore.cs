@@ -13,7 +13,10 @@ public interface IBarStore
 	/// for well-formed data, with the prices it records: nothing is sorted, deduplicated or repaired, so the data's own
 	/// anomalies reach the caller, and each bar is kept or left out by its own time, wherever it is in the data. The
 	/// times are in UTC, whatever the clock the data records them on. A volume or a spread the data does not record is
-	/// <c>null</c>, and a spread is in the unit of the prices. Data without bars in the interval gives none.
+	/// <c>null</c>, and a spread is in the unit of the prices. Data without bars in the interval gives none. The
+	/// instrument the data is of is given as the data names it, as a file name does, or not at all when the data does
+	/// not name it, and data naming several is not read. Like whether there is data, it is known at once, whatever the
+	/// interval.
 	/// </summary>
 	/// <param name="location">
 	/// Where the data is, in the form the store understands: the path of a file or a folder, a table, the key of a data
@@ -25,8 +28,9 @@ public interface IBarStore
 	/// store may skip, unread, the data it knows to be outside it.
 	/// </param>
 	/// <returns>
-	/// The bars, as plain data, for the caller to turn into the domain's bars, or why there are none: nothing at the
-	/// location, or nothing there in a format the store reads.
+	/// The bars, as plain data, for the caller to turn into the domain's bars, with the instrument the data names, or
+	/// why there are none: nothing at the location, nothing there in a format the store reads, or data naming several
+	/// instruments.
 	/// </returns>
 	/// <exception cref="InvalidDataException">
 	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.

@@ -14,16 +14,33 @@ public abstract record RunBacktestResult
 	/// <summary>
 	/// The strategy was backtested.
 	/// </summary>
+	/// <param name="Instrument">
+	/// The instrument of the bars the positions are on: the name of its known symbol, such as EURUSD, or, when no known
+	/// symbol has it, the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="PriceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="Positions">The positions opened, in the order they were opened.</param>
-	public sealed record SuccessResult(IReadOnlyList<PositionRow> Positions) : RunBacktestResult;
+	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, IReadOnlyList<PositionRow> Positions)
+		: RunBacktestResult;
 
 	/// <summary>
 	/// Creates the outcome of a strategy that was backtested: a <see cref="SuccessResult"/>.
 	/// </summary>
+	/// <param name="instrument">
+	/// The instrument of the bars the positions are on: the name of its known symbol, such as EURUSD, or, when no known
+	/// symbol has it, the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="priceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="positions">The positions opened, in the order they were opened.</param>
-	public static RunBacktestResult Success(IReadOnlyList<PositionRow> positions)
+	public static RunBacktestResult Success(string? instrument, int? priceDecimals, IReadOnlyList<PositionRow> positions)
 	{
-		return new SuccessResult(positions);
+		return new SuccessResult(instrument, priceDecimals, positions);
 	}
 
 	/// <summary>

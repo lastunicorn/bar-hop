@@ -14,27 +14,44 @@ public abstract record ListSessionBarsResult
 	/// <summary>
 	/// The session bars were listed.
 	/// </summary>
+	/// <param name="Instrument">
+	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
+	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="PriceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="SessionNames">
 	/// The names of the sessions selected, in the order of the known sessions, whether or not they have bars.
 	/// </param>
 	/// <param name="SessionBars">
 	/// The sessions starting within the time interval asked for that have bars, in the order they start, then end.
 	/// </param>
-	public sealed record SuccessResult(IReadOnlyList<string> SessionNames, IReadOnlyList<SessionBarRow> SessionBars)
-		: ListSessionBarsResult;
+	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, IReadOnlyList<string> SessionNames,
+		IReadOnlyList<SessionBarRow> SessionBars) : ListSessionBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of session bars that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
+	/// <param name="instrument">
+	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
+	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="priceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="sessionNames">
 	/// The names of the sessions selected, in the order of the known sessions, whether or not they have bars.
 	/// </param>
 	/// <param name="sessionBars">
 	/// The sessions starting within the time interval asked for that have bars, in the order they start, then end.
 	/// </param>
-	public static ListSessionBarsResult Success(IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars)
+	public static ListSessionBarsResult Success(string? instrument, int? priceDecimals, IReadOnlyList<string> sessionNames,
+		IReadOnlyList<SessionBarRow> sessionBars)
 	{
-		return new SuccessResult(sessionNames, sessionBars);
+		return new SuccessResult(instrument, priceDecimals, sessionNames, sessionBars);
 	}
 
 	/// <summary>

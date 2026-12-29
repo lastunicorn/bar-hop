@@ -18,11 +18,12 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// twice, when daylight saving time starts or ends, is malformed: the FX market is closed then.
 /// </para>
 /// <para>
-/// The location of the data is the path of the download or of the folder. The downloads of a folder are read one after
-/// the other, by instrument, timeframe and start, which is calendar order for the downloads of one instrument. Their
-/// names are checked at once, while their lines are read as the bars are enumerated, in file order, as stored: the
-/// source's anomalies, such as missing hours, reach the caller. The report of the gaps of a download, beside it, is not
-/// read.
+/// The location of the data is the path of the download or of the folder. The instrument of the data is the one the
+/// names of the downloads give, such as <c>EURUSD</c>, and a folder holding the downloads of several instruments is not
+/// read, whatever the interval. The downloads of a folder are read one after the other, by timeframe and start, which
+/// is calendar order. Their names are checked at once, while their lines are read as the bars are enumerated, in file
+/// order, as stored: the source's anomalies, such as missing hours, reach the caller. The report of the gaps of a
+/// download, beside it, is not read.
 /// </para>
 /// <para>
 /// Only the bars whose time is within the interval asked for are given. A download whose period, as its name gives it on
@@ -60,7 +61,7 @@ public sealed class HistDataBarStore : IBarStore
 			? ReadDownload(file, interval)
 			: [];
 
-		return BarsResult.Success(bars);
+		return BarsResult.Success(file.Instrument, bars);
 	}
 
 	/// <summary>
@@ -98,11 +99,19 @@ public sealed class HistDataBarStore : IBarStore
 		if (files.Count == 0)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
+		List<string> instruments = files
+			.Select(x => x.Instrument)
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+
+		if (instruments.Count > 1)
+			return BarsResult.NotRead(BarsFailure.SeveralInstruments);
+
 		IEnumerable<BarDto> bars = files
 			.Where(x => x.Overlaps(interval))
 			.SelectMany(x => ReadDownload(x, interval));
 
-		return BarsResult.Success(bars);
+		return BarsResult.Success(instruments[0], bars);
 	}
 
 	/// <inheritdoc/>

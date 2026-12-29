@@ -12,10 +12,11 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The location of the data is the path of the export or of the folder. The exports of a folder are read one after
-/// the other, by instrument, timeframe and start, which is calendar order for the exports of one instrument. Their
-/// names are checked at once, while their rows are read as the bars are enumerated, in file order, as stored: the
-/// source's anomalies, such as missing days or flat filler bars, reach the caller.
+/// The location of the data is the path of the export or of the folder. The instrument of the data is the one the
+/// names of the exports read give, such as <c>eurusd</c>, and a folder holding the bid exports of several instruments
+/// is not read, whatever the interval. The exports of a folder are read one after the other, by timeframe and start,
+/// which is calendar order. Their names are checked at once, while their rows are read as the bars are enumerated, in
+/// file order, as stored: the source's anomalies, such as missing days or flat filler bars, reach the caller.
 /// </para>
 /// <para>
 /// The spread of a bar is the mean of the differences between the ask and the bid prices of its open, high, low and
@@ -68,7 +69,7 @@ public sealed class DukascopyBarStore : IBarStore
 			? ReadExport(file, interval)
 			: [];
 
-		return BarsResult.Success(bars);
+		return BarsResult.Success(file.Instrument, bars);
 	}
 
 	/// <summary>
@@ -250,11 +251,19 @@ public sealed class DukascopyBarStore : IBarStore
 		if (files.Count == 0)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
+		List<string> instruments = files
+			.Select(x => x.Instrument)
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+
+		if (instruments.Count > 1)
+			return BarsResult.NotRead(BarsFailure.SeveralInstruments);
+
 		IEnumerable<BarDto> bars = files
 			.Where(x => x.Overlaps(interval))
 			.SelectMany(x => ReadExport(x, interval));
 
-		return BarsResult.Success(bars);
+		return BarsResult.Success(instruments[0], bars);
 	}
 
 	/// <inheritdoc/>

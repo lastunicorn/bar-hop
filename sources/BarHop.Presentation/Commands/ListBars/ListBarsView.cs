@@ -8,7 +8,9 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 
 /// <summary>
 /// Displays the historical data bars as a table, one row per bar, or, on stderr, why they could not be listed. The
-/// columns of the volumes and of the spread are displayed only when some bar has a value for them.
+/// columns of the volumes and of the spread are displayed only when some bar has a value for them. The title names the
+/// instrument of the data, when it does, and the prices are written with the decimals of its symbol, or, with a warning
+/// on stderr, as the data writes them, when it is no known symbol.
 /// </summary>
 internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 {
@@ -22,7 +24,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		switch (viewModel.Result)
 		{
 			case ListBarsResult.SuccessResult success:
-				DisplayBars(success.Bars);
+				DisplayBars(success.Instrument, success.PriceDecimals, success.Bars);
 				break;
 
 			case ListBarsResult.InvalidTimeframeResult:
@@ -44,7 +46,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		}
 	}
 
-	private static void DisplayBars(IReadOnlyList<BarRow> bars)
+	private void DisplayBars(string? instrument, int? priceDecimals, IReadOnlyList<BarRow> bars)
 	{
 		if (bars.Count == 0)
 		{
@@ -52,11 +54,12 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 			return;
 		}
 
+		PriceFormat priceFormat = new(priceDecimals);
 		bool hasTickVolumes = bars.Any(x => x.TickVolume is not null);
 		bool hasRealVolumes = bars.Any(x => x.RealVolume is not null);
 		bool hasSpreads = bars.Any(x => x.Spread is not null);
 
-		DataGrid dataGrid = new("Bars");
+		DataGrid dataGrid = new(InstrumentTitle.Create(instrument, "bars"));
 		dataGrid.Columns.Add(new Column("Time"));
 		dataGrid.Columns.Add(new Column("Open", HorizontalAlignment.Right));
 		dataGrid.Columns.Add(new Column("High", HorizontalAlignment.Right));
@@ -77,10 +80,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 			List<string> cells =
 			[
 				bar.Time.ToString(TimeFormat),
-				bar.Open.ToString(),
-				bar.High.ToString(),
-				bar.Low.ToString(),
-				bar.Close.ToString()
+				priceFormat.Format(bar.Open),
+				priceFormat.Format(bar.High),
+				priceFormat.Format(bar.Low),
+				priceFormat.Format(bar.Close)
 			];
 
 			if (hasTickVolumes)
@@ -96,5 +99,12 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		}
 
 		dataGrid.Display();
+		WarnOfUnknownSymbol(instrument, priceDecimals);
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	{
+		if (instrument is not null && priceDecimals is null)
+			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 }

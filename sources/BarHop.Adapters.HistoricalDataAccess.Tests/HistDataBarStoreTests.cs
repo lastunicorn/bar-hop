@@ -71,19 +71,19 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
-		return WriteFile(NameDownload(bars), bars.Select(FormatLine));
+		return WriteFile(NameDownload("EURUSD", bars), bars.Select(FormatLine));
 	}
 
 	/// <summary>
-	/// The name HistData gives the download of the year of the bars, on its clock, or of 2026 for none.
+	/// The name HistData gives the download of an instrument of the year of the bars, on its clock, or of 2026 for none.
 	/// </summary>
-	private static string NameDownload(IReadOnlyList<BarDto> bars)
+	private static string NameDownload(string instrument, IReadOnlyList<BarDto> bars)
 	{
 		int year = bars.Count == 0
 			? 2026
 			: ToHistDataClock(bars[0].Time).Year;
 
-		return string.Create(CultureInfo.InvariantCulture, $"DAT_MT_EURUSD_M1_{year}.csv");
+		return string.Create(CultureInfo.InvariantCulture, $"DAT_MT_{instrument}_M1_{year}.csv");
 	}
 
 	/// <summary>
@@ -120,6 +120,19 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		return path;
 	}
 
+	protected override string StoredInstrument => "EURUSD";
+
+	/// <summary>
+	/// Keeps the bars in the downloads of EURUSD and of GBPUSD, in one folder, each one named after the year of its bars.
+	/// </summary>
+	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
+	{
+		WriteFile(Path.Combine("several", NameDownload("EURUSD", firstBars)), firstBars.Select(FormatLine));
+		WriteFile(Path.Combine("several", NameDownload("GBPUSD", secondBars)), secondBars.Select(FormatLine));
+
+		return Path.Combine(directory.FullName, "several");
+	}
+
 	/// <summary>
 	/// Keeps the report of the gaps HistData gives beside a download, which is not one.
 	/// </summary>
@@ -139,8 +152,10 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	/// </summary>
 	protected override string ChooseSaveLocation(IReadOnlyList<BarDto> bars)
 	{
-		return Path.Combine(directory.FullName, "saved", NameDownload(bars));
+		return Path.Combine(directory.FullName, "saved", NameDownload("EURUSD", bars));
 	}
+
+	protected override string SavedInstrument => "EURUSD";
 
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
@@ -232,6 +247,20 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto juneBar = new(new DateTime(2025, 6, 2, 14, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
 		Assert.Equal([juneBar, JanuaryBar, FebruaryBar], success.Bars);
+	}
+
+	[Fact]
+	public void GivesTheInstrumentTheNamesOfTheDownloadsOfAFolderGive()
+	{
+		WriteFile(Path.Combine("a", JanuaryDownloadName), [JanuaryLine]);
+		WriteFile(Path.Combine("b", FebruaryDownloadName), [FebruaryLine]);
+		WriteFile("DAT_MT_GBPUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
 	}
 
 	[Fact]

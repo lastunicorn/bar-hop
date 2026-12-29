@@ -153,6 +153,17 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralInstruments()
+	{
+		barStore.StoreSeveralInstruments("forex");
+		ExportBarsUseCase useCase = new(barStore);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("forex", null, null, null, "export"));
+
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
 	public void ReturnsBarsNotSavedAndKeepsTheDataThereWhenThereIsDataAtTheOutputLocation()
 	{
 		barStore.Store("eurusd", [Bar1]);

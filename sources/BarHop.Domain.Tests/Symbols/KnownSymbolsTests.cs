@@ -118,4 +118,33 @@ public sealed class KnownSymbolsTests
 
 		Assert.Equal(["GBPJPY"], selection.UnknownNames);
 	}
+
+	[Fact]
+	public void FindsTheSymbolOfAName()
+	{
+		Symbol? symbol = KnownSymbols.Find("XAUUSD");
+
+		Assert.Same(KnownSymbols.XauUsd, symbol);
+	}
+
+	[Theory]
+	[InlineData("eurusd")]
+	[InlineData("EurUsd")]
+	public void FindsTheSymbolOfANameIgnoringCase(string name)
+	{
+		Symbol? symbol = KnownSymbols.Find(name);
+
+		Assert.Same(KnownSymbols.EurUsd, symbol);
+	}
+
+	[Theory]
+	[InlineData("GBPJPY")]
+	[InlineData("EURUSDm")]
+	[InlineData("")]
+	public void FindsNoSymbolForANameNoKnownSymbolHas(string name)
+	{
+		Symbol? symbol = KnownSymbols.Find(name);
+
+		Assert.Null(symbol);
+	}
 }

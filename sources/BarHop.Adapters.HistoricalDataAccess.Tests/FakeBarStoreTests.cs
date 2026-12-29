@@ -24,7 +24,17 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
 		const string location = "bars";
-		fakeBarStore.Store(location, bars);
+		fakeBarStore.Store(location, bars, "EURUSD");
+
+		return location;
+	}
+
+	protected override string StoredInstrument => "EURUSD";
+
+	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
+	{
+		const string location = "several-instruments";
+		fakeBarStore.StoreSeveralInstruments(location);
 
 		return location;
 	}
@@ -50,6 +60,11 @@ public sealed class FakeBarStoreTests : BarStoreContract
 		return "saved";
 	}
 
+	/// <summary>
+	/// None: a location of the fake names nothing.
+	/// </summary>
+	protected override string? SavedInstrument => null;
+
 	protected override string ChooseUnknownFormatSaveLocation()
 	{
 		const string location = "unknown-format";
@@ -71,6 +86,17 @@ public sealed class FakeBarStoreTests : BarStoreContract
 			new("second", january)
 		];
 		Assert.Equal(expectedRequests, fakeBarStore.Requests);
+	}
+
+	[Fact]
+	public void GivesNoInstrumentForDataKeptWithoutOne()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.Instrument);
 	}
 
 	[Fact]

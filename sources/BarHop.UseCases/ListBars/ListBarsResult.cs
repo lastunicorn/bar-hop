@@ -14,22 +14,38 @@ public abstract record ListBarsResult
 	/// <summary>
 	/// The bars were listed.
 	/// </summary>
+	/// <param name="Instrument">
+	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
+	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="PriceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public sealed record SuccessResult(IReadOnlyList<BarRow> Bars) : ListBarsResult;
+	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, IReadOnlyList<BarRow> Bars) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
 	/// </summary>
+	/// <param name="instrument">
+	/// The instrument the bars are of: the name of its known symbol, such as EURUSD, or, when no known symbol has it,
+	/// the name the data gives it, or <c>null</c> if the data does not name it.
+	/// </param>
+	/// <param name="priceDecimals">
+	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
+	/// it is no known symbol, or the data names none.
+	/// </param>
 	/// <param name="bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public static ListBarsResult Success(IReadOnlyList<BarRow> bars)
+	public static ListBarsResult Success(string? instrument, int? priceDecimals, IReadOnlyList<BarRow> bars)
 	{
-		return new SuccessResult(bars);
+		return new SuccessResult(instrument, priceDecimals, bars);
 	}
 
 	/// <summary>

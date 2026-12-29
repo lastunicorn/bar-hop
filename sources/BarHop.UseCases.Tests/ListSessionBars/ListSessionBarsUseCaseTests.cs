@@ -244,6 +244,56 @@ public sealed class ListSessionBarsUseCaseTests
 		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}
 
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralInstruments()
+	{
+		barStore.StoreSeveralInstruments("forex");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("forex", [], null, null));
+
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
+	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "xauusd");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("XAUUSD", success.Instrument);
+		Assert.Equal(3, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbolWithoutPriceDecimals()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "gbpjpy");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("gbpjpy", success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNeitherAnInstrumentNorPriceDecimalsWhenTheDataNamesNoInstrument()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Null(success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
+
 	private static BarDto CreateBar(DateTime time, decimal open, decimal high, decimal low, decimal close)
 	{
 		return new BarDto(time, open, high, low, close, null, null, null);

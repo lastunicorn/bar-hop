@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DustInTheWind.BarHop.Domain.Symbols;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ListBars;
@@ -23,7 +24,9 @@ public sealed class ListBarsUseCase(IBarStore barStore)
 					.Select(x => new BarRow(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread))
 					.ToList();
 
-				return ListBarsResult.Success(rows);
+				Symbol? symbol = success.Instrument is null ? null : KnownSymbols.Find(success.Instrument);
+
+				return ListBarsResult.Success(symbol?.Name ?? success.Instrument, symbol?.PriceDecimals, rows);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ListBarsResult.InvalidTimeframe();

@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.Switchboard;
 using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Domain.Strategies;
+using DustInTheWind.BarHop.Domain.Symbols;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.RunBacktest;
@@ -26,12 +27,13 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		if (input.StartTime >= input.EndTime)
 			return RunBacktestResult.InvalidTimeInterval();
 
-		if (!GetBars(input, out IEnumerable<Bar>? bars, out result))
+		if (!GetBars(input, out BarsResult.SuccessResult? data, out result))
 			return result;
 
-		List<PositionRow> positions = RunBacktest(strategy, bars);
+		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
+		Symbol? symbol = data.Instrument is null ? null : KnownSymbols.Find(data.Instrument);
 
-		return RunBacktestResult.Success(positions);
+		return RunBacktestResult.Success(symbol?.Name ?? data.Instrument, symbol?.PriceDecimals, positions);
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
@@ -48,7 +50,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		return true;
 	}
 
-	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out IEnumerable<Bar>? bars,
+	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out BarsResult.SuccessResult? data,
 		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
 		TimeInterval interval = new(input.StartTime, input.EndTime);
@@ -56,12 +58,12 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		switch (barStore.GetBars(input.DataLocation, interval))
 		{
 			case BarsResult.SuccessResult success:
-				bars = success.Bars.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+				data = success;
 				result = null;
 				return true;
 
 			case BarsResult.NotReadResult notRead:
-				bars = null;
+				data = null;
 				result = RunBacktestResult.BarsNotRead(notRead.Reason);
 				return false;
 
@@ -70,8 +72,11 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		}
 	}
 
-	private static List<PositionRow> RunBacktest(IStrategy strategy, IEnumerable<Bar> bars)
+	private static List<PositionRow> RunBacktest(IStrategy strategy, IEnumerable<BarDto> barDtos)
 	{
+		IEnumerable<Bar> bars = barDtos
+			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
+
 		Backtest backtest = new(strategy);
 		backtest.Process(bars);
 		backtest.CloseAllPositions();

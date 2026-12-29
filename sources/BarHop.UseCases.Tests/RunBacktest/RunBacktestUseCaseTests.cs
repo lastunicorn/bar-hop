@@ -142,4 +142,54 @@ public sealed class RunBacktestUseCaseTests
 
 		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralInstruments()
+	{
+		barStore.StoreSeveralInstruments("forex");
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "forex", null, null));
+
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+	}
+
+	[Fact]
+	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
+	{
+		barStore.Store("data", [Bar1], "xauusd");
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal("XAUUSD", success.Instrument);
+		Assert.Equal(3, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbolWithoutPriceDecimals()
+	{
+		barStore.Store("data", [Bar1], "gbpjpy");
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal("gbpjpy", success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNeitherAnInstrumentNorPriceDecimalsWhenTheDataNamesNoInstrument()
+	{
+		barStore.Store("data", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Null(success.Instrument);
+		Assert.Null(success.PriceDecimals);
+	}
 }

@@ -10,7 +10,9 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 /// Displays the trading sessions of historical data as tables, one row per session and day, with its start and end in
 /// UTC, the open, high, low and close of its bars, and their number, or, on stderr, why they could not be listed. The
 /// sessions are in a single table, or in a table for each session or for each day, as the user asked. The name of a
-/// single session is in the title, and the names of several are in a column.
+/// single session is in the title, and the names of several are in a column. The titles name the instrument of the data,
+/// when it does, and the prices are written with the decimals of its symbol, or, with a warning on stderr, as the data
+/// writes them, when it is no known symbol.
 /// </summary>
 internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 {
@@ -25,7 +27,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		switch (viewModel.Result)
 		{
 			case ListSessionBarsResult.SuccessResult success:
-				DisplaySessionBars(success.SessionNames, success.SessionBars, viewModel.GroupBy);
+				DisplaySessionBars(success, viewModel.GroupBy);
 				break;
 
 			case ListSessionBarsResult.SessionNotFoundResult sessionNotFound:
@@ -46,46 +48,51 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		}
 	}
 
-	private static void DisplaySessionBars(IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars,
-		SessionBarGrouping? groupBy)
+	private void DisplaySessionBars(ListSessionBarsResult.SuccessResult success, SessionBarGrouping? groupBy)
 	{
-		if (sessionBars.Count == 0)
+		if (success.SessionBars.Count == 0)
 		{
 			Console.WriteLine("There are no sessions.");
 			return;
 		}
 
+		PriceFormat priceFormat = new(success.PriceDecimals);
+
 		switch (groupBy)
 		{
 			case null:
-				DisplayInOneTable(sessionNames, sessionBars);
+				DisplayInOneTable(success.Instrument, success.SessionNames, success.SessionBars, priceFormat);
 				break;
 
 			case SessionBarGrouping.Session:
-				DisplayBySession(sessionNames, sessionBars);
+				DisplayBySession(success.Instrument, success.SessionNames, success.SessionBars, priceFormat);
 				break;
 
 			case SessionBarGrouping.Date:
-				DisplayByDate(sessionNames, sessionBars);
+				DisplayByDate(success.Instrument, success.SessionNames, success.SessionBars, priceFormat);
 				break;
 
 			default:
 				throw new UnreachableException();
 		}
+
+		WarnOfUnknownSymbol(success.Instrument, success.PriceDecimals);
 	}
 
 	/// <summary>
 	/// A single table: the name of a single session in the title, or those of several in a column.
 	/// </summary>
-	private static void DisplayInOneTable(IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars)
+	private static void DisplayInOneTable(string? instrument, IReadOnlyList<string> sessionNames,
+		IReadOnlyList<SessionBarRow> sessionBars, PriceFormat priceFormat)
 	{
 		if (sessionNames.Count == 1)
-			DisplayTable($"{sessionNames[0]} session", false, sessionBars);
+			DisplayTable(InstrumentTitle.Create(instrument, $"{sessionNames[0]} session"), false, sessionBars, priceFormat);
 		else
-			DisplayTable("Sessions", true, sessionBars);
+			DisplayTable(InstrumentTitle.Create(instrument, "sessions"), true, sessionBars, priceFormat);
 	}
 
-	private static void DisplayTable(string title, bool hasSessionColumn, IEnumerable<SessionBarRow> sessionBars)
+	private static void DisplayTable(string title, bool hasSessionColumn, IEnumerable<SessionBarRow> sessionBars,
+		PriceFormat priceFormat)
 	{
 		DataGrid dataGrid = new(title);
 
@@ -109,10 +116,10 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 
 			cells.Add(sessionBar.Start.ToString(TimeFormat));
 			cells.Add(sessionBar.End.ToString(TimeFormat));
-			cells.Add(sessionBar.Open.ToString());
-			cells.Add(sessionBar.High.ToString());
-			cells.Add(sessionBar.Low.ToString());
-			cells.Add(sessionBar.Close.ToString());
+			cells.Add(priceFormat.Format(sessionBar.Open));
+			cells.Add(priceFormat.Format(sessionBar.High));
+			cells.Add(priceFormat.Format(sessionBar.Low));
+			cells.Add(priceFormat.Format(sessionBar.Close));
 			cells.Add(sessionBar.BarCount.ToString());
 
 			dataGrid.Rows.Add(cells.ToArray());
@@ -125,7 +132,8 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 	/// A table for each session having bars, in the order of the known sessions, its name in the title, the tables
 	/// separated by an empty line.
 	/// </summary>
-	private static void DisplayBySession(IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars)
+	private static void DisplayBySession(string? instrument, IReadOnlyList<string> sessionNames,
+		IReadOnlyList<SessionBarRow> sessionBars, PriceFormat priceFormat)
 	{
 		bool isFirstTable = true;
 
@@ -141,7 +149,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 			if (!isFirstTable)
 				Console.WriteLine();
 
-			DisplayTable($"{sessionName} session", false, sessionBarsOfSession);
+			DisplayTable(InstrumentTitle.Create(instrument, $"{sessionName} session"), false, sessionBarsOfSession, priceFormat);
 			isFirstTable = false;
 		}
 	}
@@ -150,7 +158,8 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 	/// A table for each day sessions start on, in UTC, in the order of the days, its date in the title, with the name of a
 	/// single session, or those of several in a column, the tables separated by an empty line.
 	/// </summary>
-	private static void DisplayByDate(IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars)
+	private static void DisplayByDate(string? instrument, IReadOnlyList<string> sessionNames,
+		IReadOnlyList<SessionBarRow> sessionBars, PriceFormat priceFormat)
 	{
 		IEnumerable<IGrouping<DateOnly, SessionBarRow>> sessionBarsByDate = sessionBars
 			.GroupBy(x => DateOnly.FromDateTime(x.Start));
@@ -165,11 +174,23 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 			string date = sessionBarsOfDate.Key.ToString(DateFormat);
 
 			if (sessionNames.Count == 1)
-				DisplayTable($"{sessionNames[0]} session starting on {date}", false, sessionBarsOfDate);
+			{
+				string title = InstrumentTitle.Create(instrument, $"{sessionNames[0]} session starting on {date}");
+				DisplayTable(title, false, sessionBarsOfDate, priceFormat);
+			}
 			else
-				DisplayTable($"Sessions starting on {date}", true, sessionBarsOfDate);
+			{
+				string title = InstrumentTitle.Create(instrument, $"sessions starting on {date}");
+				DisplayTable(title, true, sessionBarsOfDate, priceFormat);
+			}
 
 			isFirstTable = false;
 		}
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	{
+		if (instrument is not null && priceDecimals is null)
+			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 }
