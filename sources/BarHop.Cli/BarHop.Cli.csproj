@@ -14,6 +14,9 @@
 	<ItemGroup>
 		<ProjectReference Include="..\BarHop.Adapters.ClockAccess\BarHop.Adapters.ClockAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
+		<ProjectReference Include="..\BarHop.Domain\BarHop.Domain.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.ClockAccess\BarHop.Ports.ClockAccess.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Presentation\BarHop.Presentation.csproj" />
 		<ProjectReference Include="..\BarHop.UseCases\BarHop.UseCases.csproj" />
 	</ItemGroup>

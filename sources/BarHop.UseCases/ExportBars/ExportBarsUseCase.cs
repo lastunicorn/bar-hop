@@ -53,10 +53,23 @@ public sealed class ExportBarsUseCase(IBarStore barStore)
 				return ExportBarsResult.Success(success.BarCount);
 
 			case SaveBarsResult.NotSavedResult notSaved:
-				return ExportBarsResult.BarsNotSaved(notSaved.Reason);
+				return ExportBarsResult.BarsNotSaved(ToBarsNotSavedReason(notSaved.Reason));
 
 			default:
 				throw new UnreachableException();
 		}
+	}
+
+	private static BarsNotSavedReason ToBarsNotSavedReason(SaveBarsFailure failure)
+	{
+		return failure switch
+		{
+			SaveBarsFailure.UnknownFormat => BarsNotSavedReason.UnknownFormat,
+			SaveBarsFailure.AlreadyExists => BarsNotSavedReason.AlreadyExists,
+			SaveBarsFailure.BarOutsidePeriod => BarsNotSavedReason.BarOutsidePeriod,
+			SaveBarsFailure.AmbiguousTime => BarsNotSavedReason.AmbiguousTime,
+			SaveBarsFailure.TimeframeMismatch => BarsNotSavedReason.TimeframeMismatch,
+			_ => throw new UnreachableException()
+		};
 	}
 }

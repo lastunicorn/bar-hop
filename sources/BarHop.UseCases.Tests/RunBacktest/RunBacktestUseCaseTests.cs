@@ -1,5 +1,4 @@
 using DustInTheWind.Switchboard;
-using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Domain.Strategies;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.Testing.Fakes;
@@ -38,7 +37,7 @@ public sealed class RunBacktestUseCaseTests
 
 		// Opened at the open of the second bar, and closed at the close of the last one, since it was still open.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(Side.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m,
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m,
 			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, 0.00010m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
@@ -65,7 +64,7 @@ public sealed class RunBacktestUseCaseTests
 		// Bar2 being the first bar, the position is opened at the open of Bar3, and Bar3 being the last, it is closed at
 		// the close of Bar3, rather than at that of Bar4.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(Side.Long, new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m,
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m,
 			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, -0.00010m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
@@ -92,7 +91,7 @@ public sealed class RunBacktestUseCaseTests
 		// Bar1 and Bar2 make the first 5m bar, so the position is opened at the open of the second, that of Bar5, rather
 		// than at that of Bar2, and closed at its close, that of Bar6.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(Side.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
 			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, 0.00020m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
@@ -109,7 +108,7 @@ public sealed class RunBacktestUseCaseTests
 		// The 00:05 bar starts before 00:06, so it is made of Bar5 and Bar6, and the position is closed at the close of
 		// Bar6, even though Bar6 starts after the end time.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(Side.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
 			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, 0.00020m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
@@ -249,7 +248,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "missing", null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.NotFound), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.NotFound), result);
 	}
 
 	[Fact]
@@ -260,7 +259,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "notes", null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.UnknownFormat), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.UnknownFormat), result);
 	}
 
 	[Fact]
@@ -271,7 +270,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "forex", null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.SeveralInstruments), result);
 	}
 
 	[Fact]
@@ -282,7 +281,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.SeveralTimeframes), result);
 	}
 
 	[Fact]

@@ -65,7 +65,7 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 					instrument.OverriddenInstrument, sessionNames, rows);
 
 			case BarsResult.NotReadResult notRead:
-				return ListSessionBarsResult.BarsNotRead(notRead.Reason);
+				return ListSessionBarsResult.BarsNotRead(BarSteps.ToBarsNotReadReason(notRead.Reason));
 
 			default:
 				throw new UnreachableException();

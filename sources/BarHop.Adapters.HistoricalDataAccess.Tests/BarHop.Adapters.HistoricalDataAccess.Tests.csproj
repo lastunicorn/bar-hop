@@ -19,6 +19,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.Dukascopy\BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
 		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Testing\BarHop.Testing.csproj" />
 	</ItemGroup>
 

@@ -1,5 +1,3 @@
-using DustInTheWind.BarHop.Domain;
-
 namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 
 /// <summary>
@@ -12,7 +10,7 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 /// <param name="ClosePrice">The price the position was closed at; <c>null</c> while it is open.</param>
 /// <param name="Profit">The price difference earned, negative for a loss; <c>null</c> while it is open.</param>
 public sealed record PositionRow(
-	Side Side,
+	PositionSide Side,
 	DateTime OpenTime,
 	decimal OpenPrice,
 	DateTime? CloseTime,

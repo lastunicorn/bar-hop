@@ -1,5 +1,3 @@
-using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
-
 namespace DustInTheWind.BarHop.UseCases.ListBars;
 
 /// <summary>
@@ -109,13 +107,13 @@ public abstract record ListBarsResult
 	/// The bars of the historical data could not be read.
 	/// </summary>
 	/// <param name="Reason">Why.</param>
-	public sealed record BarsNotReadResult(BarsFailure Reason) : ListBarsResult;
+	public sealed record BarsNotReadResult(BarsNotReadReason Reason) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that could not be read: a <see cref="BarsNotReadResult"/>.
 	/// </summary>
 	/// <param name="reason">Why.</param>
-	public static ListBarsResult BarsNotRead(BarsFailure reason)
+	public static ListBarsResult BarsNotRead(BarsNotReadReason reason)
 	{
 		return new BarsNotReadResult(reason);
 	}

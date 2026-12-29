@@ -2,7 +2,6 @@ using System.Diagnostics;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls;
 using DustInTheWind.ConsoleTools.Controls.Tables;
-using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.UseCases.RunBacktest;
 
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
@@ -94,12 +93,12 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		WarnOfUnknownSymbol(instrument, priceDecimals);
 	}
 
-	private static string FormatSide(Side side)
+	private static string FormatSide(PositionSide side)
 	{
 		return side switch
 		{
-			Side.Long => "Long",
-			Side.Short => "Short",
+			PositionSide.Long => "Long",
+			PositionSide.Short => "Short",
 			_ => throw new UnreachableException()
 		};
 	}

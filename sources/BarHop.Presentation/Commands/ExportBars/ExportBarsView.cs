@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using DustInTheWind.ConsoleTools.Commando;
-using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.UseCases.ExportBars;
 
 namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
@@ -49,22 +48,22 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 		}
 	}
 
-	private static string CreateNotSavedMessage(string outputLocation, string? timeframe, SaveBarsFailure reason)
+	private static string CreateNotSavedMessage(string outputLocation, string? timeframe, BarsNotSavedReason reason)
 	{
 		return reason switch
 		{
-			SaveBarsFailure.UnknownFormat => $"The bars cannot be saved to '{outputLocation}': they are saved in the "
+			BarsNotSavedReason.UnknownFormat => $"The bars cannot be saved to '{outputLocation}': they are saved in the "
 				+ "format of the historical data, so that they can be read back, and that file is not named as the "
 				+ "format names its files.",
-			SaveBarsFailure.AlreadyExists => $"The bars are not saved to '{outputLocation}': there is something there "
+			BarsNotSavedReason.AlreadyExists => $"The bars are not saved to '{outputLocation}': there is something there "
 				+ "already, or data beside it that they would be read with.",
-			SaveBarsFailure.BarOutsidePeriod => $"The bars are not saved to '{outputLocation}': its name gives the "
+			BarsNotSavedReason.BarOutsidePeriod => $"The bars are not saved to '{outputLocation}': its name gives the "
 				+ "period of its bars, and some bar starts outside it, on the clock the format writes the times on. "
 				+ "Choose a start time and an end time within that period, or another name.",
-			SaveBarsFailure.AmbiguousTime => $"The bars are not saved to '{outputLocation}': the format writes the "
+			BarsNotSavedReason.AmbiguousTime => $"The bars are not saved to '{outputLocation}': the format writes the "
 				+ "times on a clock that reads the time of some bar twice, when daylight saving time ends, so that it "
 				+ "could not be read back.",
-			SaveBarsFailure.TimeframeMismatch => timeframe is null
+			BarsNotSavedReason.TimeframeMismatch => timeframe is null
 				? $"The bars are not saved to '{outputLocation}': its name gives another timeframe than that of the "
 					+ "historical data, so that they would be read back as bars of the wrong length. Name it after the "
 					+ "timeframe of the data, or resample the bars to the one it gives."

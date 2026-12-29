@@ -1,5 +1,3 @@
-using DustInTheWind.BarHop.Domain.Symbols;
-
 namespace DustInTheWind.BarHop.UseCases.ListSymbols;
 
 /// <summary>
@@ -14,7 +12,7 @@ namespace DustInTheWind.BarHop.UseCases.ListSymbols;
 public sealed record SymbolRow(
 	string Name,
 	string Description,
-	SymbolCategory Category,
+	SymbolRowCategory Category,
 	decimal PipSize,
 	decimal TickSize,
 	int PriceDecimals);

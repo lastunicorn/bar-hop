@@ -43,7 +43,7 @@ internal static class BarSteps
 				return ResampleBars(success, parsedTimeframe);
 
 			case BarsResult.NotReadResult notRead:
-				return ReadBarsResult.BarsNotRead(notRead.Reason);
+				return ReadBarsResult.BarsNotRead(ToBarsNotReadReason(notRead.Reason));
 
 			default:
 				throw new UnreachableException();
@@ -78,5 +78,21 @@ internal static class BarSteps
 			return ReadBarsResult.Success(data.Instrument, data.Timeframe, bars);
 
 		return ReadBarsResult.Success(data.Instrument, timeframe.Duration, timeframe.Resample(bars));
+	}
+
+	/// <summary>
+	/// Gives the reason the use cases return for bars the store could not read.
+	/// </summary>
+	/// <param name="failure">Why the store could not read them.</param>
+	public static BarsNotReadReason ToBarsNotReadReason(BarsFailure failure)
+	{
+		return failure switch
+		{
+			BarsFailure.NotFound => BarsNotReadReason.NotFound,
+			BarsFailure.UnknownFormat => BarsNotReadReason.UnknownFormat,
+			BarsFailure.SeveralInstruments => BarsNotReadReason.SeveralInstruments,
+			BarsFailure.SeveralTimeframes => BarsNotReadReason.SeveralTimeframes,
+			_ => throw new UnreachableException()
+		};
 	}
 }

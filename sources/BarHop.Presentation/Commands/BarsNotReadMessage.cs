@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
+using DustInTheWind.BarHop.UseCases;
 
 namespace DustInTheWind.BarHop.Presentation.Commands;
 
@@ -13,15 +13,15 @@ internal static class BarsNotReadMessage
 	/// </summary>
 	/// <param name="dataLocation">Where the data is, as the user gave it.</param>
 	/// <param name="reason">Why its bars could not be read.</param>
-	public static string Create(string dataLocation, BarsFailure reason)
+	public static string Create(string dataLocation, BarsNotReadReason reason)
 	{
 		return reason switch
 		{
-			BarsFailure.NotFound => $"There is nothing at '{dataLocation}'.",
-			BarsFailure.UnknownFormat => $"There is no historical data in a known format at '{dataLocation}'.",
-			BarsFailure.SeveralInstruments => $"The historical data at '{dataLocation}' is of several instruments. Give a "
+			BarsNotReadReason.NotFound => $"There is nothing at '{dataLocation}'.",
+			BarsNotReadReason.UnknownFormat => $"There is no historical data in a known format at '{dataLocation}'.",
+			BarsNotReadReason.SeveralInstruments => $"The historical data at '{dataLocation}' is of several instruments. Give a "
 				+ "file, or a folder, of one instrument.",
-			BarsFailure.SeveralTimeframes => $"The historical data at '{dataLocation}' is of several timeframes. Give a "
+			BarsNotReadReason.SeveralTimeframes => $"The historical data at '{dataLocation}' is of several timeframes. Give a "
 				+ "file, or a folder, of one timeframe.",
 			_ => throw new UnreachableException()
 		};

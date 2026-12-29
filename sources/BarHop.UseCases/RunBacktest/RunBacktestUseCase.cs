@@ -115,7 +115,17 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		backtest.CloseAllPositions();
 
 		return backtest.Positions
-			.Select(x => new PositionRow(x.Side, x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
+			.Select(x => new PositionRow(ToPositionSide(x.Side), x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
 			.ToList();
+	}
+
+	private static PositionSide ToPositionSide(Side side)
+	{
+		return side switch
+		{
+			Side.Long => PositionSide.Long,
+			Side.Short => PositionSide.Short,
+			_ => throw new UnreachableException()
+		};
 	}
 }

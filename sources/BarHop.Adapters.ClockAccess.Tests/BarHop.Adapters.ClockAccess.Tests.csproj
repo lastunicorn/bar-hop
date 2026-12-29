@@ -18,6 +18,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\BarHop.Adapters.ClockAccess\BarHop.Adapters.ClockAccess.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.ClockAccess\BarHop.Ports.ClockAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Testing\BarHop.Testing.csproj" />
 	</ItemGroup>
 

@@ -2,7 +2,6 @@ using System.Diagnostics;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.ConsoleTools.Controls;
 using DustInTheWind.ConsoleTools.Controls.Tables;
-using DustInTheWind.BarHop.Domain.Symbols;
 using DustInTheWind.BarHop.UseCases.ListSymbols;
 
 namespace DustInTheWind.BarHop.Presentation.Commands.ListSymbols;
@@ -59,13 +58,13 @@ internal sealed class ListSymbolsView : ViewBase<ListSymbolsViewModel>
 		dataGrid.Display();
 	}
 
-	private static string FormatCategory(SymbolCategory category)
+	private static string FormatCategory(SymbolRowCategory category)
 	{
 		return category switch
 		{
-			SymbolCategory.Forex => "Forex",
-			SymbolCategory.Commodity => "Commodity",
-			SymbolCategory.Index => "Index",
+			SymbolRowCategory.Forex => "Forex",
+			SymbolRowCategory.Commodity => "Commodity",
+			SymbolRowCategory.Index => "Index",
 			_ => throw new UnreachableException()
 		};
 	}

@@ -17,6 +17,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\BarHop.Domain\BarHop.Domain.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.ClockAccess\BarHop.Ports.ClockAccess.csproj" />
+		<ProjectReference Include="..\BarHop.Ports.HistoricalDataAccess\BarHop.Ports.HistoricalDataAccess.csproj" />
 		<ProjectReference Include="..\BarHop.Testing\BarHop.Testing.csproj" />
 		<ProjectReference Include="..\BarHop.UseCases\BarHop.UseCases.csproj" />
 	</ItemGroup>

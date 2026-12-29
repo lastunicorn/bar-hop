@@ -1,5 +1,3 @@
-using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
-
 namespace DustInTheWind.BarHop.UseCases.ExportBars;
 
 /// <summary>
@@ -57,13 +55,13 @@ public abstract record ExportBarsResult
 	/// The bars of the historical data could not be read.
 	/// </summary>
 	/// <param name="Reason">Why.</param>
-	public sealed record BarsNotReadResult(BarsFailure Reason) : ExportBarsResult;
+	public sealed record BarsNotReadResult(BarsNotReadReason Reason) : ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that could not be read: a <see cref="BarsNotReadResult"/>.
 	/// </summary>
 	/// <param name="reason">Why.</param>
-	public static ExportBarsResult BarsNotRead(BarsFailure reason)
+	public static ExportBarsResult BarsNotRead(BarsNotReadReason reason)
 	{
 		return new BarsNotReadResult(reason);
 	}
@@ -89,13 +87,13 @@ public abstract record ExportBarsResult
 	/// The bars could not be saved at the output location, where nothing was left.
 	/// </summary>
 	/// <param name="Reason">Why.</param>
-	public sealed record BarsNotSavedResult(SaveBarsFailure Reason) : ExportBarsResult;
+	public sealed record BarsNotSavedResult(BarsNotSavedReason Reason) : ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that could not be saved: a <see cref="BarsNotSavedResult"/>.
 	/// </summary>
 	/// <param name="reason">Why.</param>
-	public static ExportBarsResult BarsNotSaved(SaveBarsFailure reason)
+	public static ExportBarsResult BarsNotSaved(BarsNotSavedReason reason)
 	{
 		return new BarsNotSavedResult(reason);
 	}

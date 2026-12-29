@@ -131,7 +131,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", "5m", null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(SaveBarsFailure.TimeframeMismatch), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TimeframeMismatch), result);
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
 	}
 
@@ -189,7 +189,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("missing", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.NotFound), result);
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsNotReadReason.NotFound), result);
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded));
 	}
 
@@ -201,7 +201,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("notes", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsNotReadReason.UnknownFormat), result);
 	}
 
 	[Fact]
@@ -212,7 +212,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("forex", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsNotReadReason.SeveralInstruments), result);
 	}
 
 	[Fact]
@@ -223,7 +223,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+		Assert.Equal(ExportBarsResult.BarsNotRead(BarsNotReadReason.SeveralTimeframes), result);
 	}
 
 	[Fact]
@@ -247,19 +247,24 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(SaveBarsFailure.AlreadyExists), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.AlreadyExists), result);
 		Assert.Equal([Bar3], ReadSavedBars("export"));
 	}
 
-	[Fact]
-	public void ReturnsBarsNotSavedWithWhyTheBarStoreDidNotSaveThem()
+	[Theory]
+	[InlineData(SaveBarsFailure.UnknownFormat, BarsNotSavedReason.UnknownFormat)]
+	[InlineData(SaveBarsFailure.AlreadyExists, BarsNotSavedReason.AlreadyExists)]
+	[InlineData(SaveBarsFailure.BarOutsidePeriod, BarsNotSavedReason.BarOutsidePeriod)]
+	[InlineData(SaveBarsFailure.AmbiguousTime, BarsNotSavedReason.AmbiguousTime)]
+	[InlineData(SaveBarsFailure.TimeframeMismatch, BarsNotSavedReason.TimeframeMismatch)]
+	public void ReturnsBarsNotSavedWithWhyTheBarStoreDidNotSaveThem(SaveBarsFailure failure, BarsNotSavedReason reason)
 	{
 		barStore.Store("eurusd", [Bar1]);
-		barStore.RefuseSaving("export", SaveBarsFailure.BarOutsidePeriod);
+		barStore.RefuseSaving("export", failure);
 		ExportBarsUseCase useCase = new(barStore);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", null, null, null, "export"));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(reason), result);
 	}
 }

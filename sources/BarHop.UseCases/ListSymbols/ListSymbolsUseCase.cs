@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DustInTheWind.BarHop.Domain.Symbols;
 
 namespace DustInTheWind.BarHop.UseCases.ListSymbols;
@@ -32,7 +33,19 @@ public sealed class ListSymbolsUseCase
 	private static List<SymbolRow> ToSymbolRows(IEnumerable<Symbol> symbols)
 	{
 		return symbols
-			.Select(x => new SymbolRow(x.Name, x.Description, x.Category, x.PipSize, x.TickSize, x.PriceDecimals))
+			.Select(x => new SymbolRow(x.Name, x.Description, ToSymbolRowCategory(x.Category), x.PipSize, x.TickSize,
+				x.PriceDecimals))
 			.ToList();
+	}
+
+	private static SymbolRowCategory ToSymbolRowCategory(SymbolCategory category)
+	{
+		return category switch
+		{
+			SymbolCategory.Forex => SymbolRowCategory.Forex,
+			SymbolCategory.Commodity => SymbolRowCategory.Commodity,
+			SymbolCategory.Index => SymbolRowCategory.Index,
+			_ => throw new UnreachableException()
+		};
 	}
 }

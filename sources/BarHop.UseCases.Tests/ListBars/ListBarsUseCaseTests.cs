@@ -197,7 +197,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", null, null, null, null));
 
-		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.NotFound), result);
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.NotFound), result);
 	}
 
 	[Fact]
@@ -208,7 +208,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", null, null, null, null));
 
-		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.UnknownFormat), result);
 	}
 
 	[Fact]
@@ -219,7 +219,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", null, null, null, null));
 
-		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.SeveralInstruments), result);
 	}
 
 	[Fact]
@@ -230,7 +230,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", null, null, null, null));
 
-		Assert.Equal(ListBarsResult.BarsNotRead(BarsFailure.SeveralTimeframes), result);
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.SeveralTimeframes), result);
 	}
 
 	[Fact]

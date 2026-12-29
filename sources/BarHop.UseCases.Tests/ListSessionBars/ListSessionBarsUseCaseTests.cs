@@ -256,7 +256,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("missing", null, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.NotFound), result);
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.NotFound), result);
 	}
 
 	[Fact]
@@ -267,7 +267,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("notes", null, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.UnknownFormat), result);
 	}
 
 	[Fact]
@@ -278,7 +278,18 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("forex", null, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.SeveralInstruments), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataIsOfSeveralTimeframes()
+	{
+		barStore.StoreSeveralTimeframes("eurusd");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, [], null, null));
+
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.SeveralTimeframes), result);
 	}
 
 	[Fact]
