@@ -31,6 +31,11 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				DisplayStrategyNotFound(viewModel.StrategyName, strategyNotFound.KnownStrategyNames);
 				break;
 
+			case RunBacktestResult.InvalidTimeIntervalResult:
+				WriteError("The end time is not after the start time. The backtest runs on the bars starting from the "
+					+ "start time, included, to the end time, excluded.");
+				break;
+
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
 				break;

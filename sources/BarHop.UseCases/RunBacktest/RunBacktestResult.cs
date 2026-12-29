@@ -42,6 +42,19 @@ public abstract record RunBacktestResult
 	}
 
 	/// <summary>
+	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
+	/// </summary>
+	public sealed record InvalidTimeIntervalResult : RunBacktestResult;
+
+	/// <summary>
+	/// Creates the outcome of an end time that is not after the start time: an <see cref="InvalidTimeIntervalResult"/>.
+	/// </summary>
+	public static RunBacktestResult InvalidTimeInterval()
+	{
+		return new InvalidTimeIntervalResult();
+	}
+
+	/// <summary>
 	/// The bars of the historical data could not be read.
 	/// </summary>
 	/// <param name="Reason">Why.</param>

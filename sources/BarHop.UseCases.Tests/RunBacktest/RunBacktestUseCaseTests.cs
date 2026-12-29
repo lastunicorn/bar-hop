@@ -18,6 +18,8 @@ public sealed class RunBacktestUseCaseTests
 
 	private static readonly BarDto Bar3 = new(new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m, 1.10040m, 1.10015m, 1.10020m, null, null, null);
 
+	private static readonly BarDto Bar4 = new(new DateTime(2026, 1, 5, 0, 3, 0), 1.10020m, 1.10050m, 1.10020m, 1.10045m, null, null, null);
+
 	private readonly PluginFactory<IStrategy> strategyFactory = new([typeof(IdleStrategy), typeof(LongAfterFirstBarStrategy)]);
 
 	private readonly FakeBarStore barStore = new();
@@ -28,7 +30,7 @@ public sealed class RunBacktestUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd"));
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd", null, null));
 
 		// Opened at the open of the second bar, and closed at the close of the last one, since it was still open.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
@@ -43,9 +45,36 @@ public sealed class RunBacktestUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		useCase.Execute(new RunBacktestInput("idle", "eurusd"));
+		useCase.Execute(new RunBacktestInput("idle", "eurusd", null, null));
 
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
+	}
+
+	[Fact]
+	public void BacktestsTheStrategyOnTheBarsFromTheStartTimeToBeforeTheEndTime()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3, Bar4]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd", Bar2.Time, Bar4.Time));
+
+		// Bar2 being the first bar, the position is opened at the open of Bar3, and Bar3 being the last, it is closed at
+		// the close of Bar3, rather than at that of Bar4.
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow expectedPosition = new(Side.Long, new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m,
+			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, -0.00010m);
+		Assert.Equal([expectedPosition], success.Positions);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreForTheTimeIntervalInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		useCase.Execute(new RunBacktestInput("idle", "eurusd", Bar2.Time, Bar4.Time));
+
+		Assert.Equal([new BarsRequest("eurusd", new TimeInterval(Bar2.Time, Bar4.Time))], barStore.Requests);
 	}
 
 	[Fact]
@@ -54,7 +83,7 @@ public sealed class RunBacktestUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		RunBacktestResult result = useCase.Execute(new RunBacktestInput("unknown", "eurusd"));
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("unknown", "eurusd", null, null));
 
 		RunBacktestResult.StrategyNotFoundResult strategyNotFound = Assert.IsType<RunBacktestResult.StrategyNotFoundResult>(result);
 		Assert.Equal(["idle", "long-after-first-bar"], strategyNotFound.KnownStrategyNames);
@@ -66,7 +95,29 @@ public sealed class RunBacktestUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		useCase.Execute(new RunBacktestInput("unknown", "eurusd"));
+		useCase.Execute(new RunBacktestInput("unknown", "eurusd", null, null));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsInvalidTimeIntervalWhenTheEndTimeIsNotAfterTheStartTime()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Bar2.Time, Bar2.Time));
+
+		Assert.Equal(RunBacktestResult.InvalidTimeInterval(), result);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenTheEndTimeIsBeforeTheStartTime()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStore);
+
+		useCase.Execute(new RunBacktestInput("idle", "eurusd", Bar3.Time, Bar2.Time));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -76,7 +127,7 @@ public sealed class RunBacktestUseCaseTests
 	{
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "missing"));
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "missing", null, null));
 
 		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.NotFound), result);
 	}
@@ -87,7 +138,7 @@ public sealed class RunBacktestUseCaseTests
 		barStore.StoreUnknownFormat("notes");
 		RunBacktestUseCase useCase = new(strategyFactory, barStore);
 
-		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "notes"));
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "notes", null, null));
 
 		Assert.Equal(RunBacktestResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}

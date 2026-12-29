@@ -4,7 +4,9 @@ using DustInTheWind.BarHop.UseCases.RunBacktest;
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
-/// The <c>backtest</c> command: runs a backtest of a strategy on historical data and displays the positions it opened.
+/// The <c>backtest</c> command: runs a backtest of a strategy on historical data, all of its bars or those starting within
+/// a time interval, and displays the positions it opened. The options of the interval have no short names, <c>-s</c>
+/// being <c>--strategy</c>'s.
 /// </summary>
 [NamedCommand("backtest", Description = "Runs a backtest on historical data.")]
 [CommandOrder(10)]
@@ -23,11 +25,26 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public string DataLocation { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Runs the backtest.
+	/// The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.
+	/// </summary>
+	[NamedParameter("start-time", IsMandatory = false,
+		Description = "The first time a bar the backtest runs on may start at, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", on the clock of the bars. From the first bar by default.")]
+	public DateTime? StartTime { get; set; }
+
+	/// <summary>
+	/// The time from which the bars are no longer run on, or <c>null</c> to run to the last bar.
+	/// </summary>
+	[NamedParameter("end-time", IsMandatory = false,
+		Description = "The time from which the bars are no longer run on, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", on the clock of the bars. The positions still open are closed at the close of the last bar before it. To the last bar by default.")]
+	public DateTime? EndTime { get; set; }
+
+	/// <summary>
+	/// Runs the backtest. Commando takes a time given with an offset, such as <c>2026-01-05T10:00Z</c>, to UTC, the clock
+	/// of the bars' times, and keeps a time without an offset as given.
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation);
+		RunBacktestInput input = new(StrategyName, DataLocation, StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
 		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, result));
