@@ -6,8 +6,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 /// <summary>
 /// The <c>sessions</c> command given historical data: displays the trading sessions the data covers, each one on each day,
 /// with the open, high, low and close of its bars, all of them or those starting within a time interval, in a single table,
-/// or in a table for each session or for each day. Commando runs it rather than the other <c>sessions</c> commands, which
-/// do not take <c>--data</c>. Its options have no short names but <c>--sessions</c>'s and <c>--group-by</c>'s: <c>-d</c>
+/// or in a table for each session or for each day, taken to be of the symbol given, if any. Commando runs it rather than
+/// the other <c>sessions</c> commands, which do not take <c>--data</c>, nor <c>--symbol</c>. Its options have no short names but <c>--sessions</c>'s and <c>--group-by</c>'s: <c>-d</c>
 /// is <c>--date</c>'s in the <c>sessions</c> command given a day, and Commando, choosing the command before it converts
 /// any value, would find both commands able to run <c>sessions -d 2026-01-15</c>.
 /// </summary>
@@ -21,6 +21,14 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	[NamedParameter("data",
 		Description = "Where the historical data is: a file, or a folder of files, of one-minute bars, since a bar counts whole in the session it starts in.")]
 	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
+	/// data names.
+	/// </summary>
+	[NamedParameter("symbol", IsMandatory = false, DefaultValueText = "the instrument the data names",
+		Description = "The symbol the data is of, such as EURUSD, named in the titles, its decimals those the prices are written with. It overrides the instrument the data names, with a warning when they differ.")]
+	public string? SymbolName { get; set; }
 
 	/// <summary>
 	/// The names of the sessions to display, or none for every known session.
@@ -58,7 +66,7 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	/// </summary>
 	public Task<ListSessionBarsViewModel> Execute()
 	{
-		ListSessionBarsInput input = new(DataLocation, SessionNames, StartTime, EndTime);
+		ListSessionBarsInput input = new(DataLocation, SymbolName, SessionNames, StartTime, EndTime);
 		ListSessionBarsResult result = listSessionBars.Execute(input);
 
 		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, GroupBy, result));

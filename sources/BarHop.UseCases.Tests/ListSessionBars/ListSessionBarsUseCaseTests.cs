@@ -23,7 +23,7 @@ public sealed class ListSessionBarsUseCaseTests
 		]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		SessionBarRow expectedSessionBar = new("London", Utc(2026, 1, 15, 8, 0), Utc(2026, 1, 15, 16, 30), 1.1000m, 1.1030m,
@@ -43,7 +43,7 @@ public sealed class ListSessionBarsUseCaseTests
 		]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, [], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal(["Tokyo", "Asia", "London", "Europe", "America", "New York"], success.SessionBars.Select(x => x.SessionName));
@@ -56,7 +56,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["new york", "London", "london"], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["new york", "London", "london"], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal(["London", "New York"], success.SessionNames);
@@ -69,7 +69,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", [CreateBar(Utc(2026, 1, 15, 20, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Empty(success.SessionBars);
@@ -82,7 +82,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, null));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], null, null));
 
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
@@ -98,7 +98,7 @@ public sealed class ListSessionBarsUseCaseTests
 		]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 0, 0),
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], Utc(2026, 1, 15, 0, 0),
 			Utc(2026, 1, 16, 0, 0)));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
@@ -115,7 +115,7 @@ public sealed class ListSessionBarsUseCaseTests
 		]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, Utc(2026, 1, 15, 12, 0)));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], null, Utc(2026, 1, 15, 12, 0)));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		SessionBarRow expectedSessionBar = new("London", Utc(2026, 1, 15, 8, 0), Utc(2026, 1, 15, 16, 30), 1.1000m, 1.1020m,
@@ -134,7 +134,7 @@ public sealed class ListSessionBarsUseCaseTests
 		]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 12, 0), null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], Utc(2026, 1, 15, 12, 0), null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal([Utc(2026, 1, 16, 8, 0)], success.SessionBars.Select(x => x.Start));
@@ -146,7 +146,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", ["London", "Europe"], Utc(2026, 1, 15, 0, 0), Utc(2026, 1, 15, 12, 0)));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London", "Europe"], Utc(2026, 1, 15, 0, 0), Utc(2026, 1, 15, 12, 0)));
 
 		TimeInterval expectedInterval = new(Utc(2026, 1, 15, 0, 0), Utc(2026, 1, 15, 17, 0));
 		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
@@ -158,7 +158,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], null, Utc(2026, 1, 15, 20, 0)));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], null, Utc(2026, 1, 15, 20, 0)));
 
 		TimeInterval expectedInterval = new(null, Utc(2026, 1, 15, 20, 0));
 		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
@@ -170,7 +170,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", ["London"], Utc(2026, 1, 15, 0, 0), null));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, ["London"], Utc(2026, 1, 15, 0, 0), null));
 
 		TimeInterval expectedInterval = new(Utc(2026, 1, 15, 0, 0), null);
 		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
@@ -182,7 +182,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", ["Sydney", "London", "Frankfurt"], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, ["Sydney", "London", "Frankfurt"], null, null));
 
 		ListSessionBarsResult.SessionNotFoundResult sessionNotFound = Assert.IsType<ListSessionBarsResult.SessionNotFoundResult>(result);
 		Assert.Equal(["Sydney", "Frankfurt"], sessionNotFound.UnknownSessionNames);
@@ -195,7 +195,33 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", ["Sydney"], null, null));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, ["Sydney"], null, null));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsSymbolNotFoundWithTheNameAndTheKnownNamesWhenNoKnownSymbolHasTheName()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", "BTCUSD", [], null, null));
+
+		ListSessionBarsResult.SymbolNotFoundResult symbolNotFound = Assert.IsType<ListSessionBarsResult.SymbolNotFoundResult>(result);
+		Assert.Equal("BTCUSD", symbolNotFound.UnknownSymbolName);
+		Assert.Equal(
+			["EURUSD", "GBPUSD", "AUDUSD", "NZDUSD", "USDCAD", "USDCHF", "USDJPY", "XAUUSD", "XAGUSD", "DEUIDXEUR"],
+			symbolNotFound.KnownSymbolNames);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenNoKnownSymbolHasTheName()
+	{
+		barStore.Store("eurusd", []);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		useCase.Execute(new ListSessionBarsInput("eurusd", "BTCUSD", [], null, null));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -206,7 +232,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", [], Utc(2026, 1, 15, 0, 0),
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", null, [], Utc(2026, 1, 15, 0, 0),
 			Utc(2026, 1, 15, 0, 0)));
 
 		Assert.Equal(ListSessionBarsResult.InvalidTimeInterval(), result);
@@ -218,7 +244,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", [], Utc(2026, 1, 16, 0, 0), Utc(2026, 1, 15, 0, 0)));
+		useCase.Execute(new ListSessionBarsInput("eurusd", null, [], Utc(2026, 1, 16, 0, 0), Utc(2026, 1, 15, 0, 0)));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -228,7 +254,7 @@ public sealed class ListSessionBarsUseCaseTests
 	{
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("missing", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("missing", null, [], null, null));
 
 		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.NotFound), result);
 	}
@@ -239,7 +265,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.StoreUnknownFormat("notes");
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("notes", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("notes", null, [], null, null));
 
 		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -250,7 +276,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.StoreSeveralInstruments("forex");
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("forex", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("forex", null, [], null, null));
 
 		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsFailure.SeveralInstruments), result);
 	}
@@ -261,7 +287,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "xauusd");
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", null, [], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
@@ -274,7 +300,7 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "gbpjpy");
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", null, [], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("gbpjpy", success.Instrument);
@@ -287,11 +313,78 @@ public sealed class ListSessionBarsUseCaseTests
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
 		ListSessionBarsUseCase useCase = new(barStore);
 
-		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", [], null, null));
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", null, [], null, null));
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
 		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenInstrumentWhenTheInputNamesNoSymbol()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "gbpusd");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", null, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheNameAndThePriceDecimalsOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", "xauusd", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("XAUUSD", success.Instrument);
+		Assert.Equal(3, success.PriceDecimals);
+		Assert.Null(success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheSymbolTheInputNamesOverTheKnownSymbolOfTheInstrumentTheDataNames()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "usdjpy");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", "EURUSD", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Equal(5, success.PriceDecimals);
+		Assert.Equal("USDJPY", success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesTheSymbolTheInputNamesOverAnInstrumentTheDataNamesThatIsNoKnownSymbol()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "gbpjpy");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", "EURUSD", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Equal(5, success.PriceDecimals);
+		Assert.Equal("gbpjpy", success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenInstrumentWhenTheDataNamesTheSymbolTheInputNamesIgnoringCase()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "eurusd");
+		ListSessionBarsUseCase useCase = new(barStore);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", "EURUSD", [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal("EURUSD", success.Instrument);
+		Assert.Null(success.OverriddenInstrument);
 	}
 
 	private static BarDto CreateBar(DateTime time, decimal open, decimal high, decimal low, decimal close)

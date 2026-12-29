@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Domain.Sessions;
 using DustInTheWind.BarHop.Domain.Symbols;
@@ -15,7 +16,8 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
 	/// data at the location given in the input: the periods starting within the interval the input bounds, each one made
-	/// of all its bars, even those after the end time.
+	/// of all its bars, even those after the end time, taken to be of the symbol named in the input, if any, whatever the
+	/// instrument the data names.
 	/// </summary>
 	public ListSessionBarsResult Execute(ListSessionBarsInput input)
 	{
@@ -34,6 +36,9 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 
 	private ListSessionBarsResult ListSessionBars(IReadOnlyList<TradingSession> sessions, ListSessionBarsInput input)
 	{
+		if (!FindSymbol(input, out Symbol? symbol, out ListSessionBarsResult? result))
+			return result;
+
 		if (input.StartTime >= input.EndTime)
 			return ListSessionBarsResult.InvalidTimeInterval();
 
@@ -54,12 +59,33 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 					.Select(x => x.Name)
 					.ToList();
 
-				Symbol? symbol = success.Instrument is null ? null : KnownSymbols.Find(success.Instrument);
+				InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, success.Instrument);
 
-				return ListSessionBarsResult.Success(symbol?.Name ?? success.Instrument, symbol?.PriceDecimals, sessionNames, rows);
+				return ListSessionBarsResult.Success(instrument.Instrument, instrument.PriceDecimals,
+					instrument.OverriddenInstrument, sessionNames, rows);
 
 			case BarsResult.NotReadResult notRead:
 				return ListSessionBarsResult.BarsNotRead(notRead.Reason);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static bool FindSymbol(ListSessionBarsInput input, out Symbol? symbol,
+		[NotNullWhen(false)] out ListSessionBarsResult? result)
+	{
+		switch (SymbolSteps.FindSymbol(input.SymbolName))
+		{
+			case FindSymbolResult.SuccessResult success:
+				symbol = success.Symbol;
+				result = null;
+				return true;
+
+			case FindSymbolResult.SymbolNotFoundResult symbolNotFound:
+				symbol = null;
+				result = ListSessionBarsResult.SymbolNotFound(symbolNotFound.UnknownSymbolName, symbolNotFound.KnownSymbolNames);
+				return false;
 
 			default:
 				throw new UnreachableException();

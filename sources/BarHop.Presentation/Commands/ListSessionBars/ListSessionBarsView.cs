@@ -12,7 +12,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 /// sessions are in a single table, or in a table for each session or for each day, as the user asked. The name of a
 /// single session is in the title, and the names of several are in a column. The titles name the instrument of the data,
 /// when it does, and the prices are written with the decimals of its symbol, or, with a warning on stderr, as the data
-/// writes them, when it is no known symbol.
+/// writes them, when it is no known symbol. When the symbol given overrides another instrument the data names, a warning
+/// on stderr names both, once, whatever the number of tables, even when there are no sessions.
 /// </summary>
 internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 {
@@ -28,10 +29,15 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		{
 			case ListSessionBarsResult.SuccessResult success:
 				DisplaySessionBars(success, viewModel.GroupBy);
+				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
 				break;
 
 			case ListSessionBarsResult.SessionNotFoundResult sessionNotFound:
 				WriteError(SessionNotFoundMessage.Create(sessionNotFound.UnknownSessionNames, sessionNotFound.KnownSessionNames));
+				break;
+
+			case ListSessionBarsResult.SymbolNotFoundResult symbolNotFound:
+				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
 			case ListSessionBarsResult.InvalidTimeIntervalResult:
@@ -192,5 +198,11 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 	{
 		if (instrument is not null && priceDecimals is null)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
+	}
+
+	private void WarnOfOverriddenInstrument(string? instrument, string? overriddenInstrument)
+	{
+		if (instrument is not null && overriddenInstrument is not null)
+			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
 	}
 }
