@@ -16,12 +16,15 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 {
 	/// <summary>
 	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given in
-	/// the input whose time is within the interval the input bounds. The positions still open after the last of them are
-	/// closed at its close.
+	/// the input whose time is within the interval the input bounds, taken to be of the symbol named in the input, if any,
+	/// whatever the instrument the data names. The positions still open after the last of them are closed at its close.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
 		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult? result))
+			return result;
+
+		if (!FindSymbol(input, out Symbol? symbol, out result))
 			return result;
 
 		if (input.StartTime >= input.EndTime)
@@ -31,9 +34,10 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			return result;
 
 		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
-		Symbol? symbol = data.Instrument is null ? null : KnownSymbols.Find(data.Instrument);
+		InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, data.Instrument);
 
-		return RunBacktestResult.Success(symbol?.Name ?? data.Instrument, symbol?.PriceDecimals, positions);
+		return RunBacktestResult.Success(instrument.Instrument, instrument.PriceDecimals, instrument.OverriddenInstrument,
+			positions);
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
@@ -48,6 +52,26 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 
 		result = null;
 		return true;
+	}
+
+	private static bool FindSymbol(RunBacktestInput input, out Symbol? symbol,
+		[NotNullWhen(false)] out RunBacktestResult? result)
+	{
+		switch (SymbolSteps.FindSymbol(input.SymbolName))
+		{
+			case FindSymbolResult.SuccessResult success:
+				symbol = success.Symbol;
+				result = null;
+				return true;
+
+			case FindSymbolResult.SymbolNotFoundResult symbolNotFound:
+				symbol = null;
+				result = RunBacktestResult.SymbolNotFound(symbolNotFound.UnknownSymbolName, symbolNotFound.KnownSymbolNames);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
 	}
 
 	private bool GetBars(RunBacktestInput input, [NotNullWhen(true)] out BarsResult.SuccessResult? data,

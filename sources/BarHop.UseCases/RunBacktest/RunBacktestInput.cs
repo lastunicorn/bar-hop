@@ -13,8 +13,13 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 /// <param name="DataLocation">
 /// Where the historical data to run the backtest on is: for now, the path of a file, or of a folder of files.
 /// </param>
+/// <param name="SymbolName">
+/// The name of the known symbol the data is of, case ignored, whatever the instrument the data names, or <c>null</c> to
+/// take the one the data names.
+/// </param>
 /// <param name="StartTime">The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.</param>
 /// <param name="EndTime">
 /// The time from which the bars are no longer run on, or <c>null</c> to run to the last bar.
 /// </param>
-public sealed record RunBacktestInput(string StrategyName, string DataLocation, DateTime? StartTime, DateTime? EndTime);
+public sealed record RunBacktestInput(string StrategyName, string DataLocation, string? SymbolName, DateTime? StartTime,
+	DateTime? EndTime);

@@ -12,8 +12,9 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, RunBacktestResult Result) : IHasExitCode
 {
 	/// <summary>
-	/// The exit code of the process: 1 when no strategy has the name given, the end time is not after the start time, or
-	/// the bars of the historical data could not be read, and 0 when the backtest ran.
+	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, the end
+	/// time is not after the start time, or the bars of the historical data could not be read, and 0 when the backtest
+	/// ran, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is RunBacktestResult.SuccessResult ? 0 : 1;
 }

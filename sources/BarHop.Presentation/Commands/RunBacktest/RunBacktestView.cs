@@ -11,7 +11,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// Displays the positions opened by the backtest as a table, one row per position,
 /// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, and the
 /// prices and the profits are written with the decimals of its symbol, or, with a warning on stderr, as the backtest
-/// gives them, when it is no known symbol.
+/// gives them, when it is no known symbol. When the symbol given overrides another instrument the data names, a warning
+/// on stderr names both, even when no positions were opened.
 /// </summary>
 internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
@@ -27,10 +28,15 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		{
 			case RunBacktestResult.SuccessResult success:
 				DisplayPositions(success.Instrument, success.PriceDecimals, success.Positions);
+				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:
 				DisplayStrategyNotFound(viewModel.StrategyName, strategyNotFound.KnownStrategyNames);
+				break;
+
+			case RunBacktestResult.SymbolNotFoundResult symbolNotFound:
+				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
 			case RunBacktestResult.InvalidTimeIntervalResult:
@@ -94,6 +100,12 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 	{
 		if (instrument is not null && priceDecimals is null)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
+	}
+
+	private void WarnOfOverriddenInstrument(string? instrument, string? overriddenInstrument)
+	{
+		if (instrument is not null && overriddenInstrument is not null)
+			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
 	}
 
 	private void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)

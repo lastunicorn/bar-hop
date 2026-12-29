@@ -5,8 +5,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
 /// The <c>backtest</c> command: runs a backtest of a strategy on historical data, all of its bars or those starting within
-/// a time interval, and displays the positions it opened. The options of the interval have no short names, <c>-s</c>
-/// being <c>--strategy</c>'s.
+/// a time interval, and displays the positions it opened, taken to be of the symbol given, if any. The options of the
+/// symbol and of the interval have no short names, <c>-s</c> being <c>--strategy</c>'s.
 /// </summary>
 [NamedCommand("backtest", Description = "Runs a backtest on historical data.")]
 [CommandOrder(10)]
@@ -23,6 +23,14 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	[NamedParameter("data", ShortName = 'd', Description = "Where the historical data is: a file, or a folder of files.")]
 	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
+	/// data names.
+	/// </summary>
+	[NamedParameter("symbol", IsMandatory = false, DefaultValueText = "the instrument the data names",
+		Description = "The symbol the data is of, such as EURUSD, named in the title, its decimals those the prices are written with. It overrides the instrument the data names, with a warning when they differ.")]
+	public string? SymbolName { get; set; }
 
 	/// <summary>
 	/// The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.
@@ -44,7 +52,7 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation, StartTime, EndTime);
+		RunBacktestInput input = new(StrategyName, DataLocation, SymbolName, StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
 		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, result));
