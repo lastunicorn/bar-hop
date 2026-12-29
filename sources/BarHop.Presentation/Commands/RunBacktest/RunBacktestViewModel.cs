@@ -8,13 +8,15 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// </summary>
 /// <param name="StrategyName">The name of the strategy asked for, as the user gave it.</param>
 /// <param name="DataLocation">Where the historical data is, as the user gave it.</param>
+/// <param name="Timeframe">The timeframe the bars were to be resampled to, as the user gave it, or <c>null</c>.</param>
 /// <param name="Result">The outcome of the backtest.</param>
-public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, RunBacktestResult Result) : IHasExitCode
+public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, string? Timeframe,
+	RunBacktestResult Result) : IHasExitCode
 {
 	/// <summary>
-	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, the end
-	/// time is not after the start time, or the bars of the historical data could not be read, and 0 when the backtest
-	/// ran, even with a warning.
+	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, the
+	/// timeframe is not one, the end time is not after the start time, or the bars of the historical data could not be
+	/// read, and 0 when the backtest ran, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is RunBacktestResult.SuccessResult ? 0 : 1;
 }

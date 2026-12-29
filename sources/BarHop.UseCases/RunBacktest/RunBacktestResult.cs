@@ -88,6 +88,20 @@ public abstract record RunBacktestResult
 	}
 
 	/// <summary>
+	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
+	/// duration that divides a day.
+	/// </summary>
+	public sealed record InvalidTimeframeResult : RunBacktestResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe that is not one: an <see cref="InvalidTimeframeResult"/>.
+	/// </summary>
+	public static RunBacktestResult InvalidTimeframe()
+	{
+		return new InvalidTimeframeResult();
+	}
+
+	/// <summary>
 	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
 	/// </summary>
 	public sealed record InvalidTimeIntervalResult : RunBacktestResult;

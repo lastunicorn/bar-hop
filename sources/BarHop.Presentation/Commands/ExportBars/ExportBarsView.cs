@@ -24,8 +24,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.InvalidTimeframeResult:
-				WriteError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
-					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
+				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
 
 			case ExportBarsResult.InvalidTimeIntervalResult:

@@ -4,7 +4,8 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 
 /// <summary>
 /// The input of <see cref="RunBacktestUseCase"/>. The backtest runs on the bars whose time, the start of their period,
-/// is from the start time, included, to the end time, excluded, on the clock of the bars' times.
+/// is from the start time, included, to the end time, excluded, on the clock of the bars' times, or, when they are
+/// resampled, on the resampled bars starting within that interval.
 /// </summary>
 /// <param name="StrategyName">
 /// The name of the strategy to backtest: the one its <see cref="PluginAttribute"/> gives, or its class's name without
@@ -17,9 +18,13 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 /// The name of the known symbol the data is of, case ignored, whatever the instrument the data names, or <c>null</c> to
 /// take the one the data names.
 /// </param>
+/// <param name="Timeframe">
+/// The timeframe to resample the bars to before running on them, as the user gave it, such as <c>5m</c>, <c>1h</c> or
+/// <c>1d</c>, or <c>null</c> to run on the bars as the data holds them.
+/// </param>
 /// <param name="StartTime">The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.</param>
 /// <param name="EndTime">
 /// The time from which the bars are no longer run on, or <c>null</c> to run to the last bar.
 /// </param>
-public sealed record RunBacktestInput(string StrategyName, string DataLocation, string? SymbolName, DateTime? StartTime,
-	DateTime? EndTime);
+public sealed record RunBacktestInput(string StrategyName, string DataLocation, string? SymbolName, string? Timeframe,
+	DateTime? StartTime, DateTime? EndTime);

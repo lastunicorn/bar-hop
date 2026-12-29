@@ -4,9 +4,10 @@ using DustInTheWind.BarHop.UseCases.RunBacktest;
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
-/// The <c>backtest</c> command: runs a backtest of a strategy on historical data, all of its bars or those starting within
-/// a time interval, and displays the positions it opened, taken to be of the symbol given, if any. The options of the
-/// symbol and of the interval have no short names, <c>-s</c> being <c>--strategy</c>'s.
+/// The <c>backtest</c> command: runs a backtest of a strategy on historical data, as the data holds its bars or resampled
+/// to a timeframe, all of them or those starting within a time interval, and displays the positions it opened, taken to
+/// be of the symbol given, if any. The options of the symbol and of the interval have no short names, <c>-s</c> being
+/// <c>--strategy</c>'s, while <c>--timeframe</c> has the <c>-t</c> of the <c>bars</c> command.
 /// </summary>
 [NamedCommand("backtest", Description = "Runs a backtest on historical data.")]
 [CommandOrder(10)]
@@ -33,6 +34,13 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public string? SymbolName { get; set; }
 
 	/// <summary>
+	/// The timeframe to resample the bars to before running on them, or <c>null</c> to run on them as the data holds them.
+	/// </summary>
+	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
+		Description = "The timeframe to resample the bars to before running on them, such as 5m, 15m, 1h, 4h or 1d. Given with a time interval, the backtest runs on the resampled bars starting within it, each one whole. The bars as the data holds them by default.")]
+	public string? Timeframe { get; set; }
+
+	/// <summary>
 	/// The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.
 	/// </summary>
 	[NamedParameter("start-time", IsMandatory = false,
@@ -43,7 +51,7 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// The time from which the bars are no longer run on, or <c>null</c> to run to the last bar.
 	/// </summary>
 	[NamedParameter("end-time", IsMandatory = false,
-		Description = "The time from which the bars are no longer run on, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", on the clock of the bars. The positions still open are closed at the close of the last bar before it. To the last bar by default.")]
+		Description = "The time from which the bars are no longer run on, as yyyy-MM-dd or \"yyyy-MM-dd HH:mm\", on the clock of the bars. The positions still open are closed at the close of the last bar starting before it. To the last bar by default.")]
 	public DateTime? EndTime { get; set; }
 
 	/// <summary>
@@ -52,9 +60,9 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation, SymbolName, StartTime, EndTime);
+		RunBacktestInput input = new(StrategyName, DataLocation, SymbolName, Timeframe, StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
-		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, result));
+		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, Timeframe, result));
 	}
 }

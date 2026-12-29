@@ -34,8 +34,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.InvalidTimeframeResult:
-				WriteError($"'{viewModel.Timeframe}' is not a timeframe. A timeframe is a whole number of minutes (m), "
-					+ "hours (h) or days (d) that divides a day, such as 5m, 15m, 1h, 4h or 1d.");
+				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
 
 			case ListBarsResult.InvalidTimeIntervalResult:
