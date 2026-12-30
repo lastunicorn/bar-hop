@@ -46,8 +46,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.InvalidTimeIntervalResult:
-				WriteError("The end time is not after the start time. The bars displayed are those starting from the "
-					+ "start time, included, to the end time, excluded.");
+				WriteError(InvalidTimeIntervalMessage.Create("The bars displayed are those"));
 				break;
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
@@ -68,7 +67,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 	{
 		if (bars.Count == 0)
 		{
-			Console.WriteLine("There are no bars.");
+			Console.WriteLine(NoBarsMessage.Create());
 			return;
 		}
 

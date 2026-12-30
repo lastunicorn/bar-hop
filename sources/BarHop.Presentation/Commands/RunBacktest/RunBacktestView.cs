@@ -31,7 +31,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:
-				DisplayStrategyNotFound(viewModel.StrategyName, strategyNotFound.KnownStrategyNames);
+				WriteError(StrategyNotFoundMessage.Create(viewModel.StrategyName, strategyNotFound.KnownStrategyNames));
 				break;
 
 			case RunBacktestResult.SymbolNotFoundResult symbolNotFound:
@@ -51,8 +51,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.InvalidTimeIntervalResult:
-				WriteError("The end time is not after the start time. The backtest runs on the bars starting from the "
-					+ "start time, included, to the end time, excluded.");
+				WriteError(InvalidTimeIntervalMessage.Create("The backtest runs on the bars"));
 				break;
 
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
@@ -73,7 +72,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 	{
 		if (positions.Count == 0)
 		{
-			Console.WriteLine("The backtest opened no positions.");
+			Console.WriteLine(NoPositionsMessage.Create());
 			return;
 		}
 
@@ -122,17 +121,5 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 	{
 		if (instrument is not null && overriddenInstrument is not null)
 			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
-	}
-
-	private void DisplayStrategyNotFound(string strategyName, IReadOnlyList<string> knownStrategyNames)
-	{
-		string knownStrategies = knownStrategyNames.Count switch
-		{
-			0 => "No strategies are available.",
-			1 => $"The only strategy is: {knownStrategyNames[0]}.",
-			_ => $"The strategies are: {string.Join(", ", knownStrategyNames)}."
-		};
-
-		WriteError($"There is no strategy named '{strategyName}'. {knownStrategies}");
 	}
 }

@@ -49,8 +49,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 				break;
 
 			case ListSessionBarsResult.InvalidTimeIntervalResult:
-				WriteError("The end time is not after the start time. The sessions displayed are those starting from the "
-					+ "start time, included, to the end time, excluded.");
+				WriteError(InvalidTimeIntervalMessage.Create("The sessions displayed are those"));
 				break;
 
 			case ListSessionBarsResult.BarsNotReadResult barsNotRead:
@@ -67,7 +66,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 	{
 		if (success.SessionBars.Count == 0)
 		{
-			Console.WriteLine("There are no sessions.");
+			Console.WriteLine(NoSessionsMessage.Create());
 			return;
 		}
 
