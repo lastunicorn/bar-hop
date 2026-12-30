@@ -19,8 +19,8 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given
 	/// in the input, read with the bar store of the format named in the input, on the clock of the time zone named in
 	/// the input, if any, with the point size given in the input, if any, resampled to the timeframe given in the
-	/// input, if any, a whole multiple of the timeframe the data names, or, when it names none, of the one the input
-	/// gives, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
+	/// input, if any, a whole multiple of the timeframe of the data the input gives, which overrides the one the data
+	/// names, or, without one, of the one the data names, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
 	/// if any, whatever the instrument the data names. When resampled, the bars run on are the resampled ones starting
 	/// within the interval, each one made of all its bars, even those after the end time. The positions still open
 	/// after the last of them are closed at its close.
@@ -46,7 +46,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, data.Instrument);
 
 		return RunBacktestResult.Success(instrument.Instrument, instrument.PriceDecimals, instrument.OverriddenInstrument,
-			positions);
+			data.OverriddenDataTimeframe, positions);
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
@@ -161,13 +161,8 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
 				data = null;
-				result = RunBacktestResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
-				return false;
-
-			case ReadBarsResult.DataTimeframeMismatchResult dataTimeframeMismatch:
-				data = null;
-				result = RunBacktestResult.DataTimeframeMismatch(dataTimeframeMismatch.StatedTimeframe,
-					dataTimeframeMismatch.DataTimeframe);
+				result = RunBacktestResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
+					timeframeNotMultipleOfData.OverriddenDataTimeframe);
 				return false;
 
 			default:

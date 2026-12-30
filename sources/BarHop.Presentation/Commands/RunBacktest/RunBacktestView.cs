@@ -11,7 +11,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, and the
 /// prices and the profits are written with the decimals of its symbol, or, with a warning on stderr, as the backtest
 /// gives them, when it is no known symbol. When the symbol given overrides another instrument the data names, a warning
-/// on stderr names both, even when no positions were opened.
+/// on stderr names both, even when no positions were opened, and so does one when the timeframe given of the data
+/// overrides another the data names, even when the backtest could not be run on it.
 /// </summary>
 internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
@@ -28,6 +29,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 			case RunBacktestResult.SuccessResult success:
 				DisplayPositions(success.Instrument, success.PriceDecimals, success.Positions);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
+				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:
@@ -68,11 +70,8 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
-				break;
-
-			case RunBacktestResult.DataTimeframeMismatchResult mismatch:
-				WriteError(DataTimeframeMismatchMessage.Create(mismatch.StatedTimeframe, mismatch.DataTimeframe));
 				break;
 
 			default:
@@ -133,5 +132,11 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 	{
 		if (instrument is not null && overriddenInstrument is not null)
 			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
+	}
+
+	private void WarnOfOverriddenDataTimeframe(TimeSpan? overriddenDataTimeframe, string? dataTimeframe)
+	{
+		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
+			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
 	}
 }

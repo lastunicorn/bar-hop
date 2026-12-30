@@ -28,8 +28,7 @@ public sealed record RunBacktestViewModel(string StrategyName, string DataLocati
 	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, no bar
 	/// store has the format given, no time zone has the id given, the point size is not positive, the timeframe or the
 	/// data's is not one, the end time is not after the start time, the bars of the historical data could not be read,
-	/// the data names another timeframe than the one given of it, or the timeframe is not a whole multiple of the
-	/// data's, and 0 when the backtest ran, even with a warning.
+	/// or the timeframe is not a whole multiple of the data's, and 0 when the backtest ran, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is RunBacktestResult.SuccessResult ? 0 : 1;
 }

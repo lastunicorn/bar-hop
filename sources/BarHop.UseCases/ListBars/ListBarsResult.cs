@@ -26,12 +26,16 @@ public abstract record ListBarsResult
 	/// when no known symbol has it, the name the data gives it, or <c>null</c> when the input names no symbol, or the data
 	/// names no instrument, or names that symbol.
 	/// </param>
+	/// <param name="OverriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when the input gives none, or the data names none, or names that one.
+	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
 	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, string? OverriddenInstrument,
-		IReadOnlyList<BarRow> Bars) : ListBarsResult;
+		TimeSpan? OverriddenDataTimeframe, IReadOnlyList<BarRow> Bars) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
@@ -48,14 +52,18 @@ public abstract record ListBarsResult
 	/// <param name="overriddenInstrument">
 	/// The instrument the data names, which the symbol named in the input overrides, or <c>null</c> when it overrides none.
 	/// </param>
+	/// <param name="overriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when it overrides none.
+	/// </param>
 	/// <param name="bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
 	public static ListBarsResult Success(string? instrument, int? priceDecimals, string? overriddenInstrument,
-		IReadOnlyList<BarRow> bars)
+		TimeSpan? overriddenDataTimeframe, IReadOnlyList<BarRow> bars)
 	{
-		return new SuccessResult(instrument, priceDecimals, overriddenInstrument, bars);
+		return new SuccessResult(instrument, priceDecimals, overriddenInstrument, overriddenDataTimeframe, bars);
 	}
 
 	/// <summary>
@@ -179,38 +187,32 @@ public abstract record ListBarsResult
 	}
 
 	/// <summary>
-	/// The timeframe asked for is not a whole multiple of the timeframe the data names, the length of its bars, so that
+	/// The timeframe asked for is not a whole multiple of the timeframe of the data, the length of its bars, so that
 	/// they cannot be resampled to it, as five-minute bars cannot be resampled to one minute.
 	/// </summary>
-	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
-	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe) : ListBarsResult;
+	/// <param name="DataTimeframe">
+	/// The length of the bars, as the input gives it, or, without one, as the data names it.
+	/// </param>
+	/// <param name="OverriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when the input gives none, or the data names none, or names that one.
+	/// </param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe)
+		: ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
 	/// <see cref="TimeframeNotMultipleOfDataResult"/>.
 	/// </summary>
-	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
-	public static ListBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
+	/// <param name="dataTimeframe">
+	/// The length of the bars, as the input gives it, or, without one, as the data names it.
+	/// </param>
+	/// <param name="overriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when it overrides none.
+	/// </param>
+	public static ListBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe)
 	{
-		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
-	}
-
-	/// <summary>
-	/// The timeframe asked for of the data, the length of its bars, is not the one the data names, which it is asked for
-	/// only when the data names none.
-	/// </summary>
-	/// <param name="StatedTimeframe">The length of the bars, as asked for.</param>
-	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
-	public sealed record DataTimeframeMismatchResult(TimeSpan StatedTimeframe, TimeSpan DataTimeframe) : ListBarsResult;
-
-	/// <summary>
-	/// Creates the outcome of a timeframe of the data other than the one it names: a
-	/// <see cref="DataTimeframeMismatchResult"/>.
-	/// </summary>
-	/// <param name="statedTimeframe">The length of the bars, as asked for.</param>
-	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
-	public static ListBarsResult DataTimeframeMismatch(TimeSpan statedTimeframe, TimeSpan dataTimeframe)
-	{
-		return new DataTimeframeMismatchResult(statedTimeframe, dataTimeframe);
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe);
 	}
 }

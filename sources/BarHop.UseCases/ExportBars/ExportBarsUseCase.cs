@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ExportBars;
@@ -19,8 +18,8 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// of the format named in the input, on the clock of the time zone named in the input, if any, resampled to the
 	/// timeframe given in the input, if any, whose time is within the interval the input bounds, as <see
 	/// cref="ListBars.ListBarsUseCase"/> lists them, as bars of their timeframe, the one they are resampled to, or,
-	/// without one, the one the data names, or, when it names none, the one the input gives, which an output location
-	/// naming a timeframe must name. The point size given in the input, if any, is the one the spreads are read in and
+	/// without one, the one the input gives of the data, which overrides the one the data names, or, without one, the
+	/// one the data names, which an output location naming a timeframe must name. The point size given in the input, if any, is the one the spreads are read in and
 	/// saved in, for a format counting them in points. The bars are read as they are saved, so that they need not all be
 	/// in memory.
 	/// </summary>
@@ -42,7 +41,7 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 			input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
-				return SaveBars(outputBarStore, input.OutputLocation, success.Timeframe, success.Bars, outputConventions);
+				return SaveBars(outputBarStore, input.OutputLocation, success, outputConventions);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ExportBarsResult.InvalidTimeframe();
@@ -57,11 +56,8 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 				return ExportBarsResult.BarsNotRead(barsNotRead.Reason);
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
-				return ExportBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
-
-			case ReadBarsResult.DataTimeframeMismatchResult dataTimeframeMismatch:
-				return ExportBarsResult.DataTimeframeMismatch(dataTimeframeMismatch.StatedTimeframe,
-					dataTimeframeMismatch.DataTimeframe);
+				return ExportBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
+					timeframeNotMultipleOfData.OverriddenDataTimeframe);
 
 			default:
 				throw new UnreachableException();
@@ -167,19 +163,19 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 		}
 	}
 
-	private static ExportBarsResult SaveBars(IBarStore barStore, string outputLocation, TimeSpan? timeframe,
-		IEnumerable<Bar> bars, DataConventions conventions)
+	private static ExportBarsResult SaveBars(IBarStore barStore, string outputLocation, ReadBarsResult.SuccessResult data,
+		DataConventions conventions)
 	{
-		IEnumerable<BarDto> barDtos = bars
+		IEnumerable<BarDto> barDtos = data.Bars
 			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
-		switch (barStore.SaveBars(outputLocation, timeframe, barDtos, conventions))
+		switch (barStore.SaveBars(outputLocation, data.Timeframe, barDtos, conventions))
 		{
 			case SaveBarsResult.SuccessResult success:
-				return ExportBarsResult.Success(success.BarCount);
+				return ExportBarsResult.Success(success.BarCount, data.OverriddenDataTimeframe);
 
 			case SaveBarsResult.NotSavedResult notSaved:
-				return ExportBarsResult.BarsNotSaved(ToBarsNotSavedReason(notSaved.Reason));
+				return ExportBarsResult.BarsNotSaved(ToBarsNotSavedReason(notSaved.Reason), data.OverriddenDataTimeframe);
 
 			default:
 				throw new UnreachableException();

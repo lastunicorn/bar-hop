@@ -13,15 +13,23 @@ public abstract record ExportBarsResult
 	/// The bars were exported.
 	/// </summary>
 	/// <param name="BarCount">The number of bars saved.</param>
-	public sealed record SuccessResult(int BarCount) : ExportBarsResult;
+	/// <param name="OverriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when the input gives none, or the data names none, or names that one.
+	/// </param>
+	public sealed record SuccessResult(int BarCount, TimeSpan? OverriddenDataTimeframe) : ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were exported: a <see cref="SuccessResult"/>.
 	/// </summary>
 	/// <param name="barCount">The number of bars saved.</param>
-	public static ExportBarsResult Success(int barCount)
+	/// <param name="overriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when it overrides none.
+	/// </param>
+	public static ExportBarsResult Success(int barCount, TimeSpan? overriddenDataTimeframe)
 	{
-		return new SuccessResult(barCount);
+		return new SuccessResult(barCount, overriddenDataTimeframe);
 	}
 
 	/// <summary>
@@ -161,53 +169,56 @@ public abstract record ExportBarsResult
 	}
 
 	/// <summary>
-	/// The timeframe asked for is not a whole multiple of the timeframe the data names, the length of its bars, so that
+	/// The timeframe asked for is not a whole multiple of the timeframe of the data, the length of its bars, so that
 	/// they cannot be resampled to it, as five-minute bars cannot be resampled to one minute.
 	/// </summary>
-	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
-	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe) : ExportBarsResult;
+	/// <param name="DataTimeframe">
+	/// The length of the bars, as the input gives it, or, without one, as the data names it.
+	/// </param>
+	/// <param name="OverriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when the input gives none, or the data names none, or names that one.
+	/// </param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe)
+		: ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
 	/// <see cref="TimeframeNotMultipleOfDataResult"/>.
 	/// </summary>
-	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
-	public static ExportBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
+	/// <param name="dataTimeframe">
+	/// The length of the bars, as the input gives it, or, without one, as the data names it.
+	/// </param>
+	/// <param name="overriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when it overrides none.
+	/// </param>
+	public static ExportBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe)
 	{
-		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
-	}
-
-	/// <summary>
-	/// The timeframe asked for of the data, the length of its bars, is not the one the data names, which it is asked for
-	/// only when the data names none.
-	/// </summary>
-	/// <param name="StatedTimeframe">The length of the bars, as asked for.</param>
-	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
-	public sealed record DataTimeframeMismatchResult(TimeSpan StatedTimeframe, TimeSpan DataTimeframe) : ExportBarsResult;
-
-	/// <summary>
-	/// Creates the outcome of a timeframe of the data other than the one it names: a
-	/// <see cref="DataTimeframeMismatchResult"/>.
-	/// </summary>
-	/// <param name="statedTimeframe">The length of the bars, as asked for.</param>
-	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
-	public static ExportBarsResult DataTimeframeMismatch(TimeSpan statedTimeframe, TimeSpan dataTimeframe)
-	{
-		return new DataTimeframeMismatchResult(statedTimeframe, dataTimeframe);
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe);
 	}
 
 	/// <summary>
 	/// The bars could not be saved at the output location, where nothing was left.
 	/// </summary>
 	/// <param name="Reason">Why.</param>
-	public sealed record BarsNotSavedResult(BarsNotSavedReason Reason) : ExportBarsResult;
+	/// <param name="OverriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when the input gives none, or the data names none, or names that one.
+	/// </param>
+	public sealed record BarsNotSavedResult(BarsNotSavedReason Reason, TimeSpan? OverriddenDataTimeframe)
+		: ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that could not be saved: a <see cref="BarsNotSavedResult"/>.
 	/// </summary>
 	/// <param name="reason">Why.</param>
-	public static ExportBarsResult BarsNotSaved(BarsNotSavedReason reason)
+	/// <param name="overriddenDataTimeframe">
+	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
+	/// <c>null</c> when it overrides none.
+	/// </param>
+	public static ExportBarsResult BarsNotSaved(BarsNotSavedReason reason, TimeSpan? overriddenDataTimeframe)
 	{
-		return new BarsNotSavedResult(reason);
+		return new BarsNotSavedResult(reason, overriddenDataTimeframe);
 	}
 }

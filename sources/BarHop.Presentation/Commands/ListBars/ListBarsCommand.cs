@@ -37,11 +37,11 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	public string? DataTimeZone { get; set; }
 
 	/// <summary>
-	/// The length of the bars of the historical data, for data naming none, or <c>null</c> to take the one the data
-	/// names.
+	/// The length of the bars of the historical data, which overrides the one the data names, or <c>null</c> to take
+	/// the one the data names.
 	/// </summary>
 	[NamedParameter("data-timeframe", IsMandatory = false, DefaultValueText = "the one the data names",
-		Description = "The timeframe of the historical data, the length of its bars, such as 1m, for data that does not name it, as some MetaTrader exports do not, so that --timeframe is checked to be a whole multiple of it. It must be the one the data names, when it names one.")]
+		Description = "The timeframe of the historical data, the length of its bars, such as 1m, so that --timeframe is checked to be a whole multiple of it: for data that does not name it, as some MetaTrader exports do not, or in place of the one the data names, with a warning when they differ.")]
 	public string? DataTimeframe { get; set; }
 
 	/// <summary>

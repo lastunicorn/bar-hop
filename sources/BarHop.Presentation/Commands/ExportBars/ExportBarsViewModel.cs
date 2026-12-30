@@ -33,8 +33,8 @@ public sealed record ExportBarsViewModel(string DataLocation, string DataFormat,
 	/// <summary>
 	/// The exit code of the process: 1 when no bar store has the format or the output format given, no time zone has
 	/// either id given, the point size is not positive, the timeframe or the data's is not one, the end time is not
-	/// after the start time, the bars could not be read, the data names another timeframe than the one given of it, the
-	/// timeframe is not a whole multiple of the data's, or the bars could not be saved, and 0 when they are saved.
+	/// after the start time, the bars could not be read, the timeframe is not a whole multiple of the data's, or the
+	/// bars could not be saved, and 0 when they are saved, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is ExportBarsResult.SuccessResult ? 0 : 1;
 }

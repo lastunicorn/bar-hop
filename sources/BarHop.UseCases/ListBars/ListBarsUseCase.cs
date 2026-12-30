@@ -14,8 +14,9 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// <summary>
 	/// Lists the bars of the historical data at the location given in the input, read with the bar store of the format
 	/// named in the input, on the clock of the time zone named in the input, if any, with the point size given in the
-	/// input, if any, resampled to the timeframe given in the input, if any, a whole multiple of the timeframe the data
-	/// names, or, when it names none, of the one the input gives, if any, whose time is within the interval the input
+	/// input, if any, resampled to the timeframe given in the input, if any, a whole multiple of the timeframe of the
+	/// data the input gives, which overrides the one the data names, or, without one, of the one the data names, if
+	/// any, whose time is within the interval the input
 	/// bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
 	/// resampled, the bars listed are the resampled ones starting within the interval, each one made of all its bars,
 	/// even those after the end time.
@@ -42,7 +43,7 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 				InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, success.Instrument);
 
 				return ListBarsResult.Success(instrument.Instrument, instrument.PriceDecimals, instrument.OverriddenInstrument,
-					rows);
+					success.OverriddenDataTimeframe, rows);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ListBarsResult.InvalidTimeframe();
@@ -57,11 +58,8 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 				return ListBarsResult.BarsNotRead(barsNotRead.Reason);
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
-				return ListBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
-
-			case ReadBarsResult.DataTimeframeMismatchResult dataTimeframeMismatch:
-				return ListBarsResult.DataTimeframeMismatch(dataTimeframeMismatch.StatedTimeframe,
-					dataTimeframeMismatch.DataTimeframe);
+				return ListBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
+					timeframeNotMultipleOfData.OverriddenDataTimeframe);
 
 			default:
 				throw new UnreachableException();

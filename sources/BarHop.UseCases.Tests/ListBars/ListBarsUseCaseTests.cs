@@ -518,7 +518,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "1m", null, null));
 
-		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
 	}
 
 	[Fact]
@@ -555,7 +555,7 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "5m", null, null, "1m", null, null));
 
-		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
 	}
 
 	[Fact]
@@ -581,17 +581,44 @@ public sealed class ListBarsUseCaseTests
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal([Bar1.Time, Bar2.Time], success.Bars.Select(x => x.Time));
+		Assert.Null(success.OverriddenDataTimeframe);
 	}
 
 	[Fact]
-	public void ReturnsDataTimeframeMismatchWhenTheDataNamesAnotherTimeframeThanTheOneInTheInput()
+	public void GivesNoOverriddenTimeframeForDataNamingNone()
 	{
-		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
 		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "1m", null, null, null, null, null));
 
-		Assert.Equal(ListBarsResult.DataTimeframeMismatch(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)), result);
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenDataTimeframe);
+	}
+
+	[Fact]
+	public void ResamplesTheBarsAsBarsOfTheTimeframeInTheInputWhenTheDataNamesAnother()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(5));
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "1m", null, null, "2m", null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		DateTime[] expectedTimes = [new DateTime(2026, 1, 5, 0, 0, 0), new DateTime(2026, 1, 5, 0, 6, 0)];
+		Assert.Equal(expectedTimes, success.Bars.Select(x => x.Time));
+		Assert.Equal(TimeSpan.FromMinutes(5), success.OverriddenDataTimeframe);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfTheTimeframeInTheInputWithTheOneTheDataNamesWhenItOverridesIt()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(1));
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "5m", null, null, "1m", null, null));
+
+		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(1)), result);
 	}
 
 	[Fact]

@@ -514,7 +514,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, null, "1m", null, null));
 
-		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
 	}
 
 	[Fact]
@@ -538,18 +538,44 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, "5m", null, null, "1m", null, null));
 
-		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
 	}
 
 	[Fact]
-	public void ReturnsDataTimeframeMismatchWhenTheDataNamesAnotherTimeframeThanTheOneInTheInput()
+	public void BacktestsTheStrategyOnTheBarsResampledAsBarsOfTheTimeframeInTheInputWhenTheDataNamesAnother()
 	{
-		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(5));
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd", Format, null,
+			"1m", null, null, "2m", null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal([new DateTime(2026, 1, 5, 0, 2, 0)], success.Positions.Select(x => x.OpenTime));
+		Assert.Equal(TimeSpan.FromMinutes(5), success.OverriddenDataTimeframe);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenTimeframeWhenTheDataNamesTheOneInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(1));
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, "1m", null, null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.DataTimeframeMismatch(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)), result);
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenDataTimeframe);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfTheTimeframeInTheInputWithTheOneTheDataNamesWhenItOverridesIt()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(1));
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, "5m", null, null, "1m", null, null));
+
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(1)), result);
 	}
 
 	[Fact]

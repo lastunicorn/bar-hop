@@ -18,9 +18,10 @@ namespace DustInTheWind.BarHop.UseCases.ExportBars;
 /// which a format without one, such as MetaTrader's, does not read on.
 /// </param>
 /// <param name="DataTimeframe">
-/// The length of the bars of the historical data, as the user gave it, such as <c>1m</c>, for data whose format does
-/// not name it, as some MetaTrader exports do not, so that the timeframe is checked to be a whole multiple of it, or
-/// <c>null</c> to take the one the data names, if any. It must be the one the data names, when it names one.
+/// The length of the bars of the historical data, as the user gave it, such as <c>1m</c>, so that the timeframe is
+/// checked to be a whole multiple of it: for data whose format does not name it, as some MetaTrader exports do not, or
+/// in place of the one the data names, which the outcome then gives, or <c>null</c> to take the one the data names, if
+/// any.
 /// </param>
 /// <param name="PointSize">
 /// The size of the points the historical data counts its spreads in, and the bars saved count theirs in, in the unit

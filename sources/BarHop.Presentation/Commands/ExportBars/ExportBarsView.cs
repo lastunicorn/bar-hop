@@ -5,7 +5,8 @@ using DustInTheWind.BarHop.UseCases.ExportBars;
 namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
 
 /// <summary>
-/// Displays how many bars were saved, and where, or, on stderr, why they were not.
+/// Displays how many bars were saved, and where, or, on stderr, why they were not. When the timeframe given of the data
+/// overrides another the data names, a warning on stderr names both, even when the bars were not saved.
 /// </summary>
 internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 {
@@ -18,6 +19,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 		{
 			case ExportBarsResult.SuccessResult success:
 				Console.WriteLine(BarsSavedMessage.Create(success.BarCount, viewModel.OutputLocation));
+				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				break;
 
 			case ExportBarsResult.FormatNotFoundResult formatNotFound:
@@ -59,14 +61,12 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
-			case ExportBarsResult.DataTimeframeMismatchResult mismatch:
-				WriteError(DataTimeframeMismatchMessage.Create(mismatch.StatedTimeframe, mismatch.DataTimeframe));
-				break;
-
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
+				WarnOfOverriddenDataTimeframe(barsNotSaved.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				WriteError(BarsNotSavedMessage.Create(viewModel.OutputLocation, viewModel.OutputFormat,
 					viewModel.OutputTimeZone, viewModel.Timeframe, barsNotSaved.Reason));
 				break;
@@ -74,5 +74,11 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 			default:
 				throw new UnreachableException();
 		}
+	}
+
+	private void WarnOfOverriddenDataTimeframe(TimeSpan? overriddenDataTimeframe, string? dataTimeframe)
+	{
+		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
+			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
 	}
 }

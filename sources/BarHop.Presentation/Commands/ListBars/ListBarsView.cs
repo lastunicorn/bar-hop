@@ -11,7 +11,8 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 /// columns of the volumes and of the spread are displayed only when some bar has a value for them. The title names the
 /// instrument of the data, when it does, and the prices are written with the decimals of its symbol, or, with a warning
 /// on stderr, as the data writes them, when it is no known symbol. When the symbol given overrides another instrument the
-/// data names, a warning on stderr names both, even when there are no bars.
+/// data names, a warning on stderr names both, even when there are no bars, and so does one when the timeframe given
+/// of the data overrides another the data names, even when the bars could not be listed.
 /// </summary>
 internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 {
@@ -27,6 +28,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 			case ListBarsResult.SuccessResult success:
 				DisplayBars(success.Instrument, success.PriceDecimals, success.Bars);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
+				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				break;
 
 			case ListBarsResult.SymbolNotFoundResult symbolNotFound:
@@ -63,12 +65,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
+				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
-			case ListBarsResult.DataTimeframeMismatchResult mismatch:
-				WriteError(DataTimeframeMismatchMessage.Create(mismatch.StatedTimeframe, mismatch.DataTimeframe));
-				break;
 
 			default:
 				throw new UnreachableException();
@@ -141,5 +141,11 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 	{
 		if (instrument is not null && overriddenInstrument is not null)
 			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
+	}
+
+	private void WarnOfOverriddenDataTimeframe(TimeSpan? overriddenDataTimeframe, string? dataTimeframe)
+	{
+		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
+			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
 	}
 }

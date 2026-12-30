@@ -20,16 +20,16 @@ internal static class BarSteps
 	/// <param name="conventions">How the data writes what its format does not record, such as its clock.</param>
 	/// <param name="timeframe">The timeframe, as the user gave it, or <c>null</c> to read the bars as the data holds them.</param>
 	/// <param name="dataTimeframe">
-	/// The length of the bars of the data, as the user gave it, such as <c>1m</c>, for data naming none, or <c>null</c>
-	/// to take the one the data names, if any. It must be the one the data names, when it names one.
+	/// The length of the bars of the data, as the user gave it, such as <c>1m</c>, which overrides the one the data
+	/// names, if any, or <c>null</c> to take the one the data names, if any.
 	/// </param>
 	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
 	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
 	/// <returns>
-	/// The bars, read as they are enumerated, with the instrument the data names, or why there are none: a timeframe or
-	/// a timeframe of the data that is not one, or an end time not after the start time, found before the store is
-	/// asked, bars the store could not read, or, once it answers, a timeframe of the data other than the one it names,
-	/// or a timeframe that is not a whole multiple of the data's.
+	/// The bars, read as they are enumerated, with the instrument the data names, and the timeframe it names when the
+	/// one given overrides it, or why there are none: a timeframe or a timeframe of the data that is not one, or an end
+	/// time not after the start time, found before the store is asked, bars the store could not read, or, once it
+	/// answers, a timeframe that is not a whole multiple of the data's.
 	/// </returns>
 	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, DataConventions conventions,
 		string? timeframe, string? dataTimeframe, DateTime? startTime, DateTime? endTime)
@@ -78,27 +78,28 @@ internal static class BarSteps
 	}
 
 	/// <summary>
-	/// Resamples the bars of the data to a timeframe, if any, the data being of the timeframe it names, or, when it names
-	/// none, of the one stated, if any.
+	/// Resamples the bars of the data to a timeframe, if any, the data being of the timeframe stated, if any, which
+	/// overrides the one the data names, or, without one, of the one the data names, if any.
 	/// </summary>
 	private static ReadBarsResult ResampleBars(BarsResult.SuccessResult data, TimeSpan? statedDataTimeframe, Timeframe? timeframe)
 	{
-		// Checked before any bar is read, since the data names its timeframe at once.
-		if (statedDataTimeframe is not null && data.Timeframe is not null && statedDataTimeframe != data.Timeframe)
-			return ReadBarsResult.DataTimeframeMismatch(statedDataTimeframe.Value, data.Timeframe.Value);
+		TimeSpan? dataTimeframe = statedDataTimeframe ?? data.Timeframe;
 
-		TimeSpan? dataTimeframe = data.Timeframe ?? statedDataTimeframe;
+		// Known before any bar is read, since the data names its timeframe at once.
+		TimeSpan? overriddenDataTimeframe = statedDataTimeframe is not null && data.Timeframe != statedDataTimeframe
+			? data.Timeframe
+			: null;
 
 		if (timeframe is not null && dataTimeframe is TimeSpan barLength && !timeframe.IsMultipleOf(barLength))
-			return ReadBarsResult.TimeframeNotMultipleOfData(barLength);
+			return ReadBarsResult.TimeframeNotMultipleOfData(barLength, overriddenDataTimeframe);
 
 		IEnumerable<Bar> bars = data.Bars
 			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
 		if (timeframe is null)
-			return ReadBarsResult.Success(data.Instrument, dataTimeframe, bars);
+			return ReadBarsResult.Success(data.Instrument, dataTimeframe, overriddenDataTimeframe, bars);
 
-		return ReadBarsResult.Success(data.Instrument, timeframe.Duration, timeframe.Resample(bars));
+		return ReadBarsResult.Success(data.Instrument, timeframe.Duration, overriddenDataTimeframe, timeframe.Resample(bars));
 	}
 
 	/// <summary>
