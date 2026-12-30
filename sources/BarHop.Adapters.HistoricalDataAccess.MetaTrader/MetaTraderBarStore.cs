@@ -35,7 +35,9 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.MetaTrader;
 /// timeframe, as MetaTrader names its exports, such as <c>EURUSD_M1_202001020000_202001312359.csv</c>, and a folder
 /// whose exports name several is not read, whatever the interval. So is the timeframe of the data, the length of its
 /// bars, <c>M1</c> being one minute, and a folder whose exports name several is not read either, while a timeframe
-/// without a fixed length, such as <c>MN1</c>, gives none. Data whose exports do not all name one gives none.
+/// without a fixed length, such as <c>MN1</c>, gives none. The exports whose names give neither, such as
+/// <c>EURUSD_2020_01.csv</c>, do not count, so that a folder holding them beside exports naming one gives the one those
+/// name, which the caller is told of, and a folder of them only gives neither.
 /// </para>
 /// <para>
 /// Bars are saved as an export of MetaTrader 5's shape, so that they are read back: a header naming its columns, then
@@ -177,27 +179,28 @@ public sealed class MetaTraderBarStore : IBarStore
 
 		TimeSpan? timeframeDuration = timeframe is null
 			? null
-			: exports[0].File.TimeframeDuration;
+			: exports.First(x => x.File.Timeframe == timeframe).File.TimeframeDuration;
 
 		return BarsResult.Success(instrument, timeframeDuration, bars);
 	}
 
 	/// <summary>
-	/// Finds what the names of the exports give alike, such as their instrument: the one each of them gives, or none,
-	/// when some give none.
+	/// Finds what the names of the exports give alike, such as their instrument: the one the names giving one give, the
+	/// names giving none not counting, or none when no name gives one.
 	/// </summary>
 	/// <param name="names">What the name of each export gives, or <c>null</c> for one giving nothing.</param>
-	/// <param name="commonName">The one each name gives, or <c>null</c> if some give none.</param>
+	/// <param name="commonName">The one the names giving one give, or <c>null</c> if no name gives one.</param>
 	/// <returns>Whether the names give at most one, rather than several.</returns>
 	private static bool FindCommonName(IEnumerable<string?> names, out string? commonName)
 	{
-		List<string?> distinctNames = names
+		List<string> distinctNames = names
+			.OfType<string>()
 			.Distinct(StringComparer.Ordinal)
 			.ToList();
 
 		commonName = distinctNames.Count == 1 ? distinctNames[0] : null;
 
-		return distinctNames.OfType<string>().Count() <= 1;
+		return distinctNames.Count <= 1;
 	}
 
 	/// <inheritdoc/>

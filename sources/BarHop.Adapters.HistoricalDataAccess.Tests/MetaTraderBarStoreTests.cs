@@ -422,9 +422,22 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	[Fact]
-	public void GivesNeitherAnInstrumentNorATimeframeForAFolderWhoseExportsDoNotAllNameThem()
+	public void GivesTheInstrumentAndTheTimeframeTheExportsOfAFolderNamingThemNameBesideExportsNamingNeither()
 	{
-		WriteFile("EURUSD_M1.csv", [SevenColumnLine]);
+		WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
+		WriteFile("EURUSD_M5.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10"]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, ServerConventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(("EURUSD", TimeSpan.FromMinutes(5)), (success.Instrument, success.Timeframe));
+	}
+
+	[Fact]
+	public void GivesNeitherAnInstrumentNorATimeframeForAFolderWhoseExportsNameNeither()
+	{
+		WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
 		WriteFile("EURUSD_2026_02.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10"]);
 		MetaTraderBarStore barStore = new();
 
@@ -432,6 +445,19 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal((null, null), (success.Instrument, success.Timeframe));
+	}
+
+	[Fact]
+	public void ReturnsSeveralTimeframesForAFolderWhoseExportsNameSeveralBesideExportsNamingNone()
+	{
+		WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
+		WriteFile("EURUSD_M1.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10"]);
+		WriteFile("EURUSD_M5.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10"]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, ServerConventions);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.SeveralTimeframes), result);
 	}
 
 	[Fact]
