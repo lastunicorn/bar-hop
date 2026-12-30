@@ -17,7 +17,6 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 /// </summary>
 internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 {
-	private const string DateFormat = "yyyy-MM-dd";
 	private const string TimeFormat = "yyyy-MM-dd HH:mm";
 
 	/// <summary>
@@ -100,9 +99,9 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		IReadOnlyList<SessionBarRow> sessionBars, PriceFormat priceFormat)
 	{
 		if (sessionNames.Count == 1)
-			DisplayTable(InstrumentTitle.Create(instrument, $"{sessionNames[0]} session"), false, sessionBars, priceFormat);
+			DisplayTable(SessionBarsTitle.Create(instrument, sessionNames[0]), false, sessionBars, priceFormat);
 		else
-			DisplayTable(InstrumentTitle.Create(instrument, "sessions"), true, sessionBars, priceFormat);
+			DisplayTable(SessionBarsTitle.Create(instrument, null), true, sessionBars, priceFormat);
 	}
 
 	private static void DisplayTable(string title, bool hasSessionColumn, IEnumerable<SessionBarRow> sessionBars,
@@ -163,7 +162,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 			if (!isFirstTable)
 				Console.WriteLine();
 
-			DisplayTable(InstrumentTitle.Create(instrument, $"{sessionName} session"), false, sessionBarsOfSession, priceFormat);
+			DisplayTable(SessionBarsTitle.Create(instrument, sessionName), false, sessionBarsOfSession, priceFormat);
 			isFirstTable = false;
 		}
 	}
@@ -185,16 +184,16 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 			if (!isFirstTable)
 				Console.WriteLine();
 
-			string date = sessionBarsOfDate.Key.ToString(DateFormat);
+			DateOnly date = sessionBarsOfDate.Key;
 
 			if (sessionNames.Count == 1)
 			{
-				string title = InstrumentTitle.Create(instrument, $"{sessionNames[0]} session starting on {date}");
+				string title = SessionBarsTitle.Create(instrument, sessionNames[0], date);
 				DisplayTable(title, false, sessionBarsOfDate, priceFormat);
 			}
 			else
 			{
-				string title = InstrumentTitle.Create(instrument, $"sessions starting on {date}");
+				string title = SessionBarsTitle.Create(instrument, null, date);
 				DisplayTable(title, true, sessionBarsOfDate, priceFormat);
 			}
 

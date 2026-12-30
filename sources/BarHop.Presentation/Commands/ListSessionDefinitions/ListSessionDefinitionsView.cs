@@ -35,7 +35,7 @@ internal sealed class ListSessionDefinitionsView : ViewBase<ListSessionDefinitio
 
 	private static void DisplaySessions(IReadOnlyList<SessionDefinitionRow> sessions)
 	{
-		DataGrid dataGrid = new("Trading sessions (definitions)");
+		DataGrid dataGrid = new(SessionDefinitionsTitle.Create());
 		dataGrid.Columns.Add(new Column("Session"));
 		dataGrid.Columns.Add(new Column("Start"));
 		dataGrid.Columns.Add(new Column("End"));

@@ -34,7 +34,7 @@ internal sealed class ListSymbolsView : ViewBase<ListSymbolsViewModel>
 
 	private static void DisplaySymbols(IReadOnlyList<SymbolRow> symbols)
 	{
-		DataGrid dataGrid = new("Symbols");
+		DataGrid dataGrid = new(SymbolsTitle.Create());
 		dataGrid.Columns.Add(new Column("Symbol"));
 		dataGrid.Columns.Add(new Column("Description"));
 		dataGrid.Columns.Add(new Column("Category"));

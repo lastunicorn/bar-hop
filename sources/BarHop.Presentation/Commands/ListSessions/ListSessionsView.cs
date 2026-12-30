@@ -12,7 +12,6 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessions;
 /// </summary>
 internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 {
-	private const string DateFormat = "yyyy-MM-dd";
 	private const string TimeFormat = "yyyy-MM-dd HH:mm";
 	private const string TimeOfDayFormat = "HH:mm";
 
@@ -42,7 +41,7 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 
 	private static void DisplaySessions(DateOnly date, IReadOnlyList<SessionRow> sessions, string timeZone)
 	{
-		DataGrid dataGrid = new($"Sessions starting on {date.ToString(DateFormat)}");
+		DataGrid dataGrid = new(SessionsTitle.Create(date));
 		dataGrid.Columns.Add(new Column("Session"));
 		dataGrid.Columns.Add(new Column($"Start ({timeZone})"));
 		dataGrid.Columns.Add(new Column($"End ({timeZone})"));
