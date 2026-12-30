@@ -1,29 +1,37 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.BarHop.Domain;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ExportBars;
 
 /// <summary>
-/// Exports the historical bars of the <see cref="IBarStore"/>, as the data holds them or resampled to a timeframe, all
-/// of them or those of a time interval, saving them through the same store, in its format, so that they are read
-/// back.
+/// Exports the historical bars, read with the <see cref="IBarStore"/> of their format, as the data holds them or
+/// resampled to a timeframe, all of them or those of a time interval, saving them with the store of the output format,
+/// the one they are read in by default, so that they are read back in it.
 /// </summary>
-public sealed class ExportBarsUseCase(IBarStore barStore)
+public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
-	/// Saves, at the output location given in the input, the bars of the historical data at the data location given in
-	/// the input, resampled to the timeframe given in the input, if any, whose time is within the interval the input
-	/// bounds, as <see cref="ListBars.ListBarsUseCase"/> lists them, as bars of their timeframe, the one they are
-	/// resampled to, or, without one, the one the data names, which an output location naming a timeframe must name. The
-	/// bars are read as they are saved, so that they need not all be in memory.
+	/// Saves, at the output location given in the input, in the output format named in the input, or, without one, in
+	/// the format of the data, the bars of the historical data at the data location given in the input, read with the
+	/// bar store of the format named in the input, resampled to the timeframe given in the input, if any, whose time is
+	/// within the interval the input bounds, as <see cref="ListBars.ListBarsUseCase"/> lists them, as bars of their
+	/// timeframe, the one they are resampled to, or, without one, the one the data names, which an output location
+	/// naming a timeframe must name. The bars are read as they are saved, so that they need not all be in memory.
 	/// </summary>
 	public ExportBarsResult Execute(ExportBarsInput input)
 	{
+		if (!FindStore(input, out IBarStore? barStore, out ExportBarsResult? result))
+			return result;
+
+		if (!FindOutputStore(input, barStore, out IBarStore? outputBarStore, out result))
+			return result;
+
 		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
-				return SaveBars(input.OutputLocation, success.Timeframe, success.Bars);
+				return SaveBars(outputBarStore, input.OutputLocation, success.Timeframe, success.Bars);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ExportBarsResult.InvalidTimeframe();
@@ -42,7 +50,56 @@ public sealed class ExportBarsUseCase(IBarStore barStore)
 		}
 	}
 
-	private ExportBarsResult SaveBars(string outputLocation, TimeSpan? timeframe, IEnumerable<Bar> bars)
+	private bool FindStore(ExportBarsInput input, [NotNullWhen(true)] out IBarStore? barStore,
+		[NotNullWhen(false)] out ExportBarsResult? result)
+	{
+		switch (BarStoreSteps.FindStore(barStoreCatalog, input.DataFormat))
+		{
+			case FindStoreResult.SuccessResult success:
+				barStore = success.BarStore;
+				result = null;
+				return true;
+
+			case FindStoreResult.FormatNotFoundResult formatNotFound:
+				barStore = null;
+				result = ExportBarsResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	// Without an output format, the bars are saved with the store that reads them.
+	private bool FindOutputStore(ExportBarsInput input, IBarStore barStore,
+		[NotNullWhen(true)] out IBarStore? outputBarStore, [NotNullWhen(false)] out ExportBarsResult? result)
+	{
+		if (input.OutputFormat is null)
+		{
+			outputBarStore = barStore;
+			result = null;
+			return true;
+		}
+
+		switch (BarStoreSteps.FindStore(barStoreCatalog, input.OutputFormat))
+		{
+			case FindStoreResult.SuccessResult success:
+				outputBarStore = success.BarStore;
+				result = null;
+				return true;
+
+			case FindStoreResult.FormatNotFoundResult formatNotFound:
+				outputBarStore = null;
+				result = ExportBarsResult.OutputFormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static ExportBarsResult SaveBars(IBarStore barStore, string outputLocation, TimeSpan? timeframe,
+		IEnumerable<Bar> bars)
 	{
 		IEnumerable<BarDto> barDtos = bars
 			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));

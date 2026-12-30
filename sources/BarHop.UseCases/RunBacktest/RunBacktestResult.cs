@@ -86,6 +86,24 @@ public abstract record RunBacktestResult
 	}
 
 	/// <summary>
+	/// The format asked for is the format of no bar store.
+	/// </summary>
+	/// <param name="UnknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="KnownFormats">The names of the formats of the bar stores.</param>
+	public sealed record FormatNotFoundResult(string UnknownFormat, IReadOnlyList<string> KnownFormats)
+		: RunBacktestResult;
+
+	/// <summary>
+	/// Creates the outcome of a format that no bar store has: a <see cref="FormatNotFoundResult"/>.
+	/// </summary>
+	/// <param name="unknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="knownFormats">The names of the formats of the bar stores.</param>
+	public static RunBacktestResult FormatNotFound(string unknownFormat, IReadOnlyList<string> knownFormats)
+	{
+		return new FormatNotFoundResult(unknownFormat, knownFormats);
+	}
+
+	/// <summary>
 	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
 	/// duration that divides a day.
 	/// </summary>

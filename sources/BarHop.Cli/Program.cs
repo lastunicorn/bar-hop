@@ -27,11 +27,6 @@ internal static class Program
 {
 	private static readonly IConsoleOutput ConsoleOutput = new SystemConsoleOutput();
 
-	/// <summary>
-	/// The name of the bar store every command reads its data with, until a command names the format of its data.
-	/// </summary>
-	private const string DefaultBarStoreName = "histdata";
-
 	private static async Task<int> Main(string[] args)
 	{
 		// RunAsync builds the application under HandleExceptions too: strategies that fail to load reach it.
@@ -51,7 +46,7 @@ internal static class Program
 		services.AddPlugins<IStrategy>(options => options.Directory = "strategies");
 		services.AddPlugins<IBarStore>(options => options.Directory = "bar-stores");
 
-		services.AddSingleton<IBarStore>(CreateDefaultBarStore);
+		services.AddSingleton(CreateBarStoreCatalog);
 		services.AddSingleton<IClock, SystemClock>();
 
 		services.AddTransient<RunBacktestUseCase>();
@@ -63,13 +58,14 @@ internal static class Program
 		services.AddTransient<ListSymbolsUseCase>();
 	}
 
-	// Found when a command first needs it, so that the commands reading no bars run without it.
-	private static IBarStore CreateDefaultBarStore(IServiceProvider serviceProvider)
+	// Each bar store by the name its plug-in has, which is the name of its format.
+	private static BarStoreCatalog CreateBarStoreCatalog(IServiceProvider serviceProvider)
 	{
 		PluginFactory<IBarStore> barStoreFactory = serviceProvider.GetRequiredService<PluginFactory<IBarStore>>();
+		IEnumerable<KeyValuePair<string, IBarStore>> barStores = barStoreFactory.Names
+			.Select(x => KeyValuePair.Create(x, barStoreFactory.Create(x)!));
 
-		return barStoreFactory.Create(DefaultBarStoreName)
-			?? throw new InvalidOperationException($"No bar store is named {DefaultBarStoreName} in bar-stores/.");
+		return new BarStoreCatalog(barStores);
 	}
 
 	private static void HandleUnexpectedException(object? sender, UnhandledApplicationExceptionEventArgs e)

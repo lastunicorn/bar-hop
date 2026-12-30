@@ -4,10 +4,11 @@ using DustInTheWind.BarHop.UseCases.RunBacktest;
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
-/// The <c>backtest</c> command: runs a backtest of a strategy on historical data, as the data holds its bars or resampled
-/// to a timeframe, all of them or those starting within a time interval, and displays the positions it opened, taken to
-/// be of the symbol given, if any. The options of the symbol and of the interval have no short names, <c>-s</c> being
-/// <c>--strategy</c>'s, while <c>--timeframe</c> has the <c>-t</c> of the <c>bars</c> command.
+/// The <c>backtest</c> command: runs a backtest of a strategy on historical data, as the data holds its bars or
+/// resampled to a timeframe, all of them or those starting within a time interval, and displays the positions it
+/// opened, read in the format given, HistData's by default, and taken to be of the symbol given, if any. The options of
+/// the symbol and of the interval have no short names, <c>-s</c> being <c>--strategy</c>'s, while <c>--timeframe</c>
+/// has the <c>-t</c> of the <c>bars</c> command.
 /// </summary>
 [NamedCommand("backtest", Description = "Runs a backtest on historical data.")]
 [CommandOrder(10)]
@@ -24,6 +25,13 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	[NamedParameter("data", ShortName = 'd', Description = "Where the historical data is: a file, or a folder of files.")]
 	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The name of the format the historical data is in.
+	/// </summary>
+	[NamedParameter("data-format", ShortName = 'f', IsMandatory = false, DefaultValueText = DefaultDataFormat.Name,
+		Description = "The format the historical data is in, such as histdata or dukascopy: the name of a bar store.")]
+	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
 	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
@@ -60,9 +68,9 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation, SymbolName, Timeframe, StartTime, EndTime);
+		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, SymbolName, Timeframe, StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
-		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, Timeframe, result));
+		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, Timeframe, result));
 	}
 }

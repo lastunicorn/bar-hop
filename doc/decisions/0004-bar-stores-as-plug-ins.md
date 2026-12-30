@@ -4,7 +4,7 @@ Date: 2026-12-29
 
 ## Context
 
-The Cli registered one adapter of the port for historical data, `HistDataBarStore`, which it referenced. Reading Dukascopy's exports meant referencing and registering `DukascopyBarStore` instead, and rebuilding. A command is to name the format of its data (`--format dukascopy`), as the Python version's `data_source.format` does, so the application is to hold every adapter of the port at once, and find each one by a name.
+The Cli registered one adapter of the port for historical data, `HistDataBarStore`, which it referenced. Reading Dukascopy's exports meant referencing and registering `DukascopyBarStore` instead, and rebuilding. A command is to name the format of its data (`--data-format dukascopy`), as the Python version's `data_source.format` does, so the application is to hold every adapter of the port at once, and find each one by a name.
 
 The strategies are found by name already, as plug-ins ([0001](0001-strategies-as-plug-ins.md)). The adapters of the port can be too, which adjusts the [blueprint](../desired%20architecture/csharp/adapters.md) in two places.
 
@@ -16,7 +16,11 @@ The strategies are found by name already, as plug-ins ([0001](0001-strategies-as
 
 A format is added, such as a broker's own CSV, by putting its adapter in `bar-stores/`, without rebuilding the application, as a strategy is.
 
-Until a command names the format of its data, the Cli registers the bar store named `histdata` as the `IBarStore`, so that every command line works as before. It is created when a command first needs it, so that the commands reading no bars run without it.
+### A request chooses its bar store by its format
+
+The Cli registers a `BarStoreCatalog`, which holds a bar store of each plug-in, by its name. The catalog is in the port, with no I/O, and finds a store by the name of its format, ignoring case. The use cases that read historical data take it, rather than an `IBarStore`, and find the store of the format their input names through a shared step, `BarStoreSteps.FindStore`, before any store is asked: a format no store has is an expected failure, returned with the formats there are. Exporting bars takes an output format too, so that it reads one format and saves another.
+
+The catalog has no default format, and the use cases' inputs require one. Which format a command reads when the user names none is the UI's choice, `histdata`, so that the command lines written before the format could be named still work: the blueprint's composition root decides nothing, and a missing `histdata` is then the same expected failure as any unknown format.
 
 ### An adapter references Switchboard
 
@@ -24,7 +28,7 @@ The blueprint has an adapter reference its port and its technology's packages on
 
 ### The composition root references no bar store
 
-The blueprint has the composition root reference the adapters it registers. The Cli references none of the bar stores: it loads them, and finds the one it registers by its name, which it cannot check when it compiles. The adapters' tests reference them, as before, and check their names.
+The blueprint has the composition root reference the adapters it registers. The Cli references none of the bar stores: it loads them, and the commands find each one by its name, which nothing checks when it compiles. The adapters' tests reference them, as before, and check their names.
 
 ### Each kind of plug-in has a directory of its own
 
@@ -35,6 +39,9 @@ The directory is not named `formats/`, after the option that chooses a bar store
 ## Alternatives considered
 
 - **The adapters referenced by the Cli**, which would list them, each with its name, in a catalog it builds. Adding a format would mean changing the Cli and rebuilding, which the plug-ins avoid, for the price of a reference to Switchboard's attribute.
+- **A composite store**, trying each bar store until one reads the data. No format would need naming, but a MetaTrader adapter reads any CSV file, HistData's included, so the order of the stores would decide silently. It may come later, as a format of its own.
+- **Keyed services of the container**, one per format. The use cases would have to look them up by the name the user gives, as a service locator does.
+- **The default format in the catalog**, given by the composition root, which would check at startup that a store has it. The composition root would make a choice that belongs to the UI, and a missing `histdata` would be an exception rather than an expected failure.
 - **The use cases depending on `PluginFactory<IBarStore>`**, as `RunBacktestUseCase` depends on `PluginFactory<IStrategy>`. The factory creates a plug-in from its type, through its parameterless constructor, so a test could not give a use case the `FakeBarStore` it arranges, holding its bars and recording what it was asked. The use cases keep depending on the port, the Cli turning the plug-ins into what they take.
 - **`plugins/strategies/` and `plugins/bar-stores/`**: one directory for every plug-in, a level deeper, for two directories.
 - **One directory for both kinds.** Switchboard would find each kind among the files of the other, but which file is what would not show, and two dependencies of one name would collide.
@@ -43,7 +50,7 @@ The directory is not named `formats/`, after the option that chooses a bar store
 
 - `BarHop.Cli` references neither `BarHop.Adapters.HistoricalDataAccess.HistData` nor `BarHop.Adapters.HistoricalDataAccess.Dukascopy`, which it builds first, and `BarHop.Formats.MetaTraderCsv` is no longer beside the executable, but in `bar-stores/`.
 - A bar store needs a public parameterless constructor, as a strategy does. What it needs for each request comes through the port's methods. An adapter that needs a configuration of its own, such as a database's connection string, which the blueprint has the composition root give it, needs Switchboard to create plug-ins otherwise first.
-- Two bar stores with one name, a missing `bar-stores/` directory or a bar store that fails to load stop the application at startup. A missing `histdata` fails the first command that reads bars, with exit code 1.
+- Two bar stores with one name, a missing `bar-stores/` directory or a bar store that fails to load stop the application at startup. A format whose bar store is missing, `histdata` included, fails only the commands naming it, as an expected failure, with exit code 1.
 - `RandomBarStore`, which has no name and is not copied, is no plug-in.
 - The contract tests run against the bar stores of this repo only: one put in `bar-stores/` from elsewhere runs untested, as a strategy does.
 - A bar store built against a newer version of the port than the application's gets the application's.

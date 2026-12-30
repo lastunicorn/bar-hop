@@ -25,6 +25,42 @@ public abstract record ExportBarsResult
 	}
 
 	/// <summary>
+	/// The format the historical data is in, as asked for, is the format of no bar store.
+	/// </summary>
+	/// <param name="UnknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="KnownFormats">The names of the formats of the bar stores.</param>
+	public sealed record FormatNotFoundResult(string UnknownFormat, IReadOnlyList<string> KnownFormats)
+		: ExportBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a format of the data that no bar store has: a <see cref="FormatNotFoundResult"/>.
+	/// </summary>
+	/// <param name="unknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="knownFormats">The names of the formats of the bar stores.</param>
+	public static ExportBarsResult FormatNotFound(string unknownFormat, IReadOnlyList<string> knownFormats)
+	{
+		return new FormatNotFoundResult(unknownFormat, knownFormats);
+	}
+
+	/// <summary>
+	/// The format to save the bars in, as asked for, is the format of no bar store.
+	/// </summary>
+	/// <param name="UnknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="KnownFormats">The names of the formats of the bar stores.</param>
+	public sealed record OutputFormatNotFoundResult(string UnknownFormat, IReadOnlyList<string> KnownFormats)
+		: ExportBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of an output format that no bar store has: an <see cref="OutputFormatNotFoundResult"/>.
+	/// </summary>
+	/// <param name="unknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="knownFormats">The names of the formats of the bar stores.</param>
+	public static ExportBarsResult OutputFormatNotFound(string unknownFormat, IReadOnlyList<string> knownFormats)
+	{
+		return new OutputFormatNotFoundResult(unknownFormat, knownFormats);
+	}
+
+	/// <summary>
 	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
 	/// duration that divides a day.
 	/// </summary>

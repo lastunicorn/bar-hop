@@ -22,6 +22,15 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 					: $"{success.BarCount} bars saved to '{viewModel.OutputLocation}'.");
 				break;
 
+			case ExportBarsResult.FormatNotFoundResult formatNotFound:
+				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
+				break;
+
+			case ExportBarsResult.OutputFormatNotFoundResult outputFormatNotFound:
+				WriteError(FormatNotFoundMessage.Create(outputFormatNotFound.UnknownFormat,
+					outputFormatNotFound.KnownFormats));
+				break;
+
 			case ExportBarsResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -32,7 +41,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
 				break;
 
 			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
@@ -40,7 +49,8 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
-				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, viewModel.Timeframe, barsNotSaved.Reason));
+				WriteError(CreateNotSavedMessage(viewModel.OutputLocation, viewModel.OutputFormat, viewModel.Timeframe,
+					barsNotSaved.Reason));
 				break;
 
 			default:
@@ -48,13 +58,14 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 		}
 	}
 
-	private static string CreateNotSavedMessage(string outputLocation, string? timeframe, BarsNotSavedReason reason)
+	private static string CreateNotSavedMessage(string outputLocation, string outputFormat, string? timeframe,
+		BarsNotSavedReason reason)
 	{
 		return reason switch
 		{
-			BarsNotSavedReason.UnknownFormat => $"The bars cannot be saved to '{outputLocation}': they are saved in the "
-				+ "format of the historical data, so that they can be read back, and that file is not named as the "
-				+ "format names its files.",
+			BarsNotSavedReason.UnknownFormat => $"The bars cannot be saved to '{outputLocation}': it is not named "
+				+ $"as the {outputFormat} format names its files, so that they could not be read back. Name it so, or "
+				+ "give another format with --output-format.",
 			BarsNotSavedReason.AlreadyExists => $"The bars are not saved to '{outputLocation}': there is something there "
 				+ "already, or data beside it that they would be read with.",
 			BarsNotSavedReason.BarOutsidePeriod => $"The bars are not saved to '{outputLocation}': its name gives the "

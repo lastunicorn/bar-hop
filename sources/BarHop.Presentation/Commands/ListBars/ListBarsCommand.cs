@@ -5,10 +5,11 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 
 /// <summary>
 /// The <c>bars</c> command: displays the historical data bars, the ones a backtest runs on, as the data holds them or
-/// resampled to a timeframe, all of them or those starting within a time interval, taken to be of the symbol given, if
-/// any. The option of the symbol has no short name, <c>-s</c> being <c>--start-time</c>'s. The <c>bars</c> command that
-/// exports the bars does not take it, since a symbol changes nothing of what it saves, so that Commando finds the two
-/// commands tied on a command line giving both <c>--symbol</c> and <c>--output</c>.
+/// resampled to a timeframe, all of them or those starting within a time interval, read in the format given, HistData's
+/// by default, and taken to be of the symbol given, if any. The option of the symbol has no short name, <c>-s</c> being
+/// <c>--start-time</c>'s. The <c>bars</c> command that exports the bars does not take it, since a symbol changes
+/// nothing of what it saves, so that Commando finds the two commands tied on a command line giving both <c>--symbol</c>
+/// and <c>--output</c>.
 /// </summary>
 [NamedCommand("bars", Description = "Displays the historical data bars.")]
 [CommandOrder(20)]
@@ -20,6 +21,13 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	[NamedParameter("data", ShortName = 'd',
 		Description = "Where the historical data is: a file, or a folder of files.")]
 	public string DataLocation { get; set; } = string.Empty;
+
+	/// <summary>
+	/// The name of the format the historical data is in.
+	/// </summary>
+	[NamedParameter("data-format", ShortName = 'f', IsMandatory = false, DefaultValueText = DefaultDataFormat.Name,
+		Description = "The format the historical data is in, such as histdata or dukascopy: the name of a bar store.")]
+	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
 	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
@@ -56,9 +64,9 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	/// </summary>
 	public Task<ListBarsViewModel> Execute()
 	{
-		ListBarsInput input = new(DataLocation, SymbolName, Timeframe, StartTime, EndTime);
+		ListBarsInput input = new(DataLocation, DataFormat, SymbolName, Timeframe, StartTime, EndTime);
 		ListBarsResult result = listBars.Execute(input);
 
-		return Task.FromResult(new ListBarsViewModel(DataLocation, Timeframe, result));
+		return Task.FromResult(new ListBarsViewModel(DataLocation, DataFormat, Timeframe, result));
 	}
 }

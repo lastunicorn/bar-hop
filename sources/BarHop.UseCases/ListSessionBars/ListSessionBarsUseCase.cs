@@ -8,16 +8,17 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.UseCases.ListSessionBars;
 
 /// <summary>
-/// Lists the known trading sessions in the historical bars of the <see cref="IBarStore"/>: each period of a session
-/// holding bars, with the open, high, low and close of its bars, all of them or those starting within a time interval.
+/// Lists the known trading sessions in the historical bars, read with the <see cref="IBarStore"/> of their format: each
+/// period of a session holding bars, with the open, high, low and close of its bars, all of them or those starting
+/// within a time interval.
 /// </summary>
-public sealed class ListSessionBarsUseCase(IBarStore barStore)
+public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
-	/// data at the location given in the input: the periods starting within the interval the input bounds, each one made
-	/// of all its bars, even those after the end time, taken to be of the symbol named in the input, if any, whatever the
-	/// instrument the data names.
+	/// data at the location given in the input, read with the bar store of the format named in the input: the periods
+	/// starting within the interval the input bounds, each one made of all its bars, even those after the end time,
+	/// taken to be of the symbol named in the input, if any, whatever the instrument the data names.
 	/// </summary>
 	public ListSessionBarsResult Execute(ListSessionBarsInput input)
 	{
@@ -37,6 +38,9 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 	private ListSessionBarsResult ListSessionBars(IReadOnlyList<TradingSession> sessions, ListSessionBarsInput input)
 	{
 		if (!FindSymbol(input, out Symbol? symbol, out ListSessionBarsResult? result))
+			return result;
+
+		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
 		if (input.StartTime >= input.EndTime)
@@ -85,6 +89,26 @@ public sealed class ListSessionBarsUseCase(IBarStore barStore)
 			case FindSymbolResult.SymbolNotFoundResult symbolNotFound:
 				symbol = null;
 				result = ListSessionBarsResult.SymbolNotFound(symbolNotFound.UnknownSymbolName, symbolNotFound.KnownSymbolNames);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private bool FindStore(ListSessionBarsInput input, [NotNullWhen(true)] out IBarStore? barStore,
+		[NotNullWhen(false)] out ListSessionBarsResult? result)
+	{
+		switch (BarStoreSteps.FindStore(barStoreCatalog, input.DataFormat))
+		{
+			case FindStoreResult.SuccessResult success:
+				barStore = success.BarStore;
+				result = null;
+				return true;
+
+			case FindStoreResult.FormatNotFoundResult formatNotFound:
+				barStore = null;
+				result = ListSessionBarsResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
 				return false;
 
 			default:

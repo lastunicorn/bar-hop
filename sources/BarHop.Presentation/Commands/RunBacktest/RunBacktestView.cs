@@ -38,6 +38,10 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
+			case RunBacktestResult.FormatNotFoundResult formatNotFound:
+				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
+				break;
+
 			case RunBacktestResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -48,7 +52,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
 				break;
 
 			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:

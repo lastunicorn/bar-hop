@@ -99,6 +99,24 @@ public abstract record ListSessionBarsResult
 	}
 
 	/// <summary>
+	/// The format asked for is the format of no bar store.
+	/// </summary>
+	/// <param name="UnknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="KnownFormats">The names of the formats of the bar stores.</param>
+	public sealed record FormatNotFoundResult(string UnknownFormat, IReadOnlyList<string> KnownFormats)
+		: ListSessionBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a format that no bar store has: a <see cref="FormatNotFoundResult"/>.
+	/// </summary>
+	/// <param name="unknownFormat">The name of the format asked for, as it was given.</param>
+	/// <param name="knownFormats">The names of the formats of the bar stores.</param>
+	public static ListSessionBarsResult FormatNotFound(string unknownFormat, IReadOnlyList<string> knownFormats)
+	{
+		return new FormatNotFoundResult(unknownFormat, knownFormats);
+	}
+
+	/// <summary>
 	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
 	/// </summary>
 	public sealed record InvalidTimeIntervalResult : ListSessionBarsResult;

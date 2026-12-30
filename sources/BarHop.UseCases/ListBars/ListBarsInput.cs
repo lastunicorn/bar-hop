@@ -5,6 +5,10 @@ namespace DustInTheWind.BarHop.UseCases.ListBars;
 /// from the start time, included, to the end time, excluded, on the clock of the bars' times.
 /// </summary>
 /// <param name="DataLocation">Where the historical data is: for now, the path of a file, or of a folder of files.</param>
+/// <param name="DataFormat">
+/// The name of the format the historical data is in, that of the bar store reading it, such as <c>histdata</c>, case
+/// ignored.
+/// </param>
 /// <param name="SymbolName">
 /// The name of the known symbol the data is of, case ignored, whatever the instrument the data names, or <c>null</c> to
 /// take the one the data names.
@@ -17,5 +21,5 @@ namespace DustInTheWind.BarHop.UseCases.ListBars;
 /// <param name="EndTime">
 /// The time from which the bars are no longer listed, or <c>null</c> to list to the last bar.
 /// </param>
-public sealed record ListBarsInput(string DataLocation, string? SymbolName, string? Timeframe, DateTime? StartTime,
-	DateTime? EndTime);
+public sealed record ListBarsInput(string DataLocation, string DataFormat, string? SymbolName, string? Timeframe,
+	DateTime? StartTime, DateTime? EndTime);

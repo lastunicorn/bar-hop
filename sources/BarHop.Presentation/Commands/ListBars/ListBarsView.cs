@@ -33,6 +33,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
+			case ListBarsResult.FormatNotFoundResult formatNotFound:
+				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
+				break;
+
 			case ListBarsResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -43,7 +47,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
 				break;
 
 			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:

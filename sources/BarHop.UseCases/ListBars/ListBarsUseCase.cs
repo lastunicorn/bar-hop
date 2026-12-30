@@ -1,38 +1,31 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using DustInTheWind.BarHop.Domain.Symbols;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 
 namespace DustInTheWind.BarHop.UseCases.ListBars;
 
 /// <summary>
-/// Lists the historical bars of the <see cref="IBarStore"/>, the ones a backtest runs on, as the data holds them or
-/// resampled to a timeframe, all of them or those of a time interval.
+/// Lists the historical bars, the ones a backtest runs on, read with the <see cref="IBarStore"/> of their format, as
+/// the data holds them or resampled to a timeframe, all of them or those of a time interval.
 /// </summary>
-public sealed class ListBarsUseCase(IBarStore barStore)
+public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
-	/// Lists the bars of the historical data at the location given in the input, resampled to the timeframe given in
-	/// the input, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the
-	/// input, if any, whatever the instrument the data names. When resampled, the bars listed are the resampled ones
-	/// starting within the interval, each one made of all its bars, even those after the end time.
+	/// Lists the bars of the historical data at the location given in the input, read with the bar store of the format
+	/// named in the input, resampled to the timeframe given in the input, if any, whose time is within the interval the
+	/// input bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
+	/// resampled, the bars listed are the resampled ones starting within the interval, each one made of all its bars,
+	/// even those after the end time.
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
-		switch (SymbolSteps.FindSymbol(input.SymbolName))
-		{
-			case FindSymbolResult.SuccessResult success:
-				return ListBars(success.Symbol, input);
+		if (!FindSymbol(input, out Symbol? symbol, out ListBarsResult? result))
+			return result;
 
-			case FindSymbolResult.SymbolNotFoundResult symbolNotFound:
-				return ListBarsResult.SymbolNotFound(symbolNotFound.UnknownSymbolName, symbolNotFound.KnownSymbolNames);
+		if (!FindStore(input, out IBarStore? barStore, out result))
+			return result;
 
-			default:
-				throw new UnreachableException();
-		}
-	}
-
-	private ListBarsResult ListBars(Symbol? symbol, ListBarsInput input)
-	{
 		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
@@ -56,6 +49,46 @@ public sealed class ListBarsUseCase(IBarStore barStore)
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
 				return ListBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe);
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static bool FindSymbol(ListBarsInput input, out Symbol? symbol,
+		[NotNullWhen(false)] out ListBarsResult? result)
+	{
+		switch (SymbolSteps.FindSymbol(input.SymbolName))
+		{
+			case FindSymbolResult.SuccessResult success:
+				symbol = success.Symbol;
+				result = null;
+				return true;
+
+			case FindSymbolResult.SymbolNotFoundResult symbolNotFound:
+				symbol = null;
+				result = ListBarsResult.SymbolNotFound(symbolNotFound.UnknownSymbolName, symbolNotFound.KnownSymbolNames);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private bool FindStore(ListBarsInput input, [NotNullWhen(true)] out IBarStore? barStore,
+		[NotNullWhen(false)] out ListBarsResult? result)
+	{
+		switch (BarStoreSteps.FindStore(barStoreCatalog, input.DataFormat))
+		{
+			case FindStoreResult.SuccessResult success:
+				barStore = success.BarStore;
+				result = null;
+				return true;
+
+			case FindStoreResult.FormatNotFoundResult formatNotFound:
+				barStore = null;
+				result = ListBarsResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
 
 			default:
 				throw new UnreachableException();

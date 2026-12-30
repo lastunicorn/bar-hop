@@ -40,13 +40,17 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 				WriteError(SymbolNotFoundMessage.Create([symbolNotFound.UnknownSymbolName], symbolNotFound.KnownSymbolNames));
 				break;
 
+			case ListSessionBarsResult.FormatNotFoundResult formatNotFound:
+				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
+				break;
+
 			case ListSessionBarsResult.InvalidTimeIntervalResult:
 				WriteError("The end time is not after the start time. The sessions displayed are those starting from the "
 					+ "start time, included, to the end time, excluded.");
 				break;
 
 			case ListSessionBarsResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
 				break;
 
 			default:

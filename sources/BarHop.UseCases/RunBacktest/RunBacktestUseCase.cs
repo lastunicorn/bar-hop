@@ -9,17 +9,19 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 
 /// <summary>
-/// Runs a backtest on historical data: the strategy asked for, created by its name, on the bars of the
-/// <see cref="IBarStore"/>, as the data holds them or resampled to a timeframe, all of them or those of a time interval.
+/// Runs a backtest on historical data: the strategy asked for, created by its name, on the bars read with the <see
+/// cref="IBarStore"/> of their format, as the data holds them or resampled to a timeframe, all of them or those of a
+/// time interval.
 /// </summary>
-public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory, IBarStore barStore)
+public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory, BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
-	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given in
-	/// the input, resampled to the timeframe given in the input, if any, whose time is within the interval the input
-	/// bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
-	/// resampled, the bars run on are the resampled ones starting within the interval, each one made of all its bars, even
-	/// those after the end time. The positions still open after the last of them are closed at its close.
+	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given
+	/// in the input, read with the bar store of the format named in the input, resampled to the timeframe given in the
+	/// input, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
+	/// if any, whatever the instrument the data names. When resampled, the bars run on are the resampled ones starting
+	/// within the interval, each one made of all its bars, even those after the end time. The positions still open
+	/// after the last of them are closed at its close.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
@@ -29,7 +31,10 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		if (!FindSymbol(input, out Symbol? symbol, out result))
 			return result;
 
-		if (!ReadBars(input, out ReadBarsResult.SuccessResult? data, out result))
+		if (!FindStore(input, out IBarStore? barStore, out result))
+			return result;
+
+		if (!ReadBars(input, barStore, out ReadBarsResult.SuccessResult? data, out result))
 			return result;
 
 		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
@@ -73,8 +78,28 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		}
 	}
 
-	private bool ReadBars(RunBacktestInput input, [NotNullWhen(true)] out ReadBarsResult.SuccessResult? data,
+	private bool FindStore(RunBacktestInput input, [NotNullWhen(true)] out IBarStore? barStore,
 		[NotNullWhen(false)] out RunBacktestResult? result)
+	{
+		switch (BarStoreSteps.FindStore(barStoreCatalog, input.DataFormat))
+		{
+			case FindStoreResult.SuccessResult success:
+				barStore = success.BarStore;
+				result = null;
+				return true;
+
+			case FindStoreResult.FormatNotFoundResult formatNotFound:
+				barStore = null;
+				result = RunBacktestResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static bool ReadBars(RunBacktestInput input, IBarStore barStore,
+		[NotNullWhen(true)] out ReadBarsResult.SuccessResult? data, [NotNullWhen(false)] out RunBacktestResult? result)
 	{
 		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
 		{
