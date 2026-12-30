@@ -388,15 +388,15 @@ public sealed class ListSessionBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarStoreWithThePointSizeInTheInputOrTheTickSizeOfTheSymbolInTheInput()
+	public void AsksTheBarStoreWithThePointSizeInTheInput()
 	{
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, "EURUSD", null, [], null, null));
-		useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, "EURUSD", 0.0001m, [], null, null));
+		useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, 0.0001m, [], null, null));
 
-		Assert.Equal([0.00001m, 0.0001m], barStore.Requests.Select(x => x.Conventions.PointSize));
+		BarsRequest request = Assert.Single(barStore.Requests);
+		Assert.Equal(0.0001m, request.Conventions.PointSize);
 	}
 
 	[Fact]
@@ -442,6 +442,18 @@ public sealed class ListSessionBarsUseCaseTests
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, null, [], null, null));
+
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutAPointSize()
+	{
+		barStore.Store("xauusd", []);
+		barStore.RequirePointSize("xauusd");
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("xauusd", Format, null, "XAUUSD", null, [], null, null));
 
 		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
 	}

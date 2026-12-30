@@ -14,11 +14,11 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// <summary>
 	/// Lists the bars of the historical data at the location given in the input, read with the bar store of the format
 	/// named in the input, on the clock of the time zone named in the input, if any, with the point size given in the
-	/// input, or the tick size of the symbol named in it, if any, resampled to the timeframe given in the input, if any,
-	/// a whole multiple of the timeframe the data names, or, when it names none, of the one the input gives, if any,
-	/// whose time is within the interval the input bounds, taken to be of the symbol named in the input, if any,
-	/// whatever the instrument the data names. When resampled, the bars listed are the resampled ones starting within
-	/// the interval, each one made of all its bars, even those after the end time.
+	/// input, if any, resampled to the timeframe given in the input, if any, a whole multiple of the timeframe the data
+	/// names, or, when it names none, of the one the input gives, if any, whose time is within the interval the input
+	/// bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
+	/// resampled, the bars listed are the resampled ones starting within the interval, each one made of all its bars,
+	/// even those after the end time.
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
@@ -28,7 +28,7 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
-		if (!FindConventions(input, symbol, out DataConventions? conventions, out result))
+		if (!FindConventions(input, out DataConventions? conventions, out result))
 			return result;
 
 		switch (BarSteps.ReadBars(barStore, input.DataLocation, conventions, input.Timeframe, input.DataTimeframe,
@@ -108,11 +108,10 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 		}
 	}
 
-	private static bool FindConventions(ListBarsInput input, Symbol? symbol,
-		[NotNullWhen(true)] out DataConventions? conventions, [NotNullWhen(false)] out ListBarsResult? result)
+	private static bool FindConventions(ListBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
+		[NotNullWhen(false)] out ListBarsResult? result)
 	{
-		// The tick size of a symbol is the size of its points at most brokers, though not at all of them for XAUUSD.
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize ?? symbol?.TickSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;

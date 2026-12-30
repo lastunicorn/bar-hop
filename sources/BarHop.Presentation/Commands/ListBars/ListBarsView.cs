@@ -59,7 +59,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
-					true, barsNotRead.Reason));
+					barsNotRead.Reason));
 				break;
 
 			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:

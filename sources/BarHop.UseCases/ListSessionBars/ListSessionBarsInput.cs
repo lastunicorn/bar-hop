@@ -23,8 +23,9 @@ namespace DustInTheWind.BarHop.UseCases.ListSessionBars;
 /// </param>
 /// <param name="PointSize">
 /// The size of the points the historical data counts its spreads in, in the unit of the prices, such as <c>0.00001</c>
-/// for EURUSD, for a format counting them so, such as MetaTrader's, or <c>null</c> to take the tick size of the symbol
-/// named, if any.
+/// for EURUSD, for a format counting them so, such as MetaTrader's, or <c>null</c> when it is not known, without which
+/// data counting its spreads so is not read. The tick size of the symbol named is not taken for it, since the point of
+/// a broker may differ, as for XAUUSD, whose tick is Dukascopy's 0.001, and whose point is 0.01 at many brokers.
 /// </param>
 /// <param name="SessionNames">
 /// The names of the sessions to list, case ignored, or none for every known session.

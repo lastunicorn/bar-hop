@@ -335,15 +335,15 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarStoreWithThePointSizeInTheInputOrTheTickSizeOfTheSymbolInTheInput()
+	public void AsksTheBarStoreWithThePointSizeInTheInput()
 	{
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
 
-		useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, "EURUSD", null, null, null, null));
-		useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, "EURUSD", 0.0001m, null, null, null));
+		useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, 0.0001m, null, null, null));
 
-		Assert.Equal([0.00001m, 0.0001m], barStore.Requests.Select(x => x.Conventions.PointSize));
+		BarsRequest request = Assert.Single(barStore.Requests);
+		Assert.Equal(0.0001m, request.Conventions.PointSize);
 	}
 
 	[Fact]
@@ -379,6 +379,18 @@ public sealed class RunBacktestUseCaseTests
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, null, null, null, null));
+
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutAPointSize()
+	{
+		barStore.Store("xauusd", [Bar1]);
+		barStore.RequirePointSize("xauusd");
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "xauusd", Format, null, null, "XAUUSD", null, null, null, null));
 
 		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
 	}

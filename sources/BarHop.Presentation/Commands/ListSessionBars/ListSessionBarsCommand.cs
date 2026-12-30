@@ -46,11 +46,10 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	public string? SymbolName { get; set; }
 
 	/// <summary>
-	/// The size of the points the historical data counts its spreads in, or <c>null</c> to take the tick size of the
-	/// symbol given, if any.
+	/// The size of the points the historical data counts its spreads in, or <c>null</c> when it is not known.
 	/// </summary>
-	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "the tick size of --symbol",
-		Description = "The size of the points the historical data counts its spreads in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so.")]
+	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "none",
+		Description = "The size of the points the historical data counts its spreads in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so: required for an export with a column for the spread.")]
 	public decimal? PointSize { get; set; }
 
 	/// <summary>

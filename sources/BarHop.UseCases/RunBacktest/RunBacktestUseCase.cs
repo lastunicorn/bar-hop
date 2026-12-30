@@ -18,12 +18,12 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// <summary>
 	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given
 	/// in the input, read with the bar store of the format named in the input, on the clock of the time zone named in
-	/// the input, if any, with the point size given in the input, or the tick size of the symbol named in it, if any,
-	/// resampled to the timeframe given in the input, if any, a whole multiple of the timeframe the data names, or, when
-	/// it names none, of the one the input gives, if any, whose time is within the interval the input bounds, taken to
-	/// be of the symbol named in the input, if any, whatever the instrument the data names. When
-	/// resampled, the bars run on are the resampled ones starting within the interval, each one made of all its bars,
-	/// even those after the end time. The positions still open after the last of them are closed at its close.
+	/// the input, if any, with the point size given in the input, if any, resampled to the timeframe given in the
+	/// input, if any, a whole multiple of the timeframe the data names, or, when it names none, of the one the input
+	/// gives, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
+	/// if any, whatever the instrument the data names. When resampled, the bars run on are the resampled ones starting
+	/// within the interval, each one made of all its bars, even those after the end time. The positions still open
+	/// after the last of them are closed at its close.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
@@ -36,7 +36,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
-		if (!FindConventions(input, symbol, out DataConventions? conventions, out result))
+		if (!FindConventions(input, out DataConventions? conventions, out result))
 			return result;
 
 		if (!ReadBars(input, barStore, conventions, out ReadBarsResult.SuccessResult? data, out result))
@@ -103,11 +103,10 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		}
 	}
 
-	private static bool FindConventions(RunBacktestInput input, Symbol? symbol,
-		[NotNullWhen(true)] out DataConventions? conventions, [NotNullWhen(false)] out RunBacktestResult? result)
+	private static bool FindConventions(RunBacktestInput input, [NotNullWhen(true)] out DataConventions? conventions,
+		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		// The tick size of a symbol is the size of its points at most brokers, though not at all of them for XAUUSD.
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize ?? symbol?.TickSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;

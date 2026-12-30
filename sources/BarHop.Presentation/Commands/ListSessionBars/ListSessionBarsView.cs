@@ -57,7 +57,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 
 			case ListSessionBarsResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
-					true, barsNotRead.Reason));
+					barsNotRead.Reason));
 				break;
 
 			default:

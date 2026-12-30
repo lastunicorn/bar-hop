@@ -38,8 +38,7 @@ public enum BarsNotReadReason
 	ClockRequired,
 
 	/// <summary>
-	/// The data counts its spreads in points, as MetaTrader's exports do, and no point size was given, nor a symbol
-	/// whose tick size is taken for it.
+	/// The data counts its spreads in points, as MetaTrader's exports do, and no point size was given.
 	/// </summary>
 	PointSizeRequired
 }

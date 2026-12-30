@@ -64,7 +64,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
-					true, barsNotRead.Reason));
+					barsNotRead.Reason));
 				break;
 
 			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:
