@@ -18,7 +18,8 @@ public interface IBarStore
 	/// for well-formed data, with the prices it records: nothing is sorted, deduplicated or repaired, so the data's own
 	/// anomalies reach the caller, and each bar is kept or left out by its own time, wherever it is in the data. The
 	/// times are in UTC, taken from the clock the conventions name, or from the format's own. A volume or a spread the
-	/// data does not record is <c>null</c>, and a spread is in the unit of the prices. Data without bars in the
+	/// data does not record is <c>null</c>, and a spread is in the unit of the prices, taken from points with the point
+	/// size of the conventions for data counting its spreads in points. Data without bars in the
 	/// interval gives none. The instrument the data is of is given as the data names it, as a file name does, or not at
 	/// all when the data does not name it, and data naming several is not read. So is the timeframe of its bars, their
 	/// length: it is given as the data names it, without checking that the bars are that long, or not at all when the
@@ -35,13 +36,14 @@ public interface IBarStore
 	/// store may skip, unread, the data it knows to be outside it.
 	/// </param>
 	/// <param name="conventions">
-	/// How the data writes what its format does not record: the clock of its times, or <see cref="DataConventions.None"/>
-	/// for the format's own.
+	/// How the data writes what its format does not record: the clock of its times and the size of the points of its
+	/// spreads, or <see cref="DataConventions.None"/> for the format's own clock, without a point size.
 	/// </param>
 	/// <returns>
 	/// The bars, as plain data, for the caller to turn into the domain's bars, with the instrument and the timeframe the
 	/// data names, or why there are none: nothing at the location, nothing there in a format the store reads, data
-	/// naming several instruments, or several timeframes, or a clock the store does not read its format on.
+	/// naming several instruments, or several timeframes, a clock the store does not read its format on, no clock for a
+	/// format without one of its own, or no point size for data counting its spreads in points.
 	/// </returns>
 	/// <exception cref="InvalidDataException">
 	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure, as is a
@@ -68,12 +70,14 @@ public interface IBarStore
 	/// <param name="bars">The bars, as plain data, which the caller made from the domain's bars.</param>
 	/// <param name="conventions">
 	/// How to write what the format does not record: the clock to write the times on, so that <see cref="GetBars"/>
-	/// given that clock reads them back, or <see cref="DataConventions.None"/> for the format's own.
+	/// given that clock reads them back, and the size of the points to count the spreads in, for a format counting them
+	/// so, or <see cref="DataConventions.None"/> for the format's own clock, without a point size.
 	/// </param>
 	/// <returns>
-	/// The number of bars saved, or why they were not: a clock the store does not save its format on, a location the
-	/// store does not save its format at, one naming another timeframe than the bars', something there already, or a bar
-	/// the location or the format cannot hold.
+	/// The number of bars saved, or why they were not: a clock the store does not save its format on, no clock for a
+	/// format without one of its own, a location the store does not save its format at, one naming another timeframe
+	/// than the bars', something there already, a bar the location or the format cannot hold, or a bar with a spread
+	/// and no point size to count it in, for a format counting its spreads in points.
 	/// </returns>
 	/// <exception cref="IOException">The data could not be written, as on a full disk.</exception>
 	SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars, DataConventions conventions);

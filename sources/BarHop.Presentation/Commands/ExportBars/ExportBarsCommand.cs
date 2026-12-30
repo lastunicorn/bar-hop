@@ -23,21 +23,36 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// The name of the format the historical data is in.
 	/// </summary>
 	[NamedParameter("data-format", ShortName = 'f', IsMandatory = false, DefaultValueText = DefaultDataFormat.Name,
-		Description = "The format the historical data is in, such as histdata or dukascopy: the name of a bar store.")]
+		Description = "The format the historical data is in, such as histdata, dukascopy or metatrader: the name of a bar store.")]
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
 	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
 	/// </summary>
 	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
-		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York. Required for metatrader, whose exports are on the clock of the broker's server.")]
 	public string? DataTimeZone { get; set; }
+
+	/// <summary>
+	/// The length of the bars of the historical data, for data naming none, or <c>null</c> to take the one the data
+	/// names.
+	/// </summary>
+	[NamedParameter("data-timeframe", IsMandatory = false, DefaultValueText = "the one the data names",
+		Description = "The timeframe of the historical data, the length of its bars, such as 1m, for data that does not name it, as some MetaTrader exports do not, so that --timeframe is checked to be a whole multiple of it, and the bars are saved as bars of it. It must be the one the data names, when it names one.")]
+	public string? DataTimeframe { get; set; }
+
+	/// <summary>
+	/// The size of the points the spreads are counted in, read and saved, or <c>null</c> when it is not known.
+	/// </summary>
+	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "none",
+		Description = "The size of the points the spreads are counted in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so, both read and saved.")]
+	public decimal? PointSize { get; set; }
 
 	/// <summary>
 	/// The timeframe to resample the bars to, or <c>null</c> to save them as the data holds them.
 	/// </summary>
 	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
-		Description = "The timeframe to resample the bars to, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, as 15m of M5 data. The bars as the data holds them by default.")]
+		Description = "The timeframe to resample the bars to, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, or of --data-timeframe, as 15m of M5 data. The bars as the data holds them by default.")]
 	public string? Timeframe { get; set; }
 
 	/// <summary>
@@ -65,8 +80,15 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// The name of the format to save the bars in, or <c>null</c> to save them in the format they are read in.
 	/// </summary>
 	[NamedParameter("output-format", IsMandatory = false, DefaultValueText = "the format of the historical data",
-		Description = "The format to save the bars in, such as histdata or dukascopy: the name of a bar store. The bars are saved on its own clock, whatever --data-timezone.")]
+		Description = "The format to save the bars in, such as histdata, dukascopy or metatrader: the name of a bar store.")]
 	public string? OutputFormat { get; set; }
+
+	/// <summary>
+	/// The id of the time zone to save the times of the bars on, or <c>null</c> for the output format's own clock.
+	/// </summary>
+	[NamedParameter("output-timezone", IsMandatory = false, DefaultValueText = "the output format's own clock",
+		Description = "The clock to save the times of the bars on, whatever --data-timezone, given as --data-timezone is. Required for metatrader, whose exports are on the clock of the broker's server.")]
+	public string? OutputTimeZone { get; set; }
 
 	/// <summary>
 	/// Exports the bars. Commando takes a time given with an offset, such as <c>2026-01-05T10:00Z</c>, to UTC, the clock
@@ -74,11 +96,11 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// </summary>
 	public Task<ExportBarsViewModel> Execute()
 	{
-		ExportBarsInput input = new(DataLocation, DataFormat, DataTimeZone, Timeframe, StartTime, EndTime, OutputLocation,
-			OutputFormat);
+		ExportBarsInput input = new(DataLocation, DataFormat, DataTimeZone, DataTimeframe, PointSize, Timeframe, StartTime,
+			EndTime, OutputLocation, OutputFormat, OutputTimeZone);
 		ExportBarsResult result = exportBars.Execute(input);
 
-		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, DataTimeZone, Timeframe,
-			OutputLocation, OutputFormat ?? DataFormat, result));
+		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, DataTimeZone, DataTimeframe, PointSize,
+			Timeframe, OutputLocation, OutputFormat ?? DataFormat, OutputTimeZone, result));
 	}
 }

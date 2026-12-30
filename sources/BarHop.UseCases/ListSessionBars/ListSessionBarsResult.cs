@@ -132,6 +132,19 @@ public abstract record ListSessionBarsResult
 	}
 
 	/// <summary>
+	/// The point size asked for, the size of the points the data counts its spreads in, is not positive.
+	/// </summary>
+	public sealed record InvalidPointSizeResult : ListSessionBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// </summary>
+	public static ListSessionBarsResult InvalidPointSize()
+	{
+		return new InvalidPointSizeResult();
+	}
+
+	/// <summary>
 	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
 	/// </summary>
 	public sealed record InvalidTimeIntervalResult : ListSessionBarsResult;

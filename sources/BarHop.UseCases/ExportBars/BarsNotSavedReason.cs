@@ -31,5 +31,23 @@ public enum BarsNotSavedReason
 	/// The location names another timeframe than the one of the bars, which would be read back as bars of the wrong
 	/// length.
 	/// </summary>
-	TimeframeMismatch
+	TimeframeMismatch,
+
+	/// <summary>
+	/// The bar store of the output format does not save its data on the clock asked for, such as a format whose times
+	/// are in UTC.
+	/// </summary>
+	UnsupportedClock,
+
+	/// <summary>
+	/// The bar store of the output format does not save its data without a clock, since the format has none of its own,
+	/// as MetaTrader's exports, on the clock of the broker's server, do not.
+	/// </summary>
+	ClockRequired,
+
+	/// <summary>
+	/// The output format counts its spreads in points, as MetaTrader's exports do, some bar has a spread, and no point
+	/// size was given to count it in.
+	/// </summary>
+	PointSizeRequired
 }

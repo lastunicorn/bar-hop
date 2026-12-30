@@ -27,14 +27,14 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	/// The name of the format the historical data is in.
 	/// </summary>
 	[NamedParameter("data-format", ShortName = 'f', IsMandatory = false, DefaultValueText = DefaultDataFormat.Name,
-		Description = "The format the historical data is in, such as histdata or dukascopy: the name of a bar store.")]
+		Description = "The format the historical data is in, such as histdata, dukascopy or metatrader: the name of a bar store.")]
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
 	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
 	/// </summary>
 	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
-		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York. Required for metatrader, whose exports are on the clock of the broker's server.")]
 	public string? DataTimeZone { get; set; }
 
 	/// <summary>
@@ -44,6 +44,14 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	[NamedParameter("symbol", IsMandatory = false, DefaultValueText = "the instrument the data names",
 		Description = "The symbol the data is of, such as EURUSD, named in the titles, its decimals those the prices are written with. It overrides the instrument the data names, with a warning when they differ.")]
 	public string? SymbolName { get; set; }
+
+	/// <summary>
+	/// The size of the points the historical data counts its spreads in, or <c>null</c> to take the tick size of the
+	/// symbol given, if any.
+	/// </summary>
+	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "the tick size of --symbol",
+		Description = "The size of the points the historical data counts its spreads in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so.")]
+	public decimal? PointSize { get; set; }
 
 	/// <summary>
 	/// The names of the sessions to display, or none for every known session.
@@ -81,10 +89,11 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	/// </summary>
 	public Task<ListSessionBarsViewModel> Execute()
 	{
-		ListSessionBarsInput input = new(DataLocation, DataFormat, DataTimeZone, SymbolName, SessionNames, StartTime,
-			EndTime);
+		ListSessionBarsInput input = new(DataLocation, DataFormat, DataTimeZone, SymbolName, PointSize, SessionNames,
+			StartTime, EndTime);
 		ListSessionBarsResult result = listSessionBars.Execute(input);
 
-		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, DataFormat, DataTimeZone, GroupBy, result));
+		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, DataFormat, DataTimeZone, PointSize, GroupBy,
+			result));
 	}
 }

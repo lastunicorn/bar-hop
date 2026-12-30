@@ -29,5 +29,17 @@ public enum BarsNotReadReason
 	/// <summary>
 	/// The store of the format does not read its data on the clock asked for, such as a format whose times are in UTC.
 	/// </summary>
-	UnsupportedClock
+	UnsupportedClock,
+
+	/// <summary>
+	/// The store of the format does not read its data without a clock, since the format has none of its own, as
+	/// MetaTrader's exports, on the clock of the broker's server, do not.
+	/// </summary>
+	ClockRequired,
+
+	/// <summary>
+	/// The data counts its spreads in points, as MetaTrader's exports do, and no point size was given, nor a symbol
+	/// whose tick size is taken for it.
+	/// </summary>
+	PointSizeRequired
 }

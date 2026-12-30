@@ -9,13 +9,15 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
 internal static class BarsNotSavedMessage
 {
 	/// <summary>
-	/// Creates the message for the bars to be saved at a location, in a format.
+	/// Creates the message for the bars to be saved at a location, in a format, on a clock.
 	/// </summary>
 	/// <param name="outputLocation">Where the bars were to be saved, as the user gave it.</param>
 	/// <param name="outputFormat">The name of the format the bars were to be saved in.</param>
+	/// <param name="outputTimeZone">The id of the time zone the bars were to be saved on, as given, or <c>null</c>.</param>
 	/// <param name="timeframe">The timeframe the bars are resampled to, as the user gave it, or <c>null</c> for none.</param>
 	/// <param name="reason">Why the bars were not saved.</param>
-	public static string Create(string outputLocation, string outputFormat, string? timeframe, BarsNotSavedReason reason)
+	public static string Create(string outputLocation, string outputFormat, string? outputTimeZone, string? timeframe,
+		BarsNotSavedReason reason)
 	{
 		return reason switch
 		{
@@ -37,6 +39,15 @@ internal static class BarsNotSavedMessage
 				: $"The bars are not saved to '{outputLocation}': its name gives another timeframe than {timeframe}, "
 					+ "the one they are resampled to, so that they would be read back as bars of the wrong length. Name "
 					+ $"it after {timeframe}.",
+			BarsNotSavedReason.UnsupportedClock => $"The bars are not saved to '{outputLocation}': the {outputFormat} "
+				+ $"format writes its times on a clock of its own, not on that of '{outputTimeZone}'. Give no "
+				+ "--output-timezone.",
+			BarsNotSavedReason.ClockRequired => $"The bars are not saved to '{outputLocation}': the {outputFormat} format "
+				+ "writes its times on the clock of the broker's server, which its files do not record. Give it with "
+				+ "--output-timezone, such as ny-close, the New York close time many MetaTrader servers run on.",
+			BarsNotSavedReason.PointSizeRequired => $"The bars are not saved to '{outputLocation}': the {outputFormat} "
+				+ "format counts the spreads in points, the smallest price change of the instrument at the broker, and "
+				+ "some bar has a spread. Give the size of a point with --point-size, such as 0.00001 for EURUSD.",
 			_ => throw new UnreachableException()
 		};
 	}

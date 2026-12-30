@@ -17,7 +17,8 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
 	/// data at the location given in the input, read with the bar store of the format named in the input, on the clock
-	/// of the time zone named in the input, if any: the periods starting within the interval the input bounds, each one
+	/// of the time zone named in the input, if any, with the point size given in the input, or the tick size of the
+	/// symbol named in it, if any: the periods starting within the interval the input bounds, each one
 	/// made of all its bars, even those after the end time, taken to be of the symbol named in the input, if any,
 	/// whatever the instrument the data names.
 	/// </summary>
@@ -44,7 +45,7 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
-		if (!FindConventions(input, out DataConventions? conventions, out result))
+		if (!FindConventions(input, symbol, out DataConventions? conventions, out result))
 			return result;
 
 		if (input.StartTime >= input.EndTime)
@@ -120,26 +121,25 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 		}
 	}
 
-	private static bool FindConventions(ListSessionBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
-		[NotNullWhen(false)] out ListSessionBarsResult? result)
+	private static bool FindConventions(ListSessionBarsInput input, Symbol? symbol,
+		[NotNullWhen(true)] out DataConventions? conventions, [NotNullWhen(false)] out ListSessionBarsResult? result)
 	{
-		if (input.DataTimeZone is null)
+		// The tick size of a symbol is the size of its points at most brokers, though not at all of them for XAUUSD.
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize ?? symbol?.TickSize))
 		{
-			conventions = DataConventions.None;
-			result = null;
-			return true;
-		}
-
-		switch (TimeZoneSteps.FindTimeZone(input.DataTimeZone))
-		{
-			case FindTimeZoneResult.SuccessResult success:
-				conventions = new DataConventions(success.TimeZone);
+			case FindConventionsResult.SuccessResult success:
+				conventions = success.Conventions;
 				result = null;
 				return true;
 
-			case FindTimeZoneResult.TimeZoneNotFoundResult timeZoneNotFound:
+			case FindConventionsResult.TimeZoneNotFoundResult timeZoneNotFound:
 				conventions = null;
 				result = ListSessionBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
+				return false;
+
+			case FindConventionsResult.InvalidPointSizeResult:
+				conventions = null;
+				result = ListSessionBarsResult.InvalidPointSize();
 				return false;
 
 			default:

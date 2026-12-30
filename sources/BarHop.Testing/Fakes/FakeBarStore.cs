@@ -29,6 +29,16 @@ public sealed class FakeBarStore : IBarStore
 	private readonly HashSet<string> ownClockLocations = [];
 
 	/// <summary>
+	/// The locations read and saved on a clock given only, through <see cref="RequireClock"/>.
+	/// </summary>
+	private readonly HashSet<string> clockRequiredLocations = [];
+
+	/// <summary>
+	/// The locations whose spreads are read and saved with a point size only, through <see cref="RequirePointSize"/>.
+	/// </summary>
+	private readonly HashSet<string> pointSizeRequiredLocations = [];
+
+	/// <summary>
 	/// The locations, the intervals and the conventions the bars were asked for, in the order they were asked.
 	/// </summary>
 	public List<BarsRequest> Requests { get; } = [];
@@ -126,8 +136,31 @@ public sealed class FakeBarStore : IBarStore
 	}
 
 	/// <summary>
+	/// Makes a location read and saved on a clock given only, as MetaTrader's exports are, so that <see cref="GetBars"/>
+	/// and <see cref="SaveBars"/> refuse it without one with <c>ClockRequired</c>.
+	/// </summary>
+	/// <param name="location">The location.</param>
+	public void RequireClock(string location)
+	{
+		clockRequiredLocations.Add(location);
+	}
+
+	/// <summary>
+	/// Makes a location count its spreads in points, as MetaTrader's exports do, so that <see cref="GetBars"/> refuses it
+	/// without a point size with <c>PointSizeRequired</c>, and <see cref="SaveBars"/> refuses bars with a spread there
+	/// without one. The spreads are kept in the unit of the prices, so that the point size changes nothing else.
+	/// </summary>
+	/// <param name="location">The location.</param>
+	public void RequirePointSize(string location)
+	{
+		pointSizeRequiredLocations.Add(location);
+	}
+
+	/// <summary>
 	/// Gives the bars kept at the location within the interval, recording what was asked. Their times are kept in UTC,
-	/// so that the clock of the conventions changes nothing, but at a location refused through <see cref="RefuseClocks"/>.
+	/// so that the clock of the conventions changes nothing, but at a location refused through <see cref="RefuseClocks"/>,
+	/// or through <see cref="RequireClock"/>, and so are their spreads, so that the point size changes nothing, but at a
+	/// location refused through <see cref="RequirePointSize"/>.
 	/// </summary>
 	public BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions)
 	{
@@ -136,8 +169,14 @@ public sealed class FakeBarStore : IBarStore
 		if (conventions.Clock is not null && ownClockLocations.Contains(location))
 			return BarsResult.NotRead(BarsFailure.UnsupportedClock);
 
+		if (conventions.Clock is null && clockRequiredLocations.Contains(location))
+			return BarsResult.NotRead(BarsFailure.ClockRequired);
+
 		if (!resultsByLocation.TryGetValue(location, out BarsResult? result))
 			return BarsResult.NotRead(BarsFailure.NotFound);
+
+		if (conventions.PointSize is null && pointSizeRequiredLocations.Contains(location))
+			return BarsResult.NotRead(BarsFailure.PointSizeRequired);
 
 		if (result is not BarsResult.SuccessResult success)
 			return result;
@@ -151,15 +190,19 @@ public sealed class FakeBarStore : IBarStore
 	/// <summary>
 	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
 	/// back, naming no instrument, and with their timeframe, the one given, or the one the location names, through
-	/// <see cref="NameTimeframe"/>, whatever the clock of the conventions. It refuses a clock at a location refused
-	/// through <see cref="RefuseClocks"/>, a location refused through <see cref="RefuseSaving"/>, one naming another
-	/// timeframe than the one given, and one that holds data already.
+	/// <see cref="NameTimeframe"/>, whatever the conventions. It refuses a clock at a location refused through
+	/// <see cref="RefuseClocks"/>, no clock at one refused through <see cref="RequireClock"/>, a location refused through
+	/// <see cref="RefuseSaving"/>, one naming another timeframe than the one given, one that holds data already, and
+	/// bars with a spread without a point size at one refused through <see cref="RequirePointSize"/>.
 	/// </summary>
 	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars,
 		DataConventions conventions)
 	{
 		if (conventions.Clock is not null && ownClockLocations.Contains(location))
 			return SaveBarsResult.NotSaved(SaveBarsFailure.UnsupportedClock);
+
+		if (conventions.Clock is null && clockRequiredLocations.Contains(location))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.ClockRequired);
 
 		if (saveFailuresByLocation.TryGetValue(location, out SaveBarsFailure failure))
 			return SaveBarsResult.NotSaved(failure);
@@ -175,6 +218,10 @@ public sealed class FakeBarStore : IBarStore
 			return SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists);
 
 		List<BarDto> savedBars = bars.ToList();
+
+		if (conventions.PointSize is null && pointSizeRequiredLocations.Contains(location) && savedBars.Any(x => x.Spread is not null))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.PointSizeRequired);
+
 		resultsByLocation[location] = BarsResult.Success(null, timeframe ?? locationTimeframe, savedBars);
 
 		return SaveBarsResult.Success(savedBars.Count);

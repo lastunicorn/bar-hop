@@ -30,15 +30,23 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// The name of the format the historical data is in.
 	/// </summary>
 	[NamedParameter("data-format", ShortName = 'f', IsMandatory = false, DefaultValueText = DefaultDataFormat.Name,
-		Description = "The format the historical data is in, such as histdata or dukascopy: the name of a bar store.")]
+		Description = "The format the historical data is in, such as histdata, dukascopy or metatrader: the name of a bar store.")]
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
 	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
 	/// </summary>
 	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
-		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York. Required for metatrader, whose exports are on the clock of the broker's server.")]
 	public string? DataTimeZone { get; set; }
+
+	/// <summary>
+	/// The length of the bars of the historical data, for data naming none, or <c>null</c> to take the one the data
+	/// names.
+	/// </summary>
+	[NamedParameter("data-timeframe", IsMandatory = false, DefaultValueText = "the one the data names",
+		Description = "The timeframe of the historical data, the length of its bars, such as 1m, for data that does not name it, as some MetaTrader exports do not, so that --timeframe is checked to be a whole multiple of it. It must be the one the data names, when it names one.")]
+	public string? DataTimeframe { get; set; }
 
 	/// <summary>
 	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
@@ -49,10 +57,18 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public string? SymbolName { get; set; }
 
 	/// <summary>
+	/// The size of the points the historical data counts its spreads in, or <c>null</c> to take the tick size of the
+	/// symbol given, if any.
+	/// </summary>
+	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "the tick size of --symbol",
+		Description = "The size of the points the historical data counts its spreads in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so.")]
+	public decimal? PointSize { get; set; }
+
+	/// <summary>
 	/// The timeframe to resample the bars to before running on them, or <c>null</c> to run on them as the data holds them.
 	/// </summary>
 	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
-		Description = "The timeframe to resample the bars to before running on them, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, as 15m of M5 data. Given with a time interval, the backtest runs on the resampled bars starting within it, each one whole. The bars as the data holds them by default.")]
+		Description = "The timeframe to resample the bars to before running on them, such as 5m, 15m, 1h, 4h or 1d. It must be a whole multiple of the timeframe the data names, or of --data-timeframe, as 15m of M5 data. Given with a time interval, the backtest runs on the resampled bars starting within it, each one whole. The bars as the data holds them by default.")]
 	public string? Timeframe { get; set; }
 
 	/// <summary>
@@ -75,11 +91,11 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, DataTimeZone, SymbolName, Timeframe,
-			StartTime, EndTime);
+		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, DataTimeZone, DataTimeframe, SymbolName,
+			PointSize, Timeframe, StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
-		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, DataTimeZone, Timeframe,
-			result));
+		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, DataTimeZone,
+			DataTimeframe, PointSize, Timeframe, result));
 	}
 }

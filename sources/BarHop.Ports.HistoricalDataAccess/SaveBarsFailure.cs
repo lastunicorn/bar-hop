@@ -39,5 +39,17 @@ public enum SaveBarsFailure
 	/// The store does not save its format on the clock asked for, such as a format whose times are in UTC, which is
 	/// written on no other clock.
 	/// </summary>
-	UnsupportedClock
+	UnsupportedClock,
+
+	/// <summary>
+	/// The store does not save its format without a clock, since its format has no clock of its own, as MetaTrader's
+	/// exports, which are on the clock of the broker's server, do not.
+	/// </summary>
+	ClockRequired,
+
+	/// <summary>
+	/// The format counts its spreads in points, as MetaTrader's exports do, one of the bars has a spread, and the
+	/// conventions give no point size to count it in.
+	/// </summary>
+	PointSizeRequired
 }

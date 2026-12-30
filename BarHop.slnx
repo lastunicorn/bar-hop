@@ -3,6 +3,7 @@
     <Project Path="sources/BarHop.Adapters.ClockAccess/BarHop.Adapters.ClockAccess.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Dukascopy/BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.HistData/BarHop.Adapters.HistoricalDataAccess.HistData.csproj" />
+    <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.MetaTrader/BarHop.Adapters.HistoricalDataAccess.MetaTrader.csproj" />
     <Project Path="sources/BarHop.Adapters.HistoricalDataAccess.Synthetic/BarHop.Adapters.HistoricalDataAccess.Synthetic.csproj" />
     <Project Path="sources/BarHop.Formats.MetaTraderCsv/BarHop.Formats.MetaTraderCsv.csproj" />
     <Project Path="sources/BarHop.Ports.ClockAccess/BarHop.Ports.ClockAccess.csproj" />

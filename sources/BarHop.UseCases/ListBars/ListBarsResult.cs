@@ -110,6 +110,19 @@ public abstract record ListBarsResult
 	}
 
 	/// <summary>
+	/// The point size asked for, the size of the points the data counts its spreads in, is not positive.
+	/// </summary>
+	public sealed record InvalidPointSizeResult : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// </summary>
+	public static ListBarsResult InvalidPointSize()
+	{
+		return new InvalidPointSizeResult();
+	}
+
+	/// <summary>
 	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
 	/// duration that divides a day.
 	/// </summary>
@@ -121,6 +134,20 @@ public abstract record ListBarsResult
 	public static ListBarsResult InvalidTimeframe()
 	{
 		return new InvalidTimeframeResult();
+	}
+
+	/// <summary>
+	/// The timeframe asked for of the data, the length of its bars, is not one: not a whole number of minutes, hours or
+	/// days followed by its unit, or not a duration that divides a day.
+	/// </summary>
+	public sealed record InvalidDataTimeframeResult : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe of the data that is not one: an <see cref="InvalidDataTimeframeResult"/>.
+	/// </summary>
+	public static ListBarsResult InvalidDataTimeframe()
+	{
+		return new InvalidDataTimeframeResult();
 	}
 
 	/// <summary>
@@ -166,5 +193,24 @@ public abstract record ListBarsResult
 	public static ListBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
 	{
 		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
+	}
+
+	/// <summary>
+	/// The timeframe asked for of the data, the length of its bars, is not the one the data names, which it is asked for
+	/// only when the data names none.
+	/// </summary>
+	/// <param name="StatedTimeframe">The length of the bars, as asked for.</param>
+	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
+	public sealed record DataTimeframeMismatchResult(TimeSpan StatedTimeframe, TimeSpan DataTimeframe) : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe of the data other than the one it names: a
+	/// <see cref="DataTimeframeMismatchResult"/>.
+	/// </summary>
+	/// <param name="statedTimeframe">The length of the bars, as asked for.</param>
+	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
+	public static ListBarsResult DataTimeframeMismatch(TimeSpan statedTimeframe, TimeSpan dataTimeframe)
+	{
+		return new DataTimeframeMismatchResult(statedTimeframe, dataTimeframe);
 	}
 }

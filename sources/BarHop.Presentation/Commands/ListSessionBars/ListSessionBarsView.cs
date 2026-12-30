@@ -47,13 +47,17 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
 				break;
 
+			case ListSessionBarsResult.InvalidPointSizeResult:
+				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+				break;
+
 			case ListSessionBarsResult.InvalidTimeIntervalResult:
 				WriteError(InvalidTimeIntervalMessage.Create("The sessions displayed are those"));
 				break;
 
 			case ListSessionBarsResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
-					barsNotRead.Reason));
+					true, barsNotRead.Reason));
 				break;
 
 			default:

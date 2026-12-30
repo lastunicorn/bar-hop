@@ -33,8 +33,20 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
 				break;
 
+			case ExportBarsResult.OutputTimeZoneNotFoundResult outputTimeZoneNotFound:
+				WriteError(TimeZoneNotFoundMessage.Create(outputTimeZoneNotFound.TimeZone));
+				break;
+
+			case ExportBarsResult.InvalidPointSizeResult:
+				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+				break;
+
 			case ExportBarsResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
+				break;
+
+			case ExportBarsResult.InvalidDataTimeframeResult:
+				WriteError(InvalidTimeframeMessage.Create(viewModel.DataTimeframe));
 				break;
 
 			case ExportBarsResult.InvalidTimeIntervalResult:
@@ -43,16 +55,20 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 
 			case ExportBarsResult.BarsNotReadResult barsNotRead:
 				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
-					barsNotRead.Reason));
+					false, barsNotRead.Reason));
 				break;
 
 			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
+			case ExportBarsResult.DataTimeframeMismatchResult mismatch:
+				WriteError(DataTimeframeMismatchMessage.Create(mismatch.StatedTimeframe, mismatch.DataTimeframe));
+				break;
+
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
-				WriteError(BarsNotSavedMessage.Create(viewModel.OutputLocation, viewModel.OutputFormat, viewModel.Timeframe,
-					barsNotSaved.Reason));
+				WriteError(BarsNotSavedMessage.Create(viewModel.OutputLocation, viewModel.OutputFormat,
+					viewModel.OutputTimeZone, viewModel.Timeframe, barsNotSaved.Reason));
 				break;
 
 			default:

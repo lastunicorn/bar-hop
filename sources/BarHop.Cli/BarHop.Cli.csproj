@@ -28,6 +28,7 @@
 		<ProjectReference Include="..\BarHop.Strategies\BarHop.Strategies.csproj" ReferenceOutputAssembly="false" PluginDirectory="strategies" />
 		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.Dukascopy\BarHop.Adapters.HistoricalDataAccess.Dukascopy.csproj" ReferenceOutputAssembly="false" PluginDirectory="bar-stores" />
 		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.HistData\BarHop.Adapters.HistoricalDataAccess.HistData.csproj" ReferenceOutputAssembly="false" PluginDirectory="bar-stores" />
+		<ProjectReference Include="..\BarHop.Adapters.HistoricalDataAccess.MetaTrader\BarHop.Adapters.HistoricalDataAccess.MetaTrader.csproj" ReferenceOutputAssembly="false" PluginDirectory="bar-stores" />
 	</ItemGroup>
 
 	<!-- The files of the plug-in projects' outputs, each one with the directory it goes into beside the executable. -->

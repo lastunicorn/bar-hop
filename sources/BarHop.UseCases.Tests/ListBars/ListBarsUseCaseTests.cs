@@ -1,3 +1,4 @@
+using System.Globalization;
 using DustInTheWind.BarHop.Domain.Clocks;
 using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 using DustInTheWind.BarHop.Testing.Fakes;
@@ -37,7 +38,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -54,7 +55,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, null, null));
 
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], barStore.Requests);
 	}
@@ -65,7 +66,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, Bar2.Time, Bar3.Time));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, Bar2.Time, Bar3.Time));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -81,7 +82,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, Bar2.Time, Bar3.Time));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, Bar2.Time, Bar3.Time));
 
 		Assert.Equal([new BarsRequest("eurusd", new TimeInterval(Bar2.Time, Bar3.Time))], barStore.Requests);
 	}
@@ -92,7 +93,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "5m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "5m", null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -111,8 +112,8 @@ public sealed class ListBarsUseCaseTests
 
 		// The 00:00 bar starts before 00:01, so it is not listed, even though Bar2 is within the interval, while the
 		// 00:05 bar is made of Bar3, even though Bar3 is after 00:06.
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "5m", new DateTime(2026, 1, 5, 0, 1, 0),
-			new DateTime(2026, 1, 5, 0, 6, 0)));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "5m",
+			new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 6, 0)));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -128,7 +129,8 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "5m", new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0)));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "5m",
+			new DateTime(2026, 1, 5, 0, 1, 0), new DateTime(2026, 1, 5, 0, 8, 0)));
 
 		TimeInterval expectedInterval = new(new DateTime(2026, 1, 5, 0, 5, 0), new DateTime(2026, 1, 5, 0, 10, 0));
 		Assert.Equal([new BarsRequest("eurusd", expectedInterval)], barStore.Requests);
@@ -140,7 +142,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "BTCUSD", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "BTCUSD", null, null, null, null));
 
 		ListBarsResult.SymbolNotFoundResult symbolNotFound = Assert.IsType<ListBarsResult.SymbolNotFoundResult>(result);
 		Assert.Equal("BTCUSD", symbolNotFound.UnknownSymbolName);
@@ -155,7 +157,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, "BTCUSD", null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "BTCUSD", null, null, null, null));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -166,7 +168,7 @@ public sealed class ListBarsUseCaseTests
 		otherBarStore.Store("eurusd", [Bar2]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "OTHER", null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "OTHER", null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		BarRow[] expectedBars =
@@ -182,7 +184,7 @@ public sealed class ListBarsUseCaseTests
 		otherBarStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", OtherFormat, null, null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", OtherFormat, null, null, null, null, null, null, null));
 
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded)], otherBarStore.Requests);
 		Assert.Empty(barStore.Requests);
@@ -194,7 +196,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, null, null, null, null, null));
 
 		ListBarsResult.FormatNotFoundResult formatNotFound = Assert.IsType<ListBarsResult.FormatNotFoundResult>(result);
 		Assert.Equal("metatrader", formatNotFound.UnknownFormat);
@@ -207,7 +209,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, null, null, null, null, null));
 
 		Assert.Empty(barStore.Requests);
 		Assert.Empty(otherBarStore.Requests);
@@ -218,7 +220,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, "BTCUSD", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, "BTCUSD", null, null, null, null));
 
 		Assert.IsType<ListBarsResult.SymbolNotFoundResult>(result);
 	}
@@ -228,7 +230,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, "7m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", null, null, null, null, "7m", null, null));
 
 		Assert.IsType<ListBarsResult.FormatNotFoundResult>(result);
 	}
@@ -241,7 +243,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, timeZone, null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, timeZone, null, null, null, null, null, null));
 
 		DataConventions newYorkClock = new(TimeZoneInfo.FindSystemTimeZoneById("America/New_York"));
 		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded, newYorkClock)], barStore.Requests);
@@ -255,7 +257,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, timeZone, null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, timeZone, null, null, null, null, null, null));
 
 		BarsRequest request = Assert.Single(barStore.Requests);
 		Assert.Same(KnownClocks.NewYorkClose, request.Conventions.Clock);
@@ -267,7 +269,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, "UTC+2", null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, "UTC+2", null, null, null, null, null, null));
 
 		BarsRequest request = Assert.Single(barStore.Requests);
 		Assert.Equal("UTC+02:00", request.Conventions.Clock?.Id);
@@ -280,7 +282,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.TimeZoneNotFound("Mars/Olympus"), result);
 	}
@@ -291,7 +293,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, null, null, null, null));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -301,7 +303,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", "Mars/Olympus", null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", "metatrader", "Mars/Olympus", null, null, null, null, null, null));
 
 		Assert.IsType<ListBarsResult.FormatNotFoundResult>(result);
 	}
@@ -311,7 +313,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, "7m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, null, "7m", null, null));
 
 		Assert.IsType<ListBarsResult.TimeZoneNotFoundResult>(result);
 	}
@@ -323,9 +325,114 @@ public sealed class ListBarsUseCaseTests
 		barStore.RefuseClocks("eurusd");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Europe/London", null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Europe/London", null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.UnsupportedClock), result);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreWithThePointSizeInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, 0.01m, null, null, null));
+
+		DataConventions conventions = DataConventions.None with { PointSize = 0.01m };
+		Assert.Equal([new BarsRequest("eurusd", TimeInterval.Unbounded, conventions)], barStore.Requests);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreWithTheTickSizeOfTheSymbolInTheInputAsThePointSize()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "EURUSD", null, null, null, null));
+
+		BarsRequest request = Assert.Single(barStore.Requests);
+		Assert.Equal(0.00001m, request.Conventions.PointSize);
+	}
+
+	[Fact]
+	public void AsksTheBarStoreWithThePointSizeInTheInputOverTheTickSizeOfTheSymbol()
+	{
+		barStore.Store("xauusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		useCase.Execute(new ListBarsInput("xauusd", Format, null, null, "XAUUSD", 0.01m, null, null, null));
+
+		BarsRequest request = Assert.Single(barStore.Requests);
+		Assert.Equal(0.01m, request.Conventions.PointSize);
+	}
+
+	[Theory]
+	[InlineData("0")]
+	[InlineData("-0.00001")]
+	public void ReturnsInvalidPointSizeWhenThePointSizeIsNotPositive(string pointSize)
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null,
+			decimal.Parse(pointSize, CultureInfo.InvariantCulture), null, null, null));
+
+		Assert.Equal(ListBarsResult.InvalidPointSize(), result);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenThePointSizeIsNotPositive()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, 0m, null, null, null));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsTimeZoneNotFoundWhenThePointSizeIsNotPositiveEither()
+	{
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, "Mars/Olympus", null, null, 0m, null, null, null));
+
+		Assert.IsType<ListBarsResult.TimeZoneNotFoundResult>(result);
+	}
+
+	[Fact]
+	public void ReturnsInvalidPointSizeWhenTheTimeframeIsNotOneEither()
+	{
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, 0m, "7m", null, null));
+
+		Assert.Equal(ListBarsResult.InvalidPointSize(), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheBarStoreDoesNotReadTheDataWithoutAClock()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		barStore.RequireClock("eurusd");
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, null, null));
+
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.ClockRequired), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithoutAPointSize()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		barStore.RequirePointSize("eurusd");
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, null, null));
+
+		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
 	}
 
 	[Fact]
@@ -334,7 +441,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "7m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "7m", null, null));
 
 		Assert.Equal(ListBarsResult.InvalidTimeframe(), result);
 	}
@@ -345,7 +452,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "5x", null, null));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "5x", null, null));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -356,7 +463,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, Bar2.Time, Bar2.Time));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, Bar2.Time, Bar2.Time));
 
 		Assert.Equal(ListBarsResult.InvalidTimeInterval(), result);
 	}
@@ -367,7 +474,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, Bar3.Time, Bar2.Time));
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, Bar3.Time, Bar2.Time));
 
 		Assert.Empty(barStore.Requests);
 	}
@@ -377,7 +484,7 @@ public sealed class ListBarsUseCaseTests
 	{
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("missing", Format, null, null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.NotFound), result);
 	}
@@ -388,7 +495,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.StoreUnknownFormat("notes");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("notes", Format, null, null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.UnknownFormat), result);
 	}
@@ -399,7 +506,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.StoreSeveralInstruments("forex");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("forex", Format, null, null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.SeveralInstruments), result);
 	}
@@ -410,7 +517,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.StoreSeveralTimeframes("eurusd");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, null, null, null));
 
 		Assert.Equal(ListBarsResult.BarsNotRead(BarsNotReadReason.SeveralTimeframes), result);
 	}
@@ -421,7 +528,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "1m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "1m", null, null));
 
 		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
 	}
@@ -432,7 +539,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("eurusd", [Bar1, Bar2, Bar3], null, TimeSpan.FromMinutes(1));
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "5m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "5m", null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		DateTime[] expectedTimes = [new DateTime(2026, 1, 5, 0, 0, 0), new DateTime(2026, 1, 5, 0, 5, 0)];
@@ -446,10 +553,99 @@ public sealed class ListBarsUseCaseTests
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
 		// Bar1 and Bar3 are 7 minutes apart, yet nothing tells the data's bars are longer than one minute.
-		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, "1m", null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, null, null, null, "1m", null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal([Bar1.Time, Bar3.Time], success.Bars.Select(x => x.Time));
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataWhenTheTimeframeIsNotAWholeMultipleOfTheTimeframeInTheInputOfDataNamingNone()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "5m", null, null, "1m", null, null));
+
+		Assert.Equal(ListBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5)), result);
+	}
+
+	[Fact]
+	public void ResamplesTheBarsOfDataNamingNoTimeframeToAWholeMultipleOfTheTimeframeInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "1m", null, null, "5m", null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		DateTime[] expectedTimes = [new DateTime(2026, 1, 5, 0, 0, 0), new DateTime(2026, 1, 5, 0, 5, 0)];
+		Assert.Equal(expectedTimes, success.Bars.Select(x => x.Time));
+	}
+
+	[Fact]
+	public void ListsTheBarsOfDataNamingTheTimeframeInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2], null, TimeSpan.FromMinutes(1));
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "1m", null, null, null, null, null));
+
+		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
+		Assert.Equal([Bar1.Time, Bar2.Time], success.Bars.Select(x => x.Time));
+	}
+
+	[Fact]
+	public void ReturnsDataTimeframeMismatchWhenTheDataNamesAnotherTimeframeThanTheOneInTheInput()
+	{
+		barStore.Store("eurusd", [Bar1], null, TimeSpan.FromMinutes(5));
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "1m", null, null, null, null, null));
+
+		Assert.Equal(ListBarsResult.DataTimeframeMismatch(TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)), result);
+	}
+
+	[Fact]
+	public void ReturnsInvalidDataTimeframeWhenTheTimeframeOfTheDataIsNotOne()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "7m", null, null, null, null, null));
+
+		Assert.Equal(ListBarsResult.InvalidDataTimeframe(), result);
+	}
+
+	[Fact]
+	public void DoesNotAskTheBarStoreWhenTheTimeframeOfTheDataIsNotOne()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		useCase.Execute(new ListBarsInput("eurusd", Format, null, "1x", null, null, null, null, null));
+
+		Assert.Empty(barStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsInvalidTimeframeWhenTheTimeframeOfTheDataIsNotOneEither()
+	{
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "7m", null, null, "7m", null, null));
+
+		Assert.Equal(ListBarsResult.InvalidTimeframe(), result);
+	}
+
+	[Fact]
+	public void ReturnsInvalidDataTimeframeWhenTheEndTimeIsNotAfterTheStartTimeEither()
+	{
+		ListBarsUseCase useCase = new(barStoreCatalog);
+
+		ListBarsResult result = useCase.Execute(new ListBarsInput("eurusd", Format, null, "7m", null, null, null, Bar2.Time, Bar2.Time));
+
+		Assert.Equal(ListBarsResult.InvalidDataTimeframe(), result);
 	}
 
 	[Fact]
@@ -458,7 +654,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "xauusd");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
@@ -471,7 +667,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "gbpjpy");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("gbpjpy", success.Instrument);
@@ -484,7 +680,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
@@ -497,7 +693,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "gbpusd");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, null, null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Null(success.OverriddenInstrument);
@@ -509,7 +705,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1]);
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, "xauusd", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, "xauusd", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
@@ -523,7 +719,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "usdjpy");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, "EURUSD", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, "EURUSD", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
@@ -537,7 +733,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "gbpjpy");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, "EURUSD", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, "EURUSD", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
@@ -551,7 +747,7 @@ public sealed class ListBarsUseCaseTests
 		barStore.Store("data", [Bar1], "eurusd");
 		ListBarsUseCase useCase = new(barStoreCatalog);
 
-		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, "EURUSD", null, null, null));
+		ListBarsResult result = useCase.Execute(new ListBarsInput("data", Format, null, null, "EURUSD", null, null, null, null));
 
 		ListBarsResult.SuccessResult success = Assert.IsType<ListBarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);

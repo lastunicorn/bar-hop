@@ -55,13 +55,18 @@ public static class MetaTraderCsvReader
 	/// </exception>
 	public static IEnumerable<MetaTraderRecord> ReadRecords(TextReader reader, string sourceName, MetaTraderField? eighthHeaderlessField = null)
 	{
+		CheckEighthHeaderlessField(eighthHeaderlessField);
+
+		return EnumerateRecords(reader, sourceName, eighthHeaderlessField);
+	}
+
+	private static void CheckEighthHeaderlessField(MetaTraderField? eighthHeaderlessField)
+	{
 		if (eighthHeaderlessField is not (null or MetaTraderField.RealVolume or MetaTraderField.Spread))
 		{
 			throw new ArgumentException("The eighth column of an export without a header holds either the real volume or the spread.",
 				nameof(eighthHeaderlessField));
 		}
-
-		return EnumerateRecords(reader, sourceName, eighthHeaderlessField);
 	}
 
 	private static IEnumerable<MetaTraderRecord> EnumerateRecords(TextReader reader, string sourceName, MetaTraderField? eighthHeaderlessField)
@@ -150,5 +155,65 @@ public static class MetaTraderCsvReader
 			throw new InvalidDataException($"{sourceName}, line {lineNumber}: the {field.GetName()} '{value}' is too large.");
 
 		return (long)wholeNumber;
+	}
+
+	/// <summary>
+	/// Reads the fields an export has, as its first line that is not blank shows them, so that the caller tells an
+	/// export from another file, and knows what its records hold, before reading them: that line is a header naming
+	/// the columns of the date, the time and the prices, or the line of a bar, which <see cref="ReadRecords"/> reads.
+	/// Only that line is read.
+	/// </summary>
+	/// <param name="reader">The text of the file.</param>
+	/// <param name="eighthHeaderlessField">
+	/// The field of the eighth column of an export of eight columns without a header, as for
+	/// <see cref="ReadRecords"/>, or <c>null</c> when the caller cannot tell, which makes such a file no export.
+	/// </param>
+	/// <returns>
+	/// The fields of the columns of the export, in the order they are declared in, or <c>null</c> when the text is no
+	/// export: it has no line that is not blank, or the first one is neither such a header nor the line of a bar, as is
+	/// the header of a CSV file of another format.
+	/// </returns>
+	/// <exception cref="ArgumentException">
+	/// <paramref name="eighthHeaderlessField"/> is neither the real volume nor the spread.
+	/// </exception>
+	public static IReadOnlyList<MetaTraderField>? ReadFields(TextReader reader, MetaTraderField? eighthHeaderlessField = null)
+	{
+		CheckEighthHeaderlessField(eighthHeaderlessField);
+
+		int lineNumber = 0;
+
+		while (reader.ReadLine() is { } line)
+		{
+			lineNumber++;
+
+			if (!MetaTraderLayout.IsBlank(line))
+				return ReadLayoutFields(line, lineNumber, eighthHeaderlessField);
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Reads the fields of the columns of an export from its first line that is not blank, making the checks
+	/// <see cref="ReadRecords"/> makes of that line, so that a file whose fields are read is read as an export.
+	/// </summary>
+	/// <returns>The fields, or <c>null</c> when the line is neither a header nor the line of a bar.</returns>
+	private static IReadOnlyList<MetaTraderField>? ReadLayoutFields(string line, int lineNumber, MetaTraderField? eighthHeaderlessField)
+	{
+		try
+		{
+			MetaTraderLayout layout = MetaTraderLayout.Detect(line, eighthHeaderlessField, string.Empty, lineNumber);
+
+			if (!layout.HasHeader)
+				ParseRecord(string.Empty, lineNumber, layout, layout.SplitLine(line));
+
+			return layout.Columns.Keys
+				.Order()
+				.ToList();
+		}
+		catch (InvalidDataException)
+		{
+			return null;
+		}
 	}
 }

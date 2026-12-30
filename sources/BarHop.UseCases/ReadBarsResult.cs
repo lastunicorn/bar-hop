@@ -19,8 +19,8 @@ internal abstract record ReadBarsResult
 	/// The instrument the bars are of, as the data names it, or <c>null</c> if the data does not name it.
 	/// </param>
 	/// <param name="Timeframe">
-	/// The length of the bars: the timeframe they are resampled to, or, without one, the one the data names, or
-	/// <c>null</c> if the data does not name one.
+	/// The length of the bars: the timeframe they are resampled to, or, without one, the one the data names, or, when it
+	/// names none, the one stated, or <c>null</c> without one.
 	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
@@ -50,6 +50,19 @@ internal abstract record ReadBarsResult
 	public static ReadBarsResult InvalidTimeframe()
 	{
 		return new InvalidTimeframeResult();
+	}
+
+	/// <summary>
+	/// The timeframe stated of the data, the length of its bars, is not one.
+	/// </summary>
+	public sealed record InvalidDataTimeframeResult : ReadBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe of the data that is not one: an <see cref="InvalidDataTimeframeResult"/>.
+	/// </summary>
+	public static ReadBarsResult InvalidDataTimeframe()
+	{
+		return new InvalidDataTimeframeResult();
 	}
 
 	/// <summary>
@@ -95,5 +108,23 @@ internal abstract record ReadBarsResult
 	public static ReadBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe)
 	{
 		return new TimeframeNotMultipleOfDataResult(dataTimeframe);
+	}
+
+	/// <summary>
+	/// The timeframe stated of the data, the length of its bars, is not the one the data names.
+	/// </summary>
+	/// <param name="StatedTimeframe">The length of the bars, as stated.</param>
+	/// <param name="DataTimeframe">The length of the bars, as the data names it.</param>
+	public sealed record DataTimeframeMismatchResult(TimeSpan StatedTimeframe, TimeSpan DataTimeframe) : ReadBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of a timeframe stated of the data other than the one it names: a
+	/// <see cref="DataTimeframeMismatchResult"/>.
+	/// </summary>
+	/// <param name="statedTimeframe">The length of the bars, as stated.</param>
+	/// <param name="dataTimeframe">The length of the bars, as the data names it.</param>
+	public static ReadBarsResult DataTimeframeMismatch(TimeSpan statedTimeframe, TimeSpan dataTimeframe)
+	{
+		return new DataTimeframeMismatchResult(statedTimeframe, dataTimeframe);
 	}
 }

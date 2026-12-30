@@ -19,19 +19,30 @@ internal static class BarSteps
 	/// <param name="dataLocation">Where the historical data is.</param>
 	/// <param name="conventions">How the data writes what its format does not record, such as its clock.</param>
 	/// <param name="timeframe">The timeframe, as the user gave it, or <c>null</c> to read the bars as the data holds them.</param>
+	/// <param name="dataTimeframe">
+	/// The length of the bars of the data, as the user gave it, such as <c>1m</c>, for data naming none, or <c>null</c>
+	/// to take the one the data names, if any. It must be the one the data names, when it names one.
+	/// </param>
 	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
 	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
 	/// <returns>
-	/// The bars, read as they are enumerated, with the instrument the data names, or why there are none: a timeframe that is not one or an end time not after
-	/// the start time, found before the store is asked, or bars the store could not read.
+	/// The bars, read as they are enumerated, with the instrument the data names, or why there are none: a timeframe or
+	/// a timeframe of the data that is not one, or an end time not after the start time, found before the store is
+	/// asked, bars the store could not read, or, once it answers, a timeframe of the data other than the one it names,
+	/// or a timeframe that is not a whole multiple of the data's.
 	/// </returns>
 	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, DataConventions conventions,
-		string? timeframe, DateTime? startTime, DateTime? endTime)
+		string? timeframe, string? dataTimeframe, DateTime? startTime, DateTime? endTime)
 	{
 		Timeframe? parsedTimeframe = null;
 
 		if (timeframe is not null && !Timeframe.TryParse(timeframe, out parsedTimeframe))
 			return ReadBarsResult.InvalidTimeframe();
+
+		Timeframe? parsedDataTimeframe = null;
+
+		if (dataTimeframe is not null && !Timeframe.TryParse(dataTimeframe, out parsedDataTimeframe))
+			return ReadBarsResult.InvalidDataTimeframe();
 
 		if (startTime >= endTime)
 			return ReadBarsResult.InvalidTimeInterval();
@@ -41,7 +52,7 @@ internal static class BarSteps
 		switch (barStore.GetBars(dataLocation, interval, conventions))
 		{
 			case BarsResult.SuccessResult success:
-				return ResampleBars(success, parsedTimeframe);
+				return ResampleBars(success, parsedDataTimeframe?.Duration, parsedTimeframe);
 
 			case BarsResult.NotReadResult notRead:
 				return ReadBarsResult.BarsNotRead(ToBarsNotReadReason(notRead.Reason));
@@ -66,17 +77,26 @@ internal static class BarSteps
 		return new TimeInterval(start, end);
 	}
 
-	private static ReadBarsResult ResampleBars(BarsResult.SuccessResult data, Timeframe? timeframe)
+	/// <summary>
+	/// Resamples the bars of the data to a timeframe, if any, the data being of the timeframe it names, or, when it names
+	/// none, of the one stated, if any.
+	/// </summary>
+	private static ReadBarsResult ResampleBars(BarsResult.SuccessResult data, TimeSpan? statedDataTimeframe, Timeframe? timeframe)
 	{
 		// Checked before any bar is read, since the data names its timeframe at once.
-		if (timeframe is not null && data.Timeframe is TimeSpan dataTimeframe && !timeframe.IsMultipleOf(dataTimeframe))
-			return ReadBarsResult.TimeframeNotMultipleOfData(dataTimeframe);
+		if (statedDataTimeframe is not null && data.Timeframe is not null && statedDataTimeframe != data.Timeframe)
+			return ReadBarsResult.DataTimeframeMismatch(statedDataTimeframe.Value, data.Timeframe.Value);
+
+		TimeSpan? dataTimeframe = data.Timeframe ?? statedDataTimeframe;
+
+		if (timeframe is not null && dataTimeframe is TimeSpan barLength && !timeframe.IsMultipleOf(barLength))
+			return ReadBarsResult.TimeframeNotMultipleOfData(barLength);
 
 		IEnumerable<Bar> bars = data.Bars
 			.Select(x => new Bar(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
 		if (timeframe is null)
-			return ReadBarsResult.Success(data.Instrument, data.Timeframe, bars);
+			return ReadBarsResult.Success(data.Instrument, dataTimeframe, bars);
 
 		return ReadBarsResult.Success(data.Instrument, timeframe.Duration, timeframe.Resample(bars));
 	}
@@ -94,6 +114,8 @@ internal static class BarSteps
 			BarsFailure.SeveralInstruments => BarsNotReadReason.SeveralInstruments,
 			BarsFailure.SeveralTimeframes => BarsNotReadReason.SeveralTimeframes,
 			BarsFailure.UnsupportedClock => BarsNotReadReason.UnsupportedClock,
+			BarsFailure.ClockRequired => BarsNotReadReason.ClockRequired,
+			BarsFailure.PointSizeRequired => BarsNotReadReason.PointSizeRequired,
 			_ => throw new UnreachableException()
 		};
 	}
