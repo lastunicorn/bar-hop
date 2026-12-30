@@ -13,10 +13,10 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
 	/// Lists the bars of the historical data at the location given in the input, read with the bar store of the format
-	/// named in the input, resampled to the timeframe given in the input, if any, whose time is within the interval the
-	/// input bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
-	/// resampled, the bars listed are the resampled ones starting within the interval, each one made of all its bars,
-	/// even those after the end time.
+	/// named in the input, on the clock of the time zone named in the input, if any, resampled to the timeframe given
+	/// in the input, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the
+	/// input, if any, whatever the instrument the data names. When resampled, the bars listed are the resampled ones
+	/// starting within the interval, each one made of all its bars, even those after the end time.
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
@@ -26,7 +26,11 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
-		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
+		if (!FindConventions(input, out DataConventions? conventions, out result))
+			return result;
+
+		switch (BarSteps.ReadBars(barStore, input.DataLocation, conventions, input.Timeframe, input.StartTime,
+			input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
 				List<BarRow> rows = success.Bars
@@ -88,6 +92,32 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 			case FindStoreResult.FormatNotFoundResult formatNotFound:
 				barStore = null;
 				result = ListBarsResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+	private static bool FindConventions(ListBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
+		[NotNullWhen(false)] out ListBarsResult? result)
+	{
+		if (input.DataTimeZone is null)
+		{
+			conventions = DataConventions.None;
+			result = null;
+			return true;
+		}
+
+		switch (TimeZoneSteps.FindTimeZone(input.DataTimeZone))
+		{
+			case FindTimeZoneResult.SuccessResult success:
+				conventions = new DataConventions(success.TimeZone);
+				result = null;
+				return true;
+
+			case FindTimeZoneResult.TimeZoneNotFoundResult timeZoneNotFound:
+				conventions = null;
+				result = ListBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
 			default:

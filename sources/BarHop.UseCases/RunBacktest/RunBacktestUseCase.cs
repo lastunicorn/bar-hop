@@ -17,11 +17,11 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 {
 	/// <summary>
 	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given
-	/// in the input, read with the bar store of the format named in the input, resampled to the timeframe given in the
-	/// input, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
-	/// if any, whatever the instrument the data names. When resampled, the bars run on are the resampled ones starting
-	/// within the interval, each one made of all its bars, even those after the end time. The positions still open
-	/// after the last of them are closed at its close.
+	/// in the input, read with the bar store of the format named in the input, on the clock of the time zone named in
+	/// the input, if any, resampled to the timeframe given in the input, if any, whose time is within the interval the
+	/// input bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
+	/// resampled, the bars run on are the resampled ones starting within the interval, each one made of all its bars,
+	/// even those after the end time. The positions still open after the last of them are closed at its close.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
@@ -34,7 +34,10 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
-		if (!ReadBars(input, barStore, out ReadBarsResult.SuccessResult? data, out result))
+		if (!FindConventions(input, out DataConventions? conventions, out result))
+			return result;
+
+		if (!ReadBars(input, barStore, conventions, out ReadBarsResult.SuccessResult? data, out result))
 			return result;
 
 		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
@@ -98,10 +101,38 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		}
 	}
 
-	private static bool ReadBars(RunBacktestInput input, IBarStore barStore,
+	private static bool FindConventions(RunBacktestInput input, [NotNullWhen(true)] out DataConventions? conventions,
+		[NotNullWhen(false)] out RunBacktestResult? result)
+	{
+		if (input.DataTimeZone is null)
+		{
+			conventions = DataConventions.None;
+			result = null;
+			return true;
+		}
+
+		switch (TimeZoneSteps.FindTimeZone(input.DataTimeZone))
+		{
+			case FindTimeZoneResult.SuccessResult success:
+				conventions = new DataConventions(success.TimeZone);
+				result = null;
+				return true;
+
+			case FindTimeZoneResult.TimeZoneNotFoundResult timeZoneNotFound:
+				conventions = null;
+				result = RunBacktestResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static bool ReadBars(RunBacktestInput input, IBarStore barStore, DataConventions conventions,
 		[NotNullWhen(true)] out ReadBarsResult.SuccessResult? data, [NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		switch (BarSteps.ReadBars(barStore, input.DataLocation, input.Timeframe, input.StartTime, input.EndTime))
+		switch (BarSteps.ReadBars(barStore, input.DataLocation, conventions, input.Timeframe, input.StartTime,
+			input.EndTime))
 		{
 			case ReadBarsResult.SuccessResult success:
 				data = success;

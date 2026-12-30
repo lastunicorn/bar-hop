@@ -16,9 +16,10 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
-	/// data at the location given in the input, read with the bar store of the format named in the input: the periods
-	/// starting within the interval the input bounds, each one made of all its bars, even those after the end time,
-	/// taken to be of the symbol named in the input, if any, whatever the instrument the data names.
+	/// data at the location given in the input, read with the bar store of the format named in the input, on the clock
+	/// of the time zone named in the input, if any: the periods starting within the interval the input bounds, each one
+	/// made of all its bars, even those after the end time, taken to be of the symbol named in the input, if any,
+	/// whatever the instrument the data names.
 	/// </summary>
 	public ListSessionBarsResult Execute(ListSessionBarsInput input)
 	{
@@ -43,12 +44,15 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 		if (!FindStore(input, out IBarStore? barStore, out result))
 			return result;
 
+		if (!FindConventions(input, out DataConventions? conventions, out result))
+			return result;
+
 		if (input.StartTime >= input.EndTime)
 			return ListSessionBarsResult.InvalidTimeInterval();
 
 		TimeInterval interval = CreateInterval(sessions, input.StartTime, input.EndTime);
 
-		switch (barStore.GetBars(input.DataLocation, interval))
+		switch (barStore.GetBars(input.DataLocation, interval, conventions))
 		{
 			case BarsResult.SuccessResult success:
 				IEnumerable<Bar> bars = success.Bars
@@ -109,6 +113,33 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 			case FindStoreResult.FormatNotFoundResult formatNotFound:
 				barStore = null;
 				result = ListSessionBarsResult.FormatNotFound(formatNotFound.UnknownFormat, formatNotFound.KnownFormats);
+				return false;
+
+			default:
+				throw new UnreachableException();
+		}
+	}
+
+	private static bool FindConventions(ListSessionBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
+		[NotNullWhen(false)] out ListSessionBarsResult? result)
+	{
+		if (input.DataTimeZone is null)
+		{
+			conventions = DataConventions.None;
+			result = null;
+			return true;
+		}
+
+		switch (TimeZoneSteps.FindTimeZone(input.DataTimeZone))
+		{
+			case FindTimeZoneResult.SuccessResult success:
+				conventions = new DataConventions(success.TimeZone);
+				result = null;
+				return true;
+
+			case FindTimeZoneResult.TimeZoneNotFoundResult timeZoneNotFound:
+				conventions = null;
+				result = ListSessionBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
 			default:

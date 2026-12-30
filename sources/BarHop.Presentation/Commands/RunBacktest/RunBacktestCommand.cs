@@ -34,6 +34,13 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
+	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
+	/// </summary>
+	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+	public string? DataTimeZone { get; set; }
+
+	/// <summary>
 	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
 	/// data names.
 	/// </summary>
@@ -68,9 +75,11 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
-		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, SymbolName, Timeframe, StartTime, EndTime);
+		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, DataTimeZone, SymbolName, Timeframe,
+			StartTime, EndTime);
 		RunBacktestResult result = runBacktest.Execute(input);
 
-		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, Timeframe, result));
+		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, DataTimeZone, Timeframe,
+			result));
 	}
 }

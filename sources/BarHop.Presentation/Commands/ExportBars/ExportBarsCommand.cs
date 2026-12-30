@@ -27,6 +27,13 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
+	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
+	/// </summary>
+	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+	public string? DataTimeZone { get; set; }
+
+	/// <summary>
 	/// The timeframe to resample the bars to, or <c>null</c> to save them as the data holds them.
 	/// </summary>
 	[NamedParameter("timeframe", ShortName = 't', IsMandatory = false,
@@ -58,7 +65,7 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// The name of the format to save the bars in, or <c>null</c> to save them in the format they are read in.
 	/// </summary>
 	[NamedParameter("output-format", IsMandatory = false, DefaultValueText = "the format of the historical data",
-		Description = "The format to save the bars in, such as histdata or dukascopy: the name of a bar store.")]
+		Description = "The format to save the bars in, such as histdata or dukascopy: the name of a bar store. The bars are saved on its own clock, whatever --data-timezone.")]
 	public string? OutputFormat { get; set; }
 
 	/// <summary>
@@ -67,11 +74,11 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// </summary>
 	public Task<ExportBarsViewModel> Execute()
 	{
-		ExportBarsInput input = new(DataLocation, DataFormat, Timeframe, StartTime, EndTime, OutputLocation,
+		ExportBarsInput input = new(DataLocation, DataFormat, DataTimeZone, Timeframe, StartTime, EndTime, OutputLocation,
 			OutputFormat);
 		ExportBarsResult result = exportBars.Execute(input);
 
-		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, Timeframe, OutputLocation,
-			OutputFormat ?? DataFormat, result));
+		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, DataTimeZone, Timeframe,
+			OutputLocation, OutputFormat ?? DataFormat, result));
 	}
 }

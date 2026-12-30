@@ -11,7 +11,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// downloads write 16:00 from 2019, and 17:00 before. The clock changed between November 2018 and March 2019, while both
 /// clocks are at UTC-5, so that any time between them gives the same instants: 2019-01-01 is taken.
 /// </summary>
-internal static class HistDataClock
+internal sealed class HistDataClock : IDownloadClock
 {
 	/// <summary>
 	/// The time from which the clock is London's minus 5 hours, on the clock itself.
@@ -27,6 +27,15 @@ internal static class HistDataClock
 
 	private static readonly TimeZoneInfo LondonTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
+	private HistDataClock()
+	{
+	}
+
+	/// <summary>
+	/// The clock.
+	/// </summary>
+	public static HistDataClock Instance { get; } = new();
+
 	/// <summary>
 	/// Gives the instant, in UTC, that the clock reads as a time.
 	/// </summary>
@@ -37,7 +46,7 @@ internal static class HistDataClock
 	/// a Sunday morning before 2019, and on a Saturday evening from then on, when the FX market is closed, so that no
 	/// bar starts then.
 	/// </exception>
-	public static DateTime ToUtc(DateTime time, string path)
+	public DateTime ToUtc(DateTime time, string path)
 	{
 		(TimeZoneInfo timeZone, DateTime zoneTime) = ToZoneTime(time);
 
@@ -66,12 +75,19 @@ internal static class HistDataClock
 			: (LondonTimeZone, time + LondonLead);
 	}
 
+	/// <inheritdoc/>
+	public DateTime ToPeriodBoundary(DateTime time)
+	{
+		(TimeZoneInfo timeZone, DateTime zoneTime) = ToZoneTime(time);
+		return TimeZoneClock.ToFirstInstantReading(timeZone, zoneTime);
+	}
+
 	/// <summary>
 	/// Gives the time the clock reads at an instant, which <see cref="ToUtc"/> takes back to the instant, unless the
 	/// clock reads that time twice, as <see cref="ReadsTwice"/> tells.
 	/// </summary>
 	/// <param name="utcTime">The instant, in UTC.</param>
-	public static DateTime FromUtc(DateTime utcTime)
+	public DateTime FromUtc(DateTime utcTime)
 	{
 		DateTime instant = DateTime.SpecifyKind(utcTime, DateTimeKind.Utc);
 		DateTime newYorkTime = TimeZoneInfo.ConvertTimeFromUtc(instant, NewYorkTimeZone);
@@ -87,7 +103,7 @@ internal static class HistDataClock
 	/// saving time ends, so that <see cref="ToUtc"/> cannot tell which one it is.
 	/// </summary>
 	/// <param name="time">The time, on HistData's clock.</param>
-	public static bool ReadsTwice(DateTime time)
+	public bool ReadsTwice(DateTime time)
 	{
 		(TimeZoneInfo timeZone, DateTime zoneTime) = ToZoneTime(time);
 		return timeZone.IsAmbiguousTime(zoneTime);

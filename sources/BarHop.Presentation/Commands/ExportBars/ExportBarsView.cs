@@ -31,6 +31,10 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 					outputFormatNotFound.KnownFormats));
 				break;
 
+			case ExportBarsResult.TimeZoneNotFoundResult timeZoneNotFound:
+				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
+				break;
+
 			case ExportBarsResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -41,7 +45,8 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				break;
 
 			case ExportBarsResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
+					barsNotRead.Reason));
 				break;
 
 			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:

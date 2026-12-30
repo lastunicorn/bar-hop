@@ -9,12 +9,13 @@ namespace DustInTheWind.BarHop.Presentation.Commands;
 internal static class BarsNotReadMessage
 {
 	/// <summary>
-	/// Creates the message for the historical data at a location, read in a format.
+	/// Creates the message for the historical data at a location, read in a format, on a clock.
 	/// </summary>
 	/// <param name="dataLocation">Where the data is, as the user gave it.</param>
 	/// <param name="dataFormat">The name of the format the data was read in.</param>
+	/// <param name="dataTimeZone">The id of the time zone the data was read on, as given, or <c>null</c>.</param>
 	/// <param name="reason">Why its bars could not be read.</param>
-	public static string Create(string dataLocation, string dataFormat, BarsNotReadReason reason)
+	public static string Create(string dataLocation, string dataFormat, string? dataTimeZone, BarsNotReadReason reason)
 	{
 		return reason switch
 		{
@@ -25,6 +26,8 @@ internal static class BarsNotReadMessage
 				+ "file, or a folder, of one instrument.",
 			BarsNotReadReason.SeveralTimeframes => $"The historical data at '{dataLocation}' is of several timeframes. Give a "
 				+ "file, or a folder, of one timeframe.",
+			BarsNotReadReason.UnsupportedClock => $"The {dataFormat} format is not read on the clock of '{dataTimeZone}': "
+				+ "it writes its times on a clock of its own. Give no --data-timezone.",
 			_ => throw new UnreachableException()
 		};
 	}

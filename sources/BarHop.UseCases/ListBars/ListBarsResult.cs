@@ -95,6 +95,21 @@ public abstract record ListBarsResult
 	}
 
 	/// <summary>
+	/// The id of the time zone asked for, the clock of the data, is the id of no time zone.
+	/// </summary>
+	/// <param name="TimeZone">The id asked for, as it was given.</param>
+	public sealed record TimeZoneNotFoundResult(string TimeZone) : ListBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of an id that no time zone has: a <see cref="TimeZoneNotFoundResult"/>.
+	/// </summary>
+	/// <param name="timeZone">The id asked for, as it was given.</param>
+	public static ListBarsResult TimeZoneNotFound(string timeZone)
+	{
+		return new TimeZoneNotFoundResult(timeZone);
+	}
+
+	/// <summary>
 	/// The timeframe asked for is not one: not a whole number of minutes, hours or days followed by its unit, or not a
 	/// duration that divides a day.
 	/// </summary>

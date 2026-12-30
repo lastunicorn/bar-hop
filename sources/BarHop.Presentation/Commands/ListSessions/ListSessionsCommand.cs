@@ -58,7 +58,7 @@ public sealed class ListSessionsCommand(ListSessionsUseCase listSessions) : ICon
 	/// The id of the time zone to display the instants on the clock of, or <c>null</c> for UTC.
 	/// </summary>
 	[NamedParameter("timezone", ShortName = 't', IsMandatory = false, DefaultValueText = "UTC",
-		Description = "The time zone to display the start and the end of the sessions in, on the day given by --date, --yesterday, --today or --tomorrow, one of which it needs, case ignored: by its IANA id, such as Europe/Bucharest or America/New_York, or as a fixed offset from UTC, such as UTC+2 or UTC-05:30, which does not follow daylight saving time.")]
+		Description = "The time zone to display the start and the end of the sessions in, on the day given by --date, --yesterday, --today or --tomorrow, one of which it needs, case ignored: by its IANA id, such as Europe/Bucharest or America/New_York, as a fixed offset from UTC, such as UTC+2 or UTC-05:30, which does not follow daylight saving time, or as ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
 	public string? TimeZone { get; set; }
 
 	/// <summary>

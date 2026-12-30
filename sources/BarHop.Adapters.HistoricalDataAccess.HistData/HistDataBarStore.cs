@@ -15,8 +15,10 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// <para>
 /// The times of the bars are given in UTC. A download writes them on HistData's clock, which it does not record: New
 /// York's until 2019, and London's minus 5 hours from then on, which is New York's in most weeks, but an hour behind it
-/// in those where the American and the European dates of daylight saving time disagree. A time the clock skips or reads
-/// twice, when daylight saving time starts or ends, is malformed: the FX market is closed then.
+/// in those where the American and the European dates of daylight saving time disagree. Data written on another clock,
+/// as a broker's exports in HistData's format are, is read and saved on the clock its conventions name instead, any
+/// time zone, the period of each download being on that clock too. A time the clock skips or reads twice, when daylight
+/// saving time starts or ends, is malformed: the FX market is closed then.
 /// </para>
 /// <para>
 /// The location of the data is the path of the download or of the folder. The instrument of the data is the one the
@@ -35,7 +37,7 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// </para>
 /// <para>
 /// Bars are saved as a download, at a path named as HistData names its downloads, so that they are read back, its
-/// lines written through <see cref="MetaTraderCsvWriter"/>, with their times on HistData's clock and a volume of 0,
+/// lines written through <see cref="MetaTraderCsvWriter"/>, with their times on the clock of the data and a volume of 0,
 /// without their volumes and their spreads. The timeframe of the name must be that of the bars, when it is given, which
 /// a name without a fixed length, such as <c>MN1</c>, never is. Each bar must start within the period the name gives,
 /// and at a time the clock reads once, which a bar starting at midnight UTC on the last Sunday of October, from 2019,
@@ -46,25 +48,37 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 public sealed class HistDataBarStore : IBarStore
 {
 	/// <inheritdoc/>
-	public BarsResult GetBars(string location, TimeInterval interval)
+	public BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions)
 	{
+		IDownloadClock clock = CreateClock(conventions);
+
 		if (File.Exists(location))
-			return GetFileBars(location, interval);
+			return GetFileBars(location, interval, clock);
 
 		if (Directory.Exists(location))
-			return GetFolderBars(location, interval);
+			return GetFolderBars(location, interval, clock);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
 	}
 
-	private static BarsResult GetFileBars(string path, TimeInterval interval)
+	/// <summary>
+	/// The clock the conventions name, or HistData's own without one.
+	/// </summary>
+	private static IDownloadClock CreateClock(DataConventions conventions)
+	{
+		return conventions.Clock is null
+			? HistDataClock.Instance
+			: new TimeZoneClock(conventions.Clock);
+	}
+
+	private static BarsResult GetFileBars(string path, TimeInterval interval, IDownloadClock clock)
 	{
 		HistDataFile? file = HistDataFile.Parse(path);
 		if (file is null)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		IEnumerable<BarDto> bars = file.Overlaps(interval)
-			? ReadDownload(file, interval)
+		IEnumerable<BarDto> bars = file.Overlaps(interval, clock)
+			? ReadDownload(file, interval, clock)
 			: [];
 
 		return BarsResult.Success(file.Instrument, file.TimeframeDuration, bars);
@@ -74,13 +88,13 @@ public sealed class HistDataBarStore : IBarStore
 	/// Reads the bars of a download whose time is within the interval, with their times in UTC, and without the volume
 	/// of its last column.
 	/// </summary>
-	private static IEnumerable<BarDto> ReadDownload(HistDataFile file, TimeInterval interval)
+	private static IEnumerable<BarDto> ReadDownload(HistDataFile file, TimeInterval interval, IDownloadClock clock)
 	{
 		using StreamReader reader = File.OpenText(file.Path);
 
 		foreach (MetaTraderRecord record in MetaTraderCsvReader.ReadRecords(reader, file.Path))
 		{
-			DateTime time = HistDataClock.ToUtc(record.Time, file.Path);
+			DateTime time = clock.ToUtc(record.Time, file.Path);
 
 			if (!interval.Contains(time))
 				continue;
@@ -89,7 +103,7 @@ public sealed class HistDataBarStore : IBarStore
 		}
 	}
 
-	private static BarsResult GetFolderBars(string path, TimeInterval interval)
+	private static BarsResult GetFolderBars(string path, TimeInterval interval, IDownloadClock clock)
 	{
 		EnumerationOptions options = new() { RecurseSubdirectories = true };
 
@@ -122,14 +136,15 @@ public sealed class HistDataBarStore : IBarStore
 			return BarsResult.NotRead(BarsFailure.SeveralTimeframes);
 
 		IEnumerable<BarDto> bars = files
-			.Where(x => x.Overlaps(interval))
-			.SelectMany(x => ReadDownload(x, interval));
+			.Where(x => x.Overlaps(interval, clock))
+			.SelectMany(x => ReadDownload(x, interval, clock));
 
 		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, bars);
 	}
 
 	/// <inheritdoc/>
-	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars,
+		DataConventions conventions)
 	{
 		HistDataFile? file = HistDataFile.Parse(location);
 		if (file is null)
@@ -152,7 +167,7 @@ public sealed class HistDataBarStore : IBarStore
 
 		try
 		{
-			SaveBarsResult result = WriteDownload(writer, file, bars);
+			SaveBarsResult result = WriteDownload(writer, file, bars, CreateClock(conventions));
 			writer.Dispose();
 
 			isSaved = result is SaveBarsResult.SuccessResult;
@@ -168,21 +183,22 @@ public sealed class HistDataBarStore : IBarStore
 	}
 
 	/// <summary>
-	/// Writes the lines of a download, with the times of the bars on HistData's clock, the volume of its last column at
-	/// 0 and its lines ended by a line feed, as HistData's downloads have them.
+	/// Writes the lines of a download, with the times of the bars on the clock of the data, the volume of its last column
+	/// at 0 and its lines ended by a line feed, as HistData's downloads have them.
 	/// </summary>
-	private static SaveBarsResult WriteDownload(TextWriter writer, HistDataFile file, IEnumerable<BarDto> bars)
+	private static SaveBarsResult WriteDownload(TextWriter writer, HistDataFile file, IEnumerable<BarDto> bars,
+		IDownloadClock clock)
 	{
 		int barCount = 0;
 
 		foreach (BarDto bar in bars)
 		{
-			DateTime time = HistDataClock.FromUtc(bar.Time);
+			DateTime time = clock.FromUtc(bar.Time);
 
 			if (!file.IsWithinPeriod(time))
 				return SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod);
 
-			if (HistDataClock.ReadsTwice(time))
+			if (clock.ReadsTwice(time))
 				return SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime);
 
 			MetaTraderRecord record = new(time, bar.Open, bar.High, bar.Low, bar.Close, 0, null, null);

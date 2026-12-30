@@ -89,12 +89,17 @@ public sealed class FakeBarStoreTests : BarStoreContract
 		return location;
 	}
 
+	/// <summary>
+	/// Any clock: the fake keeps the times in UTC, whatever the clock.
+	/// </summary>
+	protected override TimeZoneInfo SupportedClock => TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest");
+
 	[Fact]
 	public void RecordsTheLocationsAndTheIntervalsItWasAskedFor()
 	{
 		TimeInterval january = new(new DateTime(2026, 1, 1, 0, 0, 0), new DateTime(2026, 2, 1, 0, 0, 0));
-		fakeBarStore.GetBars("first", TimeInterval.Unbounded);
-		fakeBarStore.GetBars("second", january);
+		fakeBarStore.GetBars("first", TimeInterval.Unbounded, DataConventions.None);
+		fakeBarStore.GetBars("second", january, DataConventions.None);
 
 		BarsRequest[] expectedRequests =
 		[
@@ -105,11 +110,52 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	}
 
 	[Fact]
+	public void RecordsTheConventionsItWasAskedWith()
+	{
+		DataConventions londonClock = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/London"));
+		fakeBarStore.GetBars("first", TimeInterval.Unbounded, londonClock);
+
+		Assert.Equal([new BarsRequest("first", TimeInterval.Unbounded, londonClock)], fakeBarStore.Requests);
+	}
+
+	[Fact]
+	public void ReturnsUnsupportedClockForAClockAtALocationRefusingClocks()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+		fakeBarStore.RefuseClocks("bars");
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, new DataConventions(TimeZoneInfo.Utc));
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.UnsupportedClock), result);
+	}
+
+	[Fact]
+	public void GivesTheBarsOfALocationRefusingClocksOnItsFormatsOwnClock()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+		fakeBarStore.RefuseClocks("bars");
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None);
+
+		Assert.Equal([Bar], Assert.IsType<BarsResult.SuccessResult>(result).Bars);
+	}
+
+	[Fact]
+	public void ReturnsUnsupportedClockForSavingOnAClockAtALocationRefusingClocks()
+	{
+		fakeBarStore.RefuseClocks("saved");
+
+		SaveBarsResult result = fakeBarStore.SaveBars("saved", null, [Bar], new DataConventions(TimeZoneInfo.Utc));
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnsupportedClock), result);
+	}
+
+	[Fact]
 	public void GivesNoInstrumentForDataKeptWithoutOne()
 	{
 		fakeBarStore.Store("bars", [Bar]);
 
-		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
@@ -120,7 +166,7 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	{
 		fakeBarStore.Store("bars", [Bar]);
 
-		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Null(success.Timeframe);
@@ -131,7 +177,7 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	{
 		fakeBarStore.StoreMalformed("malformed", [Bar]);
 
-		BarsResult result = fakeBarStore.GetBars("malformed", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("malformed", TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		using IEnumerator<BarDto> bars = success.Bars.GetEnumerator();
@@ -144,9 +190,9 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	public void GivesBackTheVolumesAndTheSpreadsItSaved()
 	{
 		BarDto barWithVolumesAndSpread = Bar with { TickVolume = 42, RealVolume = 1500, Spread = 0.000025m };
-		fakeBarStore.SaveBars("saved", null, [barWithVolumesAndSpread]);
+		fakeBarStore.SaveBars("saved", null, [barWithVolumesAndSpread], DataConventions.None);
 
-		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([barWithVolumesAndSpread], success.Bars);
@@ -155,9 +201,9 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	[Fact]
 	public void GivesBackTheTimeframeItSavedBarsWithAtALocationNamingNone()
 	{
-		fakeBarStore.SaveBars("saved", TimeSpan.FromMinutes(5), [Bar]);
+		fakeBarStore.SaveBars("saved", TimeSpan.FromMinutes(5), [Bar], DataConventions.None);
 
-		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded);
+		BarsResult result = fakeBarStore.GetBars("saved", TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromMinutes(5), success.Timeframe);
@@ -168,7 +214,7 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	{
 		fakeBarStore.RefuseSaving("eurusd", SaveBarsFailure.BarOutsidePeriod);
 
-		SaveBarsResult result = fakeBarStore.SaveBars("eurusd", null, [Bar]);
+		SaveBarsResult result = fakeBarStore.SaveBars("eurusd", null, [Bar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}

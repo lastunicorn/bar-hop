@@ -153,6 +153,19 @@ public sealed class ListSessionsUseCaseTests
 	}
 
 	[Theory]
+	[InlineData("ny-close")]
+	[InlineData("NY-Close")]
+	public void GivesTheInstantsOnNewYorkCloseTimeForNyCloseIgnoringCase(string timeZone)
+	{
+		ListSessionsResult result = useCase.Execute(new ListSessionsInput(StartDay.OnDate(WinterDay), ["London"], timeZone));
+
+		// London opens at 08:00 UTC in winter, 10:00 on New York close time, at UTC+2.
+		ListSessionsResult.SuccessResult success = Assert.IsType<ListSessionsResult.SuccessResult>(result);
+		Assert.Equal("ny-close", success.TimeZone);
+		Assert.Equal(ZoneTime(2026, 1, 15, 10, 0), success.Sessions[0].Start);
+	}
+
+	[Theory]
 	[InlineData("UTC+15")]
 	[InlineData("UTC+14:30")]
 	[InlineData("UTC+2:7")]

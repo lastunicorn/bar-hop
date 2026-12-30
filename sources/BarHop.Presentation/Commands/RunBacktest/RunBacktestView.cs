@@ -42,6 +42,10 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
 				break;
 
+			case RunBacktestResult.TimeZoneNotFoundResult timeZoneNotFound:
+				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
+				break;
+
 			case RunBacktestResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -52,7 +56,8 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				break;
 
 			case RunBacktestResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
+					barsNotRead.Reason));
 				break;
 
 			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:

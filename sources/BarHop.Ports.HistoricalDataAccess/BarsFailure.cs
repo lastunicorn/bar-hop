@@ -26,5 +26,11 @@ public enum BarsFailure
 	/// The data at the location names several timeframes, such as a folder holding the one-minute and the five-minute
 	/// bars of an instrument, whose bars do not make one series.
 	/// </summary>
-	SeveralTimeframes
+	SeveralTimeframes,
+
+	/// <summary>
+	/// The store does not read its format on the clock asked for, such as a format whose times are in UTC, which is
+	/// read on no other clock.
+	/// </summary>
+	UnsupportedClock
 }

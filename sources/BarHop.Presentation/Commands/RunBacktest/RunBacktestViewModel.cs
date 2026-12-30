@@ -9,16 +9,19 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// <param name="StrategyName">The name of the strategy asked for, as the user gave it.</param>
 /// <param name="DataLocation">Where the historical data is, as the user gave it.</param>
 /// <param name="DataFormat">The name of the format the historical data is in, as the user gave it.</param>
+/// <param name="DataTimeZone">
+/// The id of the time zone the historical data writes its times on, as the user gave it, or <c>null</c> for none.
+/// </param>
 /// <param name="Timeframe">The timeframe the bars were to be resampled to, as the user gave it, or <c>null</c>.</param>
 /// <param name="Result">The outcome of the backtest.</param>
 public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, string DataFormat,
-	string? Timeframe, RunBacktestResult Result) : IHasExitCode
+	string? DataTimeZone, string? Timeframe, RunBacktestResult Result) : IHasExitCode
 {
 	/// <summary>
 	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, no bar
-	/// store has the format given, the timeframe is not one, the end time is not after the start time, the bars of the
-	/// historical data could not be read, or the timeframe is not a whole multiple of the data's, and 0 when the
-	/// backtest ran, even with a warning.
+	/// store has the format given, no time zone has the id given, the timeframe is not one, the end time is not after
+	/// the start time, the bars of the historical data could not be read, or the timeframe is not a whole multiple of
+	/// the data's, and 0 when the backtest ran, even with a warning.
 	/// </summary>
 	public int ExitCode => Result is RunBacktestResult.SuccessResult ? 0 : 1;
 }

@@ -31,6 +31,13 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	public string DataFormat { get; set; } = DefaultDataFormat.Name;
 
 	/// <summary>
+	/// The id of the time zone the historical data writes its times on, or <c>null</c> for the format's own clock.
+	/// </summary>
+	[NamedParameter("data-timezone", IsMandatory = false, DefaultValueText = "the format's own clock",
+		Description = "The clock the historical data writes its times on, case ignored: an IANA time zone, such as America/New_York, an offset from UTC, such as UTC+2, or ny-close, the New York close time many MetaTrader servers run on: New York's plus 7 hours, midnight at 17:00 in New York.")]
+	public string? DataTimeZone { get; set; }
+
+	/// <summary>
 	/// The name of the symbol the data is of, whatever the instrument the data names, or <c>null</c> to take the one the
 	/// data names.
 	/// </summary>
@@ -74,9 +81,10 @@ public sealed class ListSessionBarsCommand(ListSessionBarsUseCase listSessionBar
 	/// </summary>
 	public Task<ListSessionBarsViewModel> Execute()
 	{
-		ListSessionBarsInput input = new(DataLocation, DataFormat, SymbolName, SessionNames, StartTime, EndTime);
+		ListSessionBarsInput input = new(DataLocation, DataFormat, DataTimeZone, SymbolName, SessionNames, StartTime,
+			EndTime);
 		ListSessionBarsResult result = listSessionBars.Execute(input);
 
-		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, DataFormat, GroupBy, result));
+		return Task.FromResult(new ListSessionBarsViewModel(DataLocation, DataFormat, DataTimeZone, GroupBy, result));
 	}
 }

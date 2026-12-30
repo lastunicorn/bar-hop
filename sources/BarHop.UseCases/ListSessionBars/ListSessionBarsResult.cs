@@ -117,6 +117,21 @@ public abstract record ListSessionBarsResult
 	}
 
 	/// <summary>
+	/// The id of the time zone asked for, the clock of the data, is the id of no time zone.
+	/// </summary>
+	/// <param name="TimeZone">The id asked for, as it was given.</param>
+	public sealed record TimeZoneNotFoundResult(string TimeZone) : ListSessionBarsResult;
+
+	/// <summary>
+	/// Creates the outcome of an id that no time zone has: a <see cref="TimeZoneNotFoundResult"/>.
+	/// </summary>
+	/// <param name="timeZone">The id asked for, as it was given.</param>
+	public static ListSessionBarsResult TimeZoneNotFound(string timeZone)
+	{
+		return new TimeZoneNotFoundResult(timeZone);
+	}
+
+	/// <summary>
 	/// The end time asked for is not after the start time, so that no time is within the interval they bound.
 	/// </summary>
 	public sealed record InvalidTimeIntervalResult : ListSessionBarsResult;

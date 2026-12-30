@@ -17,13 +17,13 @@ public interface IBarStore
 	/// enumerated, so a caller enumerates them once. They come in the order the data holds them, which is chronological
 	/// for well-formed data, with the prices it records: nothing is sorted, deduplicated or repaired, so the data's own
 	/// anomalies reach the caller, and each bar is kept or left out by its own time, wherever it is in the data. The
-	/// times are in UTC, whatever the clock the data records them on. A volume or a spread the data does not record is
-	/// <c>null</c>, and a spread is in the unit of the prices. Data without bars in the interval gives none. The
-	/// instrument the data is of is given as the data names it, as a file name does, or not at all when the data does
-	/// not name it, and data naming several is not read. So is the timeframe of its bars, their length: it is given as
-	/// the data names it, without checking that the bars are that long, or not at all when the data does not name one,
-	/// or names one without a fixed length, such as a month, and data naming several is not read. Like whether there is
-	/// data, both are known at once, whatever the interval.
+	/// times are in UTC, taken from the clock the conventions name, or from the format's own. A volume or a spread the
+	/// data does not record is <c>null</c>, and a spread is in the unit of the prices. Data without bars in the
+	/// interval gives none. The instrument the data is of is given as the data names it, as a file name does, or not at
+	/// all when the data does not name it, and data naming several is not read. So is the timeframe of its bars, their
+	/// length: it is given as the data names it, without checking that the bars are that long, or not at all when the
+	/// data does not name one, or names one without a fixed length, such as a month, and data naming several is not
+	/// read. Like whether there is data, both are known at once, whatever the interval.
 	/// </summary>
 	/// <param name="location">
 	/// Where the data is, in the form the store understands: the path of a file or a folder, a table, the key of a data
@@ -34,15 +34,20 @@ public interface IBarStore
 	/// The interval the time of each bar given is within, or <see cref="TimeInterval.Unbounded"/> for every bar. The
 	/// store may skip, unread, the data it knows to be outside it.
 	/// </param>
+	/// <param name="conventions">
+	/// How the data writes what its format does not record: the clock of its times, or <see cref="DataConventions.None"/>
+	/// for the format's own.
+	/// </param>
 	/// <returns>
 	/// The bars, as plain data, for the caller to turn into the domain's bars, with the instrument and the timeframe the
-	/// data names, or why there are none: nothing at the location, nothing there in a format the store reads, or data
-	/// naming several instruments, or several timeframes.
+	/// data names, or why there are none: nothing at the location, nothing there in a format the store reads, data
+	/// naming several instruments, or several timeframes, or a clock the store does not read its format on.
 	/// </returns>
 	/// <exception cref="InvalidDataException">
-	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure.
+	/// While the bars are enumerated: the data turned out to be malformed, which is not an expected failure, as is a
+	/// time the clock of the data skips, or reads twice, when daylight saving time starts or ends.
 	/// </exception>
-	BarsResult GetBars(string location, TimeInterval interval);
+	BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions);
 
 	/// <summary>
 	/// Saves bars as historical data at a location where there is nothing yet, in the store's format, synchronously,
@@ -61,10 +66,15 @@ public interface IBarStore
 	/// any location takes, giving the bars back with the timeframe it names, if any.
 	/// </param>
 	/// <param name="bars">The bars, as plain data, which the caller made from the domain's bars.</param>
+	/// <param name="conventions">
+	/// How to write what the format does not record: the clock to write the times on, so that <see cref="GetBars"/>
+	/// given that clock reads them back, or <see cref="DataConventions.None"/> for the format's own.
+	/// </param>
 	/// <returns>
-	/// The number of bars saved, or why they were not: a location the store does not save its format at, one naming
-	/// another timeframe than the bars', something there already, or a bar the location or the format cannot hold.
+	/// The number of bars saved, or why they were not: a clock the store does not save its format on, a location the
+	/// store does not save its format at, one naming another timeframe than the bars', something there already, or a bar
+	/// the location or the format cannot hold.
 	/// </returns>
 	/// <exception cref="IOException">The data could not be written, as on a full disk.</exception>
-	SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars);
+	SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars, DataConventions conventions);
 }

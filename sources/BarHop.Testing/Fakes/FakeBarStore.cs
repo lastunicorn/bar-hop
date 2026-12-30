@@ -24,7 +24,12 @@ public sealed class FakeBarStore : IBarStore
 	private readonly Dictionary<string, TimeSpan> timeframesByLocation = [];
 
 	/// <summary>
-	/// The locations and the intervals the bars were asked for, in the order they were asked.
+	/// The locations read and saved on the format's own clock only, through <see cref="RefuseClocks"/>.
+	/// </summary>
+	private readonly HashSet<string> ownClockLocations = [];
+
+	/// <summary>
+	/// The locations, the intervals and the conventions the bars were asked for, in the order they were asked.
 	/// </summary>
 	public List<BarsRequest> Requests { get; } = [];
 
@@ -110,10 +115,26 @@ public sealed class FakeBarStore : IBarStore
 		timeframesByLocation[location] = timeframe;
 	}
 
-	/// <inheritdoc/>
-	public BarsResult GetBars(string location, TimeInterval interval)
+	/// <summary>
+	/// Makes a location read and saved on the format's own clock only, as Dukascopy's exports are, so that
+	/// <see cref="GetBars"/> and <see cref="SaveBars"/> refuse any clock there with <c>UnsupportedClock</c>.
+	/// </summary>
+	/// <param name="location">The location.</param>
+	public void RefuseClocks(string location)
 	{
-		Requests.Add(new BarsRequest(location, interval));
+		ownClockLocations.Add(location);
+	}
+
+	/// <summary>
+	/// Gives the bars kept at the location within the interval, recording what was asked. Their times are kept in UTC,
+	/// so that the clock of the conventions changes nothing, but at a location refused through <see cref="RefuseClocks"/>.
+	/// </summary>
+	public BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions)
+	{
+		Requests.Add(new BarsRequest(location, interval, conventions));
+
+		if (conventions.Clock is not null && ownClockLocations.Contains(location))
+			return BarsResult.NotRead(BarsFailure.UnsupportedClock);
 
 		if (!resultsByLocation.TryGetValue(location, out BarsResult? result))
 			return BarsResult.NotRead(BarsFailure.NotFound);
@@ -130,11 +151,16 @@ public sealed class FakeBarStore : IBarStore
 	/// <summary>
 	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
 	/// back, naming no instrument, and with their timeframe, the one given, or the one the location names, through
-	/// <see cref="NameTimeframe"/>. It refuses a location refused through <see cref="RefuseSaving"/>, one naming
-	/// another timeframe than the one given, and one that holds data already.
+	/// <see cref="NameTimeframe"/>, whatever the clock of the conventions. It refuses a clock at a location refused
+	/// through <see cref="RefuseClocks"/>, a location refused through <see cref="RefuseSaving"/>, one naming another
+	/// timeframe than the one given, and one that holds data already.
 	/// </summary>
-	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars,
+		DataConventions conventions)
 	{
+		if (conventions.Clock is not null && ownClockLocations.Contains(location))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.UnsupportedClock);
+
 		if (saveFailuresByLocation.TryGetValue(location, out SaveBarsFailure failure))
 			return SaveBarsResult.NotSaved(failure);
 

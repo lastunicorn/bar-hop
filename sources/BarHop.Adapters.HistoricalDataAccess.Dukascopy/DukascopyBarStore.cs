@@ -5,11 +5,12 @@ using DustInTheWind.BarHop.Ports.HistoricalDataAccess;
 namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 
 /// <summary>
-/// The bars of Dukascopy exports, the CSV files dukascopy-node downloads: those of one export, whichever side it
-/// holds, or those of every bid export under a folder, searched recursively, each bar with the spread the export of
-/// the other side gives. An export holds the prices of one side, bid or ask, of one instrument over one period, one
-/// row per bar: <c>timestamp,open,high,low,close</c>, plus <c>volume</c> when downloaded with volumes, which is
-/// ignored, so the bars have no volumes. The timestamp is the time the bar starts, in epoch milliseconds, UTC.
+/// The bars of Dukascopy exports, the CSV files dukascopy-node downloads: those of one export, whichever side it holds,
+/// or those of every bid export under a folder, searched recursively, each bar with the spread the export of the other
+/// side gives. An export holds the prices of one side, bid or ask, of one instrument over one period, one row per bar:
+/// <c>timestamp,open,high,low,close</c>, plus <c>volume</c> when downloaded with volumes, which is ignored, so the bars
+/// have no volumes. The timestamp is the time the bar starts, in epoch milliseconds, UTC, so the exports are read and
+/// saved on no other clock: one whose time is not UTC's all year is refused.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -53,8 +54,11 @@ public sealed class DukascopyBarStore : IBarStore
 	private static readonly string[] RequiredColumns = ["timestamp", "open", "high", "low", "close"];
 
 	/// <inheritdoc/>
-	public BarsResult GetBars(string location, TimeInterval interval)
+	public BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions)
 	{
+		if (!IsUtc(conventions.Clock))
+			return BarsResult.NotRead(BarsFailure.UnsupportedClock);
+
 		if (File.Exists(location))
 			return GetFileBars(location, interval);
 
@@ -62,6 +66,15 @@ public sealed class DukascopyBarStore : IBarStore
 			return GetFolderBars(location, interval);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
+	}
+
+	/// <summary>
+	/// Tells whether a clock is the exports' own, UTC: no clock, or one at no offset from UTC, without daylight saving
+	/// time.
+	/// </summary>
+	private static bool IsUtc(TimeZoneInfo? clock)
+	{
+		return clock is null || (clock.BaseUtcOffset == TimeSpan.Zero && !clock.SupportsDaylightSavingTime);
 	}
 
 	private static BarsResult GetFileBars(string path, TimeInterval interval)
@@ -280,8 +293,12 @@ public sealed class DukascopyBarStore : IBarStore
 	}
 
 	/// <inheritdoc/>
-	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars)
+	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars,
+		DataConventions conventions)
 	{
+		if (!IsUtc(conventions.Clock))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.UnsupportedClock);
+
 		DukascopyFile? file = DukascopyFile.Parse(location);
 		if (file is null)
 			return SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat);

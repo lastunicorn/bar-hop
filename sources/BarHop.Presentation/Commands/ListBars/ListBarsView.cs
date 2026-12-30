@@ -37,6 +37,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				WriteError(FormatNotFoundMessage.Create(formatNotFound.UnknownFormat, formatNotFound.KnownFormats));
 				break;
 
+			case ListBarsResult.TimeZoneNotFoundResult timeZoneNotFound:
+				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
+				break;
+
 			case ListBarsResult.InvalidTimeframeResult:
 				WriteError(InvalidTimeframeMessage.Create(viewModel.Timeframe));
 				break;
@@ -47,7 +51,8 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				break;
 
 			case ListBarsResult.BarsNotReadResult barsNotRead:
-				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, barsNotRead.Reason));
+				WriteError(BarsNotReadMessage.Create(viewModel.DataLocation, viewModel.DataFormat, viewModel.DataTimeZone,
+					barsNotRead.Reason));
 				break;
 
 			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:

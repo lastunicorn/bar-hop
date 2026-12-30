@@ -33,5 +33,11 @@ public enum SaveBarsFailure
 	/// The location names a timeframe, as a file named after the length of its bars does, and the bars are of another
 	/// one, so that they would be read back as bars of the wrong length.
 	/// </summary>
-	TimeframeMismatch
+	TimeframeMismatch,
+
+	/// <summary>
+	/// The store does not save its format on the clock asked for, such as a format whose times are in UTC, which is
+	/// written on no other clock.
+	/// </summary>
+	UnsupportedClock
 }

@@ -17,6 +17,7 @@ internal static class BarSteps
 	/// </summary>
 	/// <param name="barStore">The store the bars are read from.</param>
 	/// <param name="dataLocation">Where the historical data is.</param>
+	/// <param name="conventions">How the data writes what its format does not record, such as its clock.</param>
 	/// <param name="timeframe">The timeframe, as the user gave it, or <c>null</c> to read the bars as the data holds them.</param>
 	/// <param name="startTime">The first time a bar may start at, or <c>null</c> to read from the first bar.</param>
 	/// <param name="endTime">The time from which the bars are no longer read, or <c>null</c> to read to the last bar.</param>
@@ -24,8 +25,8 @@ internal static class BarSteps
 	/// The bars, read as they are enumerated, with the instrument the data names, or why there are none: a timeframe that is not one or an end time not after
 	/// the start time, found before the store is asked, or bars the store could not read.
 	/// </returns>
-	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, string? timeframe, DateTime? startTime,
-		DateTime? endTime)
+	public static ReadBarsResult ReadBars(IBarStore barStore, string dataLocation, DataConventions conventions,
+		string? timeframe, DateTime? startTime, DateTime? endTime)
 	{
 		Timeframe? parsedTimeframe = null;
 
@@ -37,7 +38,7 @@ internal static class BarSteps
 
 		TimeInterval interval = CreateInterval(parsedTimeframe, startTime, endTime);
 
-		switch (barStore.GetBars(dataLocation, interval))
+		switch (barStore.GetBars(dataLocation, interval, conventions))
 		{
 			case BarsResult.SuccessResult success:
 				return ResampleBars(success, parsedTimeframe);
@@ -92,6 +93,7 @@ internal static class BarSteps
 			BarsFailure.UnknownFormat => BarsNotReadReason.UnknownFormat,
 			BarsFailure.SeveralInstruments => BarsNotReadReason.SeveralInstruments,
 			BarsFailure.SeveralTimeframes => BarsNotReadReason.SeveralTimeframes,
+			BarsFailure.UnsupportedClock => BarsNotReadReason.UnsupportedClock,
 			_ => throw new UnreachableException()
 		};
 	}

@@ -24,5 +24,10 @@ public enum BarsNotReadReason
 	/// <summary>
 	/// The data at the location names several timeframes, whose bars do not make one series.
 	/// </summary>
-	SeveralTimeframes
+	SeveralTimeframes,
+
+	/// <summary>
+	/// The store of the format does not read its data on the clock asked for, such as a format whose times are in UTC.
+	/// </summary>
+	UnsupportedClock
 }

@@ -185,6 +185,12 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		return Path.Combine(directory.FullName, "eurusd.csv");
 	}
 
+	/// <summary>
+	/// New York's clock, which HistData's matches until 2019 only, and on which a broker's exports in HistData's format
+	/// may be written.
+	/// </summary>
+	protected override TimeZoneInfo SupportedClock => NewYorkTimeZone;
+
 	[Theory]
 	[InlineData("2018.01.15", "10:00", "2018-01-15 15:00")] // Winter.
 	[InlineData("2018.03.12", "10:00", "2018-03-12 14:00")] // New York on summer time, London not yet: New York's clock.
@@ -196,7 +202,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto bar = Assert.Single(success.Bars);
@@ -211,7 +217,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
@@ -225,10 +231,57 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Theory]
+	[InlineData("America/New_York", "2026.03.12", "10:00", "2026-03-12 14:00")] // New York on summer time, London not yet.
+	[InlineData("Europe/Bucharest", "2026.01.05", "10:00", "2026-01-05 08:00")]
+	[InlineData("UTC", "2026.01.05", "10:00", "2026-01-05 10:00")]
+	public void GivesTheTimesInUtcFromTheClockOfTheConventionsInPlaceOfHistDatas(string timeZoneId, string date, string timeOfDay,
+		string expectedTime)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
+		HistDataBarStore barStore = new();
+		DataConventions conventions = new(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, conventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto bar = Assert.Single(success.Bars);
+		Assert.Equal(DateTime.ParseExact(expectedTime, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), bar.Time);
+	}
+
+	[Theory]
+	[InlineData("2026.03.08", "02:30")] // New York's clock goes from 02:00 to 03:00.
+	[InlineData("2026.11.01", "01:30")] // New York's clock goes back from 02:00 to 01:00.
+	public void ThrowsInvalidDataExceptionForATimeTheClockOfTheConventionsSkipsOrReadsTwice(string date, string timeOfDay)
+	{
+		string location = WriteFile($"DAT_MT_EURUSD_M1_{date[..4]}.csv", [$"{date},{timeOfDay},1.1,1.1,1.1,1.1,0"]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, new DataConventions(NewYorkTimeZone));
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
+	}
+
+	[Fact]
+	public void ReadsADownloadWhosePeriodStartsAtAMidnightTheClockOfTheConventionsSkips()
+	{
+		// Paraguay's clock went from 00:00 to 01:00 on 2023-10-01, so that October started at 01:00 there, 04:00 UTC.
+		string location = WriteFile("DAT_MT_EURUSD_M1_202310.csv", ["2023.10.01,01:00,1.1,1.1,1.1,1.1,0"]);
+		HistDataBarStore barStore = new();
+		DataConventions conventions = new(TimeZoneInfo.FindSystemTimeZoneById("America/Asuncion"));
+
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2023, 10, 1, 4, 0, 0), null), conventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto firstBarOfOctober = new(new DateTime(2023, 10, 1, 4, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
+		Assert.Equal([firstBarOfOctober], success.Bars);
 	}
 
 	[Fact]
@@ -237,7 +290,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(JanuaryDownloadName, ["2026.01.05,10:00,1.10000,1.10020,1.09990,1.10010,25"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -252,7 +305,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(fileName, [JanuaryLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -265,7 +318,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile(Path.Combine("c", "DAT_MT_EURUSD_M1_2025.csv"), ["2025.06.02,10:00,1.1,1.1,1.1,1.1,0"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto juneBar = new(new DateTime(2025, 6, 2, 14, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
@@ -280,7 +333,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile("DAT_MT_GBPUSD_M1_202601.txt", ["HistData.com (c) 2012"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
@@ -298,7 +351,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile($"DAT_MT_EURUSD_{timeframe}_2026.csv", [JanuaryLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromMinutes(expectedMinutes), success.Timeframe);
@@ -310,7 +363,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile("DAT_MT_EURUSD_MN1_2026.csv", [JanuaryLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Null(success.Timeframe);
@@ -324,7 +377,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile("DAT_MT_EURUSD_M5_202601.txt", ["HistData.com (c) 2012"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
@@ -338,7 +391,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile("notes.csv", ["Not a download."]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -351,7 +404,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile("notes.csv", ["Not a download."]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.UnknownFormat), result);
 	}
@@ -363,7 +416,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile(FebruaryDownloadName, [MalformedLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(null, FebruaryStart));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(null, FebruaryStart), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([JanuaryBar], success.Bars);
@@ -376,7 +429,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		WriteFile(FebruaryDownloadName, [FebruaryLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(FebruaryStart, null));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(FebruaryStart, null), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([FebruaryBar], success.Bars);
@@ -388,7 +441,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(JanuaryDownloadName, ["2026.01.31,23:30,1.1,1.1,1.1,1.1,0"]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto lastBarOfJanuary = new(new DateTime(2026, 2, 1, 4, 30, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
@@ -401,7 +454,21 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(JanuaryDownloadName, [MalformedLine]);
 		HistDataBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, new TimeInterval(FebruaryStart, null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(FebruaryStart, null), DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Empty(success.Bars);
+	}
+
+	[Fact]
+	public void GivesNoBarsOfADownloadWhosePeriodOnTheClockOfTheConventionsIsOutsideTheIntervalWithoutReadingIt()
+	{
+		// January ends at 22:00 UTC on Bucharest's clock, at UTC+2, while it ends at 05:00 UTC the next day on HistData's.
+		string location = WriteFile(JanuaryDownloadName, [MalformedLine]);
+		HistDataBarStore barStore = new();
+		DataConventions conventions = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
+
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 1, 31, 22, 0, 0), null), conventions);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Empty(success.Bars);
@@ -413,7 +480,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [JanuaryBar]);
+		barStore.SaveBars(location, OneMinute, [JanuaryBar], DataConventions.None);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -430,9 +497,22 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		BarDto bar = new(DateTime.ParseExact(time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [bar]);
+		barStore.SaveBars(location, OneMinute, [bar], DataConventions.None);
 
 		Assert.Equal([$"{expectedDate},{expectedTimeOfDay},1.1,1.1,1.1,1.1,0"], File.ReadAllLines(location));
+	}
+
+	[Fact]
+	public void SavesTheTimesOnTheClockOfTheConventionsInPlaceOfHistDatas()
+	{
+		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_M1_2026.csv");
+		BarDto bar = new(new DateTime(2026, 3, 12, 14, 0, 0), 1.1m, 1.1m, 1.1m, 1.1m, null, null, null);
+		HistDataBarStore barStore = new();
+
+		barStore.SaveBars(location, OneMinute, [bar], new DataConventions(NewYorkTimeZone));
+
+		// HistData's clock, an hour behind New York's in that week, would write 09:00.
+		Assert.Equal(["2026.03.12,10:00,1.1,1.1,1.1,1.1,0"], File.ReadAllLines(location));
 	}
 
 	[Fact]
@@ -441,7 +521,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }]);
+		barStore.SaveBars(location, OneMinute, [JanuaryBar with { TickVolume = 42, RealVolume = 1500, Spread = 0.00002m }], DataConventions.None);
 
 		Assert.Equal($"{JanuaryLine}\n", File.ReadAllText(location));
 	}
@@ -455,7 +535,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, fileName);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnknownFormat), result);
 		Assert.False(File.Exists(location));
@@ -468,7 +548,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		Directory.CreateDirectory(location);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
 	}
@@ -479,7 +559,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, JanuaryDownloadName);
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar, FebruaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar, FebruaryBar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 		Assert.False(File.Exists(location));
@@ -491,7 +571,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_MN1_2026.csv");
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [JanuaryBar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch), result);
 		Assert.False(File.Exists(location));
@@ -503,7 +583,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_MN1_2026.csv");
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, null, [JanuaryBar]);
+		SaveBarsResult result = barStore.SaveBars(location, null, [JanuaryBar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.Success(1), result);
 	}
@@ -515,7 +595,7 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		BarDto firstBarOfJanuaryInUtc = JanuaryBar with { Time = new DateTime(2026, 1, 1, 3, 0, 0) }; // 2025-12-31 22:00 there.
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [firstBarOfJanuaryInUtc]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [firstBarOfJanuaryInUtc], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
 	}
@@ -529,7 +609,20 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, $"DAT_MT_EURUSD_M1_{time[..4]}.csv");
 		HistDataBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [bar]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [bar], DataConventions.None);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime), result);
+		Assert.False(File.Exists(location));
+	}
+
+	[Fact]
+	public void ReturnsAmbiguousTimeAndSavesNothingForAnInstantWhoseTimeTheClockOfTheConventionsReadsTwice()
+	{
+		BarDto bar = JanuaryBar with { Time = new DateTime(2026, 11, 1, 5, 30, 0) }; // 01:30 in New York, read again later.
+		string location = Path.Combine(directory.FullName, "DAT_MT_EURUSD_M1_2026.csv");
+		HistDataBarStore barStore = new();
+
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [bar], new DataConventions(NewYorkTimeZone));
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime), result);
 		Assert.False(File.Exists(location));

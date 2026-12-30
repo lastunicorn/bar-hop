@@ -170,6 +170,11 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		return Path.Combine(directory.FullName, "eurusd.csv");
 	}
 
+	/// <summary>
+	/// UTC, the exports' own clock, the only one the store reads and saves them on.
+	/// </summary>
+	protected override TimeZoneInfo SupportedClock => TimeZoneInfo.Utc;
+
 	[Fact]
 	public void GivesEachBarTheMeanOfTheAskMinusTheBidPricesAsItsSpread()
 	{
@@ -177,7 +182,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(AskExportName, [Ask1, Ask2]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1 with { Spread = 0.000025m }, Bid2 with { Spread = 0.00002m }], success.Bars);
@@ -190,7 +195,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(AskExportName, [Ask2]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1, Bid2 with { Spread = 0.00002m }], success.Bars);
@@ -202,7 +207,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteExport(BidExportName, [Bid1, Bid2]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1, Bid2], success.Bars);
@@ -215,7 +220,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteExport(AskExportName, [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Ask1 with { Spread = 0.000025m }], success.Bars);
@@ -228,7 +233,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("eurusd-m1-ask-2026-01-01-2026-01-21T17-14.csv", [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1 with { Spread = 0.000025m }], success.Bars);
@@ -243,7 +248,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("eurusd-m1-ask-2026-01-02-2026-02-01.csv", [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1], success.Bars);
@@ -256,7 +261,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(Path.Combine("ask", AskExportName), [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1], success.Bars);
@@ -273,7 +278,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(Path.Combine("february", "eurusd-m1-ask-2026-02-01-2026-03-01.csv"), [februaryAsk]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1 with { Spread = 0.000025m }, februaryBid with { Spread = 0.00002m }], success.Bars);
@@ -287,7 +292,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(Path.Combine("february", "eurusd-m1-bid-2026-02-01-2026-03-01.csv"), [Bid2]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("eurusd", success.Instrument);
@@ -300,7 +305,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("gbpusd-m1-ask-2026-01-01-2026-02-01.csv", [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("eurusd", success.Instrument);
@@ -319,7 +324,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteExport($"eurusd-{timeframe}-bid-2026-01-01-2026-02-01.csv", [Bid1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), success.Timeframe);
@@ -333,7 +338,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteExport($"eurusd-{timeframe}-bid-2026-01-01-2026-02-01.csv", [Bid1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Null(success.Timeframe);
@@ -347,7 +352,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport(Path.Combine("february", "eurusd-m1-bid-2026-02-01-2026-03-01.csv"), [Bid2]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
@@ -360,7 +365,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("eurusd-m5-ask-2026-01-01-2026-02-01.csv", [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(TimeSpan.FromMinutes(1), success.Timeframe);
@@ -374,7 +379,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteFile("eurusd-m1-bid-2026-02-01-2026-03-01.csv", [Header, "2026-02-02 00:00,1.1,1.1,1.1,1.1"]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(null, new DateTime(2026, 2, 1, 0, 0, 0)));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(null, new DateTime(2026, 2, 1, 0, 0, 0)), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1 with { Spread = 0.000025m }], success.Bars);
@@ -388,7 +393,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("eurusd-m1-bid-2026-02-01-2026-03-01.csv", [februaryBid]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
+		BarsResult result = barStore.GetBars(directory.FullName, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([februaryBid], success.Bars);
@@ -400,7 +405,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(BidExportName, [Header, "2026-01-05 00:00,1.1,1.1,1.1,1.1"]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 2, 1, 0, 0, 0), null), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Empty(success.Bars);
@@ -413,7 +418,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteExport("eurusd-m1-bid-2026-01-01-2026-01-21T16-57.csv", [barAfterTheDownloadTime]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 1, 21, 18, 0, 0), null));
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2026, 1, 21, 18, 0, 0), null), DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([barAfterTheDownloadTime], success.Bars);
@@ -425,10 +430,34 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = WriteFile(BidExportName, [$"{Header},volume", $"{FormatRow(Bid1)},1234.56"]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1], success.Bars);
+	}
+
+	[Fact]
+	public void ReturnsUnsupportedClockForAClockOtherThanUtc()
+	{
+		string location = WriteExport(BidExportName, [Bid1]);
+		DukascopyBarStore barStore = new();
+		DataConventions londonClock = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/London"));
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, londonClock);
+
+		Assert.Equal(BarsResult.NotRead(BarsFailure.UnsupportedClock), result);
+	}
+
+	[Fact]
+	public void GivesTheBarsOnAClockAtNoOffsetFromUtcAllYear()
+	{
+		string location = WriteExport(BidExportName, [Bid1]);
+		DukascopyBarStore barStore = new();
+		DataConventions utcClock = new(TimeZoneInfo.CreateCustomTimeZone("UTC+00:00", TimeSpan.Zero, "UTC+00:00", "UTC+00:00"));
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, utcClock);
+
+		Assert.Equal([Bid1], Assert.IsType<BarsResult.SuccessResult>(result).Bars);
 	}
 
 	[Fact]
@@ -439,7 +468,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteExport("eurusd-m1-ask-2026-01-01-2026-01-21T17-14.csv", [Ask1]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
@@ -452,7 +481,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		WriteFile(AskExportName, [Header, "2026-01-05 00:00,1.1,1.1,1.1,1.1"]);
 		DukascopyBarStore barStore = new();
 
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Throws<InvalidDataException>(() => success.Bars.ToList());
@@ -464,7 +493,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [Bid1]);
+		barStore.SaveBars(location, OneMinute, [Bid1], DataConventions.None);
 
 		Assert.Equal($"{Header}\n{FormatRow(Bid1)}\n", File.ReadAllText(location));
 	}
@@ -476,8 +505,8 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Bid1 with { Spread = 0.000025m }, Bid2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, bars);
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		barStore.SaveBars(location, OneMinute, bars, DataConventions.None);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(bars, success.Bars);
@@ -492,8 +521,8 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Ask2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, bars);
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		barStore.SaveBars(location, OneMinute, bars, DataConventions.None);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(bars, success.Bars);
@@ -507,8 +536,8 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarDto[] bars = [Bid1, Bid2 with { Spread = 0.00002m }];
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, bars);
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		barStore.SaveBars(location, OneMinute, bars, DataConventions.None);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal(bars, success.Bars);
@@ -521,7 +550,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [Bid1, Bid2]);
+		barStore.SaveBars(location, OneMinute, [Bid1, Bid2], DataConventions.None);
 
 		Assert.Equal([location], Directory.GetFiles(directory.FullName));
 	}
@@ -532,8 +561,8 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		barStore.SaveBars(location, OneMinute, [Bid1 with { TickVolume = 42, RealVolume = 1500 }]);
-		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded);
+		barStore.SaveBars(location, OneMinute, [Bid1 with { TickVolume = 42, RealVolume = 1500 }], DataConventions.None);
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal([Bid1], success.Bars);
@@ -549,7 +578,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.AlreadyExists), result);
 		Assert.Equal([existingExport], Directory.GetFiles(directory.FullName));
@@ -562,9 +591,22 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1 with { Spread = 0.000025m }, februaryBid]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1 with { Spread = 0.000025m }, februaryBid], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.BarOutsidePeriod), result);
+		Assert.Empty(Directory.GetFiles(directory.FullName));
+	}
+
+	[Fact]
+	public void ReturnsUnsupportedClockAndSavesNothingForAClockOtherThanUtc()
+	{
+		string location = Path.Combine(directory.FullName, BidExportName);
+		DukascopyBarStore barStore = new();
+		DataConventions londonClock = new(TimeZoneInfo.FindSystemTimeZoneById("Europe/London"));
+
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [Bid1], londonClock);
+
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.UnsupportedClock), result);
 		Assert.Empty(Directory.GetFiles(directory.FullName));
 	}
 
@@ -574,7 +616,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, TimeSpan.FromMinutes(5), [Bid1 with { Spread = 0.000025m }]);
+		SaveBarsResult result = barStore.SaveBars(location, TimeSpan.FromMinutes(5), [Bid1 with { Spread = 0.000025m }], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TimeframeMismatch), result);
 		Assert.Empty(Directory.GetFiles(directory.FullName));
@@ -587,7 +629,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, "eurusd-m1-bid-2026-01-01-2026-01-21T16-57.csv");
 		DukascopyBarStore barStore = new();
 
-		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [barAfterTheDownloadTime]);
+		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [barAfterTheDownloadTime], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.Success(1), result);
 	}
@@ -598,7 +640,7 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		string location = Path.Combine(directory.FullName, BidExportName);
 		DukascopyBarStore barStore = new();
 
-		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, OneMinute, EnumerateBarsThenThrow(Bid1 with { Spread = 0.000025m })));
+		Assert.Throws<InvalidDataException>(() => barStore.SaveBars(location, OneMinute, EnumerateBarsThenThrow(Bid1 with { Spread = 0.000025m }), DataConventions.None));
 
 		Assert.Empty(Directory.GetFiles(directory.FullName));
 	}

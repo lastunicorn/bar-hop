@@ -72,13 +72,15 @@ internal sealed partial record HistDataFile(string Path, string Instrument, stri
 
 	/// <summary>
 	/// Tells whether the period the name gives overlaps an interval, so that the download may hold bars within it. The
-	/// period runs from midnight of its first day, on HistData's clock, to midnight of its <see cref="End"/>, which are
-	/// taken to UTC, the clock of the interval.
+	/// period runs from midnight of its first day, on the clock of the download, to midnight of its <see cref="End"/>,
+	/// which are taken to UTC, the clock of the interval.
 	/// </summary>
-	public bool Overlaps(TimeInterval interval)
+	/// <param name="interval">The interval.</param>
+	/// <param name="clock">The clock the download writes its times on.</param>
+	public bool Overlaps(TimeInterval interval, IDownloadClock clock)
 	{
-		DateTime start = HistDataClock.ToUtc(Start.ToDateTime(TimeOnly.MinValue), Path);
-		DateTime end = HistDataClock.ToUtc(End.ToDateTime(TimeOnly.MinValue), Path);
+		DateTime start = clock.ToPeriodBoundary(Start.ToDateTime(TimeOnly.MinValue));
+		DateTime end = clock.ToPeriodBoundary(End.ToDateTime(TimeOnly.MinValue));
 
 		bool startsBeforeTheIntervalEnds = interval.End is null || start < interval.End;
 		bool endsAfterTheIntervalStarts = interval.Start is null || end > interval.Start;
@@ -88,9 +90,9 @@ internal sealed partial record HistDataFile(string Path, string Instrument, stri
 
 	/// <summary>
 	/// Tells whether a time is within the period the name gives, from midnight of its first day to midnight of its
-	/// <see cref="End"/>, both on HistData's clock, so that the download may hold a bar starting then.
+	/// <see cref="End"/>, both on the clock of the download, so that the download may hold a bar starting then.
 	/// </summary>
-	/// <param name="time">The time, on HistData's clock.</param>
+	/// <param name="time">The time, on the clock of the download.</param>
 	public bool IsWithinPeriod(DateTime time)
 	{
 		return time >= Start.ToDateTime(TimeOnly.MinValue) && time < End.ToDateTime(TimeOnly.MinValue);
