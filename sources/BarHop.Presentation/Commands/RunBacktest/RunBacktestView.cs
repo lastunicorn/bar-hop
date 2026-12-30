@@ -78,7 +78,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 
 		PriceFormat priceFormat = new(priceDecimals);
 
-		DataGrid dataGrid = new(PositionsTitle.Create(instrument));
+		DataGrid dataGrid = new(new PositionsTitle(instrument));
 		dataGrid.Columns.Add(new Column("Side"));
 		dataGrid.Columns.Add(new Column("Open Time"));
 		dataGrid.Columns.Add(new Column("Open Price", HorizontalAlignment.Right));

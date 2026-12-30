@@ -41,7 +41,7 @@ internal sealed class ListSessionsView : ViewBase<ListSessionsViewModel>
 
 	private static void DisplaySessions(DateOnly date, IReadOnlyList<SessionRow> sessions, string timeZone)
 	{
-		DataGrid dataGrid = new(SessionsTitle.Create(date));
+		DataGrid dataGrid = new(new SessionsTitle(date));
 		dataGrid.Columns.Add(new Column("Session"));
 		dataGrid.Columns.Add(new Column($"Start ({timeZone})"));
 		dataGrid.Columns.Add(new Column($"End ({timeZone})"));

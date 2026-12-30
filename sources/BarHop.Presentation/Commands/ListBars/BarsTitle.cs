@@ -3,14 +3,14 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 /// <summary>
 /// The title of the table of the bars.
 /// </summary>
-internal static class BarsTitle
+/// <param name="instrument">The name of the instrument, or <c>null</c> if the data names none.</param>
+internal sealed class BarsTitle(string? instrument)
 {
 	/// <summary>
-	/// Creates the title, "EURUSD bars", or "Bars" for data that names no instrument.
+	/// Writes the title, "EURUSD bars", or "Bars" for data that names no instrument.
 	/// </summary>
-	/// <param name="instrument">The name of the instrument, or <c>null</c> if the data names none.</param>
-	public static string Create(string? instrument)
+	public override string ToString()
 	{
-		return InstrumentTitle.Create(instrument, "bars");
+		return new InstrumentTitle(instrument, "bars").ToString();
 	}
 }

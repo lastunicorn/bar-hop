@@ -3,12 +3,12 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionDefinitions;
 /// <summary>
 /// The title of the table of the trading sessions by the hours they are defined by.
 /// </summary>
-internal static class SessionDefinitionsTitle
+internal sealed class SessionDefinitionsTitle
 {
 	/// <summary>
-	/// Creates the title.
+	/// Writes the title.
 	/// </summary>
-	public static string Create()
+	public override string ToString()
 	{
 		return "Trading sessions (definitions)";
 	}

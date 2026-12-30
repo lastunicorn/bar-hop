@@ -99,12 +99,12 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		IReadOnlyList<SessionBarRow> sessionBars, PriceFormat priceFormat)
 	{
 		if (sessionNames.Count == 1)
-			DisplayTable(SessionBarsTitle.Create(instrument, sessionNames[0]), false, sessionBars, priceFormat);
+			DisplayTable(new SessionBarsTitle(instrument, sessionNames[0]), false, sessionBars, priceFormat);
 		else
-			DisplayTable(SessionBarsTitle.Create(instrument, null), true, sessionBars, priceFormat);
+			DisplayTable(new SessionBarsTitle(instrument, null), true, sessionBars, priceFormat);
 	}
 
-	private static void DisplayTable(string title, bool hasSessionColumn, IEnumerable<SessionBarRow> sessionBars,
+	private static void DisplayTable(SessionBarsTitle title, bool hasSessionColumn, IEnumerable<SessionBarRow> sessionBars,
 		PriceFormat priceFormat)
 	{
 		DataGrid dataGrid = new(title);
@@ -162,7 +162,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 			if (!isFirstTable)
 				Console.WriteLine();
 
-			DisplayTable(SessionBarsTitle.Create(instrument, sessionName), false, sessionBarsOfSession, priceFormat);
+			DisplayTable(new SessionBarsTitle(instrument, sessionName), false, sessionBarsOfSession, priceFormat);
 			isFirstTable = false;
 		}
 	}
@@ -188,12 +188,12 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 
 			if (sessionNames.Count == 1)
 			{
-				string title = SessionBarsTitle.Create(instrument, sessionNames[0], date);
+				SessionBarsTitle title = new(instrument, sessionNames[0], date);
 				DisplayTable(title, false, sessionBarsOfDate, priceFormat);
 			}
 			else
 			{
-				string title = SessionBarsTitle.Create(instrument, null, date);
+				SessionBarsTitle title = new(instrument, null, date);
 				DisplayTable(title, true, sessionBarsOfDate, priceFormat);
 			}
 

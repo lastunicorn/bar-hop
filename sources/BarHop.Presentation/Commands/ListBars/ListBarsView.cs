@@ -76,7 +76,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		bool hasRealVolumes = bars.Any(x => x.RealVolume is not null);
 		bool hasSpreads = bars.Any(x => x.Spread is not null);
 
-		DataGrid dataGrid = new(BarsTitle.Create(instrument));
+		DataGrid dataGrid = new(new BarsTitle(instrument));
 		dataGrid.Columns.Add(new Column("Time"));
 		dataGrid.Columns.Add(new Column("Open", HorizontalAlignment.Right));
 		dataGrid.Columns.Add(new Column("High", HorizontalAlignment.Right));

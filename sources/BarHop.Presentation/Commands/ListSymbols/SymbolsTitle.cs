@@ -3,12 +3,12 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSymbols;
 /// <summary>
 /// The title of the table of the symbols.
 /// </summary>
-internal static class SymbolsTitle
+internal sealed class SymbolsTitle
 {
 	/// <summary>
-	/// Creates the title.
+	/// Writes the title.
 	/// </summary>
-	public static string Create()
+	public override string ToString()
 	{
 		return "Symbols";
 	}
