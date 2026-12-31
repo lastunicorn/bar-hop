@@ -51,6 +51,10 @@ namespace DustInTheWind.BarHop.UseCases.RunBacktest;
 /// The first time a bar the backtest runs on may start at, or <c>null</c> to run from the first bar.
 /// </param>
 /// <param name="EndTime">The time from which the bars are no longer run on, or <c>null</c> to run to the last bar.</param>
+/// <param name="Ambiguity">
+/// What to do with a position when one bar reaches both its stop loss and its take profit: closing it as ambiguous, at
+/// no price, by default.
+/// </param>
 public sealed record RunBacktestInput(string StrategyName, string DataLocation, string DataFormat, string? DataTimeZone,
 	string? DataTimeframe, string? SymbolName, decimal? TickSize, string? Timeframe, DateTime? StartTime,
-	DateTime? EndTime);
+	DateTime? EndTime, AmbiguityHandling Ambiguity = AmbiguityHandling.Exclude);

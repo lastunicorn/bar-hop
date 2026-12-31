@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DustInTheWind.ConsoleTools.Commando;
 using DustInTheWind.BarHop.UseCases.RunBacktest;
 
@@ -6,9 +7,10 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// <summary>
 /// The <c>backtest</c> command: runs a backtest of a strategy on historical data, as the data holds its bars or
 /// resampled to a timeframe, all of them or those starting within a time interval, and displays the positions it
-/// opened, read in the format given, HistData's by default, and taken to be of the symbol given, if any. The options of
-/// the symbol and of the interval have no short names, <c>-s</c> being <c>--strategy</c>'s, while <c>--timeframe</c>
-/// has the <c>-t</c> of the <c>bars</c> command.
+/// opened, read in the format given, HistData's by default, and taken to be of the symbol given, if any, a bar reaching
+/// both the stop loss and the take profit of a position settling it as <c>--ambiguity</c> asks. The options of the
+/// symbol and of the interval have no short names, <c>-s</c> being <c>--strategy</c>'s, while <c>--timeframe</c> has
+/// the <c>-t</c> of the <c>bars</c> command.
 /// </summary>
 [NamedCommand("backtest", Description = "Runs a backtest on historical data.")]
 [CommandOrder(10)]
@@ -86,16 +88,37 @@ public sealed class RunBacktestCommand(RunBacktestUseCase runBacktest) : IConsol
 	public DateTime? EndTime { get; set; }
 
 	/// <summary>
+	/// What the backtest does with a position when one bar reaches both its stop loss and its take profit. Its converter
+	/// takes the kebab case of the names, <c>assume-sl</c> for <see cref="AmbiguityOption.AssumeSl"/>, as the Python
+	/// version writes them, which its value name lists, since the help would list the names otherwise.
+	/// </summary>
+	[NamedParameter("ambiguity", IsMandatory = false, ValueName = "exclude|assume-sl|assume-tp", DefaultValueText = "exclude",
+		Converter = typeof(EnumNameConverter),
+		Description = "What to do with a position when one bar reaches both its stop loss and its take profit, whose open, high, low and close do not tell which one it reached first: exclude closes it as ambiguous, at no price, so that it has no profit, assume-sl closes it at its stop loss, and assume-tp at its take profit.")]
+	public AmbiguityOption Ambiguity { get; set; } = AmbiguityOption.Exclude;
+
+	/// <summary>
 	/// Runs the backtest. Commando takes a time given with an offset, such as <c>2026-01-05T10:00Z</c>, to UTC, the clock
 	/// of the bars' times, and keeps a time without an offset as given.
 	/// </summary>
 	public Task<RunBacktestViewModel> Execute()
 	{
 		RunBacktestInput input = new(StrategyName, DataLocation, DataFormat, DataTimeZone, DataTimeframe, SymbolName,
-			TickSize, Timeframe, StartTime, EndTime);
+			TickSize, Timeframe, StartTime, EndTime, ToAmbiguityHandling(Ambiguity));
 		RunBacktestResult result = runBacktest.Execute(input);
 
 		return Task.FromResult(new RunBacktestViewModel(StrategyName, DataLocation, DataFormat, DataTimeZone,
 			DataTimeframe, TickSize, Timeframe, result));
+	}
+
+	private static AmbiguityHandling ToAmbiguityHandling(AmbiguityOption ambiguity)
+	{
+		return ambiguity switch
+		{
+			AmbiguityOption.Exclude => AmbiguityHandling.Exclude,
+			AmbiguityOption.AssumeSl => AmbiguityHandling.AssumeStopLoss,
+			AmbiguityOption.AssumeTp => AmbiguityHandling.AssumeTakeProfit,
+			_ => throw new UnreachableException()
+		};
 	}
 }

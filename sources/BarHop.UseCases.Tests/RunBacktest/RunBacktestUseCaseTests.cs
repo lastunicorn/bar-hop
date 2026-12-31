@@ -23,7 +23,23 @@ public sealed class RunBacktestUseCaseTests
 
 	private static readonly BarDto Bar6 = new(new DateTime(2026, 1, 5, 0, 7, 0), 1.10055m, 1.10070m, 1.10050m, 1.10065m, null, null, null);
 
-	private readonly PluginFactory<IStrategy> strategyFactory = new([typeof(IdleStrategy), typeof(LongAfterFirstBarStrategy)]);
+	/// <summary>
+	/// A bar after <see cref="Bar1"/> that reaches neither level of <see cref="LongWithLevelsAfterFirstBarStrategy"/>.
+	/// </summary>
+	private static readonly BarDto QuietBar2 = new(new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, 1.10020m, 1.10005m, 1.10015m, null, null, null);
+
+	/// <summary>
+	/// A bar after <see cref="Bar1"/> that reaches both levels of <see cref="LongWithLevelsAfterFirstBarStrategy"/>.
+	/// </summary>
+	private static readonly BarDto WideBar2 = new(new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, 1.10050m, 1.09980m, 1.10020m, null, null, null);
+
+	/// <summary>
+	/// A bar after <see cref="Bar1"/> that opens below the stop loss of <see cref="LongWithLevelsAfterFirstBarStrategy"/>.
+	/// </summary>
+	private static readonly BarDto GapBar2 = new(new DateTime(2026, 1, 5, 0, 1, 0), 1.09995m, 1.10000m, 1.09990m, 1.09995m, null, null, null);
+
+	private readonly PluginFactory<IStrategy> strategyFactory = new([typeof(IdleStrategy), typeof(LongAfterFirstBarStrategy),
+		typeof(LongWithLevelsAfterFirstBarStrategy)]);
 
 	private const string Format = "fake";
 
@@ -51,9 +67,117 @@ public sealed class RunBacktestUseCaseTests
 
 		// Opened at the open of the second bar, and closed at the close of the last one, since it was still open.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m,
-			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, 0.00010m);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, null, null,
+			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, PositionRowOutcome.EndOfData, 0.00010m);
 		Assert.Equal([expectedPosition], success.Positions);
+	}
+
+	[Fact]
+	public void GivesTheLevelsOfEachPositionAndHowItEnded()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null));
+
+		// The high of Bar2, the bar it is opened on, reaches the take profit.
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, 1.10000m,
+			1.10030m, new DateTime(2026, 1, 5, 0, 1, 0), 1.10030m, PositionRowOutcome.TakeProfitHit, 0.00020m);
+		Assert.Equal([expectedPosition], success.Positions);
+	}
+
+	[Fact]
+	public void GivesAPositionClosedAtItsTimeLimitAsTimeLimitReached()
+	{
+		barStore.Store("eurusd", [Bar1, QuietBar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow position = Assert.Single(success.Positions);
+		Assert.Equal(PositionRowOutcome.TimeLimitReached, position.Outcome);
+		Assert.Equal(Bar3.Time, position.CloseTime);
+		Assert.Equal(Bar3.Open, position.ClosePrice);
+	}
+
+	[Fact]
+	public void ClosesAPositionAsAmbiguousAtNoPriceByDefaultWhenABarReachesBothItsLevels()
+	{
+		barStore.Store("eurusd", [Bar1, WideBar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow position = Assert.Single(success.Positions);
+		Assert.Equal(PositionRowOutcome.Ambiguous, position.Outcome);
+		Assert.Equal(WideBar2.Time, position.CloseTime);
+		Assert.Null(position.ClosePrice);
+		Assert.Null(position.Profit);
+	}
+
+	[Fact]
+	public void ClosesAPositionAtItsStopLossWhenABarReachesBothItsLevelsAndTheInputAssumesIt()
+	{
+		barStore.Store("eurusd", [Bar1, WideBar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null, AmbiguityHandling.AssumeStopLoss));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow position = Assert.Single(success.Positions);
+		Assert.Equal(PositionRowOutcome.StopLossHit, position.Outcome);
+		Assert.Equal(LongWithLevelsAfterFirstBarStrategy.StopLoss, position.ClosePrice);
+	}
+
+	[Fact]
+	public void ClosesAPositionAtItsTakeProfitWhenABarReachesBothItsLevelsAndTheInputAssumesIt()
+	{
+		barStore.Store("eurusd", [Bar1, WideBar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null, AmbiguityHandling.AssumeTakeProfit));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		PositionRow position = Assert.Single(success.Positions);
+		Assert.Equal(PositionRowOutcome.TakeProfitHit, position.Outcome);
+		Assert.Equal(LongWithLevelsAfterFirstBarStrategy.TakeProfit, position.ClosePrice);
+	}
+
+	[Fact]
+	public void GivesThePositionsNotOpenedSinceTheOpenTheyWereToBeFilledAtWasPastALevel()
+	{
+		barStore.Store("eurusd", [Bar1, GapBar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-with-levels-after-first-bar", "eurusd",
+			Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Empty(success.Positions);
+		SkippedOpeningRow expectedSkippedOpening = new(PositionSide.Long, GapBar2.Time, GapBar2.Open,
+			LongWithLevelsAfterFirstBarStrategy.StopLoss, LongWithLevelsAfterFirstBarStrategy.TakeProfit);
+		Assert.Equal([expectedSkippedOpening], success.SkippedOpenings);
+	}
+
+	[Fact]
+	public void GivesNoPositionsNotOpenedWhenEachOneWasOpened()
+	{
+		barStore.Store("eurusd", [Bar1, Bar2, Bar3]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("long-after-first-bar", "eurusd", Format, null,
+			null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Empty(success.SkippedOpenings);
 	}
 
 	[Fact]
@@ -79,8 +203,8 @@ public sealed class RunBacktestUseCaseTests
 		// Bar2 being the first bar, the position is opened at the open of Bar3, and Bar3 being the last, it is closed at
 		// the close of Bar3, rather than at that of Bar4.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m,
-			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, -0.00010m);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 2, 0), 1.10030m, null, null,
+			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, PositionRowOutcome.EndOfData, -0.00010m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
 
@@ -107,8 +231,8 @@ public sealed class RunBacktestUseCaseTests
 		// Bar1 and Bar2 make the first 5m bar, so the position is opened at the open of the second, that of Bar5, rather
 		// than at that of Bar2, and closed at its close, that of Bar6.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
-			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, 0.00020m);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m, null, null,
+			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, PositionRowOutcome.EndOfData, 0.00020m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
 
@@ -124,8 +248,8 @@ public sealed class RunBacktestUseCaseTests
 		// The 00:05 bar starts before 00:06, so it is made of Bar5 and Bar6, and the position is closed at the close of
 		// Bar6, even though Bar6 starts after the end time.
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m,
-			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, 0.00020m);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 5, 0), 1.10045m, null, null,
+			new DateTime(2026, 1, 5, 0, 5, 0), 1.10065m, PositionRowOutcome.EndOfData, 0.00020m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
 
@@ -151,7 +275,7 @@ public sealed class RunBacktestUseCaseTests
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("unknown", "eurusd", Format, null, null, null, null, null, null, null));
 
 		RunBacktestResult.StrategyNotFoundResult strategyNotFound = Assert.IsType<RunBacktestResult.StrategyNotFoundResult>(result);
-		Assert.Equal(["idle", "long-after-first-bar"], strategyNotFound.KnownStrategyNames);
+		Assert.Equal(["idle", "long-after-first-bar", "long-with-levels-after-first-bar"], strategyNotFound.KnownStrategyNames);
 	}
 
 	[Fact]
@@ -201,8 +325,8 @@ public sealed class RunBacktestUseCaseTests
 		RunBacktestResult result = useCase.Execute(input);
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
-		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m,
-			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, 0.00010m);
+		PositionRow expectedPosition = new(PositionSide.Long, new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, null, null,
+			new DateTime(2026, 1, 5, 0, 2, 0), 1.10020m, PositionRowOutcome.EndOfData, 0.00010m);
 		Assert.Equal([expectedPosition], success.Positions);
 	}
 

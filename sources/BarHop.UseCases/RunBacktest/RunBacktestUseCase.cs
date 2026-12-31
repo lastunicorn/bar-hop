@@ -24,10 +24,14 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// whatever the instrument the data names, and quoted in the tick given in the input, if any, whatever the one the
 	/// data reports, or, without one, in the one the data reports, if any, whose decimals the prices are written with.
 	/// When resampled, the bars run on are the resampled ones starting within the interval, each one made of all its
-	/// bars, even those after the end time. The positions still open after the last of them are closed at its close.
+	/// bars, even those after the end time. The positions still open after the last of them are closed at its close. A
+	/// bar reaching both the stop loss and the take profit of a position settles it as the input asks.
 	/// </summary>
+	/// <exception cref="ArgumentException">The ambiguity handling of the input is not a defined value.</exception>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
+		AmbiguityPolicy ambiguityPolicy = ToAmbiguityPolicy(input.Ambiguity);
+
 		if (!CreateStrategy(input, out IStrategy? strategy, out RunBacktestResult? result))
 			return result;
 
@@ -43,12 +47,29 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		if (!ReadBars(input, barStore, conventions, out ReadBarsResult.SuccessResult? data, out result))
 			return result;
 
-		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
+		Backtest backtest = RunBacktest(strategy, ambiguityPolicy, data.Bars);
+		List<PositionRow> positions = backtest.Positions
+			.Select(ToPositionRow)
+			.ToList();
+		List<SkippedOpeningRow> skippedOpenings = backtest.SkippedOpenings
+			.Select(ToSkippedOpeningRow)
+			.ToList();
 		InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, data.Instrument);
 		int? priceDecimals = TickSizeSteps.GetPriceDecimals(data.TickSize);
 
 		return RunBacktestResult.Success(instrument.Instrument, instrument.IsKnownSymbol, instrument.OverriddenInstrument,
-			data.OverriddenDataTimeframe, priceDecimals, data.OverriddenTickSize, positions);
+			data.OverriddenDataTimeframe, priceDecimals, data.OverriddenTickSize, positions, skippedOpenings);
+	}
+
+	private static AmbiguityPolicy ToAmbiguityPolicy(AmbiguityHandling ambiguity)
+	{
+		return ambiguity switch
+		{
+			AmbiguityHandling.Exclude => AmbiguityPolicy.Exclude,
+			AmbiguityHandling.AssumeStopLoss => AmbiguityPolicy.AssumeStopLoss,
+			AmbiguityHandling.AssumeTakeProfit => AmbiguityPolicy.AssumeTakeProfit,
+			_ => throw new ArgumentException($"Unknown ambiguity handling: {ambiguity}.", nameof(ambiguity))
+		};
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
@@ -172,15 +193,23 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 		}
 	}
 
-	private static List<PositionRow> RunBacktest(IStrategy strategy, IEnumerable<Bar> bars)
+	private static Backtest RunBacktest(IStrategy strategy, AmbiguityPolicy ambiguityPolicy, IEnumerable<Bar> bars)
 	{
-		Backtest backtest = new(strategy);
+		Backtest backtest = new(strategy, ambiguityPolicy);
 		backtest.Process(bars);
 		backtest.CloseAllPositions();
 
-		return backtest.Positions
-			.Select(x => new PositionRow(ToPositionSide(x.Side), x.OpenTime, x.OpenPrice, x.CloseTime, x.ClosePrice, x.Profit))
-			.ToList();
+		return backtest;
+	}
+
+	private static PositionRow ToPositionRow(Position position)
+	{
+		PositionRowOutcome? outcome = position.Outcome is PositionOutcome positionOutcome
+			? ToPositionRowOutcome(positionOutcome)
+			: null;
+
+		return new PositionRow(ToPositionSide(position.Side), position.OpenTime, position.OpenPrice, position.StopLoss,
+			position.TakeProfit, position.CloseTime, position.ClosePrice, outcome, position.Profit);
 	}
 
 	private static PositionSide ToPositionSide(Side side)
@@ -191,5 +220,27 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			Side.Short => PositionSide.Short,
 			_ => throw new UnreachableException()
 		};
+	}
+
+	private static PositionRowOutcome ToPositionRowOutcome(PositionOutcome outcome)
+	{
+		return outcome switch
+		{
+			PositionOutcome.StopLossHit => PositionRowOutcome.StopLossHit,
+			PositionOutcome.TakeProfitHit => PositionRowOutcome.TakeProfitHit,
+			PositionOutcome.ClosedByStrategy => PositionRowOutcome.ClosedByStrategy,
+			PositionOutcome.TimeLimitReached => PositionRowOutcome.TimeLimitReached,
+			PositionOutcome.EndOfData => PositionRowOutcome.EndOfData,
+			PositionOutcome.Ambiguous => PositionRowOutcome.Ambiguous,
+			_ => throw new UnreachableException()
+		};
+	}
+
+	private static SkippedOpeningRow ToSkippedOpeningRow(SkippedOpening skippedOpening)
+	{
+		PositionOpening opening = skippedOpening.Opening;
+
+		return new SkippedOpeningRow(ToPositionSide(opening.Side), skippedOpening.Time, skippedOpening.Price,
+			opening.StopLoss, opening.TakeProfit);
 	}
 }

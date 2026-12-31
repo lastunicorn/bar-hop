@@ -7,13 +7,14 @@ using DustInTheWind.BarHop.UseCases.RunBacktest;
 namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
-/// Displays the positions opened by the backtest as a table, one row per position,
-/// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, with a
-/// warning on stderr when it is no known symbol, and the prices and the profits are written with the decimals of the tick
-/// of the data, or, with a warning on stderr, as the backtest gives them, when it is not known. When the symbol given
-/// overrides another instrument the data names, a warning on stderr names both, even when no positions were opened, and
-/// so does one when the timeframe or the tick size given of the data overrides another the data names or reports, even
-/// when the backtest could not be run on it.
+/// Displays the positions opened by the backtest as a table, one row per position, with how each one ended, and the
+/// columns of the stop loss and of the take profit only when some position has one, then a line naming the positions
+/// not opened, if any, or, on stderr, why the backtest could not be run. The title names the instrument of the data,
+/// when it does, with a warning on stderr when it is no known symbol, and the prices, the levels and the profits are
+/// written with the decimals of the tick of the data, or, with a warning on stderr, as the backtest gives them, when it
+/// is not known. When the symbol given overrides another instrument the data names, a warning on stderr names both,
+/// even when no positions were opened, and so does one when the timeframe or the tick size given of the data overrides
+/// another the data names or reports, even when the backtest could not be run on it.
 /// </summary>
 internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
@@ -29,6 +30,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		{
 			case RunBacktestResult.SuccessResult success:
 				DisplayPositions(success.Instrument, success.PriceDecimals, success.Positions);
+				DisplaySkippedOpenings(success.SkippedOpenings);
 				WarnOfUnknownSymbol(success.Instrument, success.IsKnownSymbol);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
 				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
@@ -92,24 +94,46 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		}
 
 		PriceFormat priceFormat = new(priceDecimals);
+		bool hasStopLosses = positions.Any(x => x.StopLoss is not null);
+		bool hasTakeProfits = positions.Any(x => x.TakeProfit is not null);
 
 		DataGrid dataGrid = new(new PositionsTitle(instrument));
 		dataGrid.Columns.Add(new Column("Side"));
 		dataGrid.Columns.Add(new Column("Open Time"));
 		dataGrid.Columns.Add(new Column("Open Price", HorizontalAlignment.Right));
+
+		if (hasStopLosses)
+			dataGrid.Columns.Add(new Column("Stop Loss", HorizontalAlignment.Right));
+
+		if (hasTakeProfits)
+			dataGrid.Columns.Add(new Column("Take Profit", HorizontalAlignment.Right));
+
 		dataGrid.Columns.Add(new Column("Close Time"));
 		dataGrid.Columns.Add(new Column("Close Price", HorizontalAlignment.Right));
+		dataGrid.Columns.Add(new Column("Outcome"));
 		dataGrid.Columns.Add(new Column("Profit", HorizontalAlignment.Right));
 
 		foreach (PositionRow position in positions)
 		{
-			dataGrid.Rows.Add(
+			List<string> cells =
+			[
 				FormatSide(position.Side),
 				position.OpenTime.ToString(TimeFormat),
-				priceFormat.Format(position.OpenPrice),
-				position.CloseTime?.ToString(TimeFormat) ?? Missing,
-				position.ClosePrice is null ? Missing : priceFormat.Format(position.ClosePrice.Value),
-				position.Profit is null ? Missing : priceFormat.Format(position.Profit.Value));
+				priceFormat.Format(position.OpenPrice)
+			];
+
+			if (hasStopLosses)
+				cells.Add(FormatPrice(priceFormat, position.StopLoss));
+
+			if (hasTakeProfits)
+				cells.Add(FormatPrice(priceFormat, position.TakeProfit));
+
+			cells.Add(position.CloseTime?.ToString(TimeFormat) ?? Missing);
+			cells.Add(FormatPrice(priceFormat, position.ClosePrice));
+			cells.Add(FormatOutcome(position.Outcome));
+			cells.Add(FormatPrice(priceFormat, position.Profit));
+
+			dataGrid.Rows.Add(cells.ToArray());
 		}
 
 		dataGrid.Display();
@@ -126,10 +150,38 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		};
 	}
 
+	private static string FormatPrice(PriceFormat priceFormat, decimal? price)
+	{
+		return price is null
+			? Missing
+			: priceFormat.Format(price.Value);
+	}
+
+	private static string FormatOutcome(PositionRowOutcome? outcome)
+	{
+		return outcome switch
+		{
+			null => Missing,
+			PositionRowOutcome.StopLossHit => "Stop loss hit",
+			PositionRowOutcome.TakeProfitHit => "Take profit hit",
+			PositionRowOutcome.ClosedByStrategy => "Closed by strategy",
+			PositionRowOutcome.TimeLimitReached => "Time limit reached",
+			PositionRowOutcome.EndOfData => "End of data",
+			PositionRowOutcome.Ambiguous => "Ambiguous",
+			_ => throw new UnreachableException()
+		};
+	}
+
 	private void WarnOfUnknownTickSize(int? priceDecimals)
 	{
 		if (priceDecimals is null)
 			WriteWarning(UnknownTickSizeMessage.Create());
+	}
+
+	private static void DisplaySkippedOpenings(IReadOnlyList<SkippedOpeningRow> skippedOpenings)
+	{
+		if (skippedOpenings.Count > 0)
+			Console.WriteLine(SkippedOpeningsMessage.Create(skippedOpenings));
 	}
 
 	private void WarnOfUnknownSymbol(string? instrument, bool isKnownSymbol)

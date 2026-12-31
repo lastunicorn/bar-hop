@@ -39,9 +39,13 @@ public abstract record RunBacktestResult
 	/// input gives none, or the data reports none, or reports that one.
 	/// </param>
 	/// <param name="Positions">The positions opened, in the order they were opened.</param>
+	/// <param name="SkippedOpenings">
+	/// The positions the strategy asked for that were not opened, since the open of the bar they were to be filled at
+	/// was not strictly between their stop loss and their take profit, in the order they were to be opened.
+	/// </param>
 	public sealed record SuccessResult(string? Instrument, bool IsKnownSymbol, string? OverriddenInstrument,
 		TimeSpan? OverriddenDataTimeframe, int? PriceDecimals, decimal? OverriddenTickSize,
-		IReadOnlyList<PositionRow> Positions) : RunBacktestResult;
+		IReadOnlyList<PositionRow> Positions, IReadOnlyList<SkippedOpeningRow> SkippedOpenings) : RunBacktestResult;
 
 	/// <summary>
 	/// Creates the outcome of a strategy that was backtested: a <see cref="SuccessResult"/>.
@@ -70,12 +74,15 @@ public abstract record RunBacktestResult
 	/// overrides none.
 	/// </param>
 	/// <param name="positions">The positions opened, in the order they were opened.</param>
+	/// <param name="skippedOpenings">
+	/// The positions the strategy asked for that were not opened, in the order they were to be opened.
+	/// </param>
 	public static RunBacktestResult Success(string? instrument, bool isKnownSymbol, string? overriddenInstrument,
 		TimeSpan? overriddenDataTimeframe, int? priceDecimals, decimal? overriddenTickSize,
-		IReadOnlyList<PositionRow> positions)
+		IReadOnlyList<PositionRow> positions, IReadOnlyList<SkippedOpeningRow> skippedOpenings)
 	{
 		return new SuccessResult(instrument, isKnownSymbol, overriddenInstrument, overriddenDataTimeframe, priceDecimals,
-			overriddenTickSize, positions);
+			overriddenTickSize, positions, skippedOpenings);
 	}
 
 	/// <summary>
