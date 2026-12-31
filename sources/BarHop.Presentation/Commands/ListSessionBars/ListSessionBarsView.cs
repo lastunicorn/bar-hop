@@ -11,9 +11,11 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListSessionBars;
 /// UTC, the open, high, low and close of its bars, and their number, or, on stderr, why they could not be listed. The
 /// sessions are in a single table, or in a table for each session or for each day, as the user asked. The name of a
 /// single session is in the title, and the names of several are in a column. The titles name the instrument of the data,
-/// when it does, and the prices are written with the decimals of its symbol, or, with a warning on stderr, as the data
-/// writes them, when it is no known symbol. When the symbol given overrides another instrument the data names, a warning
-/// on stderr names both, once, whatever the number of tables, even when there are no sessions.
+/// when it does, with a warning on stderr when it is no known symbol, and the prices are written with the decimals of the
+/// tick of the data, or, with a warning on stderr, as the data writes them, when it is not known. When the symbol given
+/// overrides another instrument the data names, a warning on stderr names both, once, whatever the number of tables,
+/// even when there are no sessions, and so does one when the tick size given of the data overrides another the data
+/// reports.
 /// </summary>
 internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 {
@@ -28,7 +30,9 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		{
 			case ListSessionBarsResult.SuccessResult success:
 				DisplaySessionBars(success, viewModel.GroupBy);
+				WarnOfUnknownSymbol(success.Instrument, success.IsKnownSymbol);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
+				WarnOfOverriddenTickSize(success.OverriddenTickSize, viewModel.TickSize);
 				break;
 
 			case ListSessionBarsResult.SessionNotFoundResult sessionNotFound:
@@ -47,8 +51,8 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
 				break;
 
-			case ListSessionBarsResult.InvalidPointSizeResult:
-				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+			case ListSessionBarsResult.InvalidTickSizeResult:
+				WriteError(InvalidTickSizeMessage.Create(viewModel.TickSize));
 				break;
 
 			case ListSessionBarsResult.InvalidTimeIntervalResult:
@@ -93,7 +97,7 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 				throw new UnreachableException();
 		}
 
-		WarnOfUnknownSymbol(success.Instrument, success.PriceDecimals);
+		WarnOfUnknownTickSize(success.PriceDecimals);
 	}
 
 	/// <summary>
@@ -205,9 +209,15 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 		}
 	}
 
-	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	private void WarnOfUnknownTickSize(int? priceDecimals)
 	{
-		if (instrument is not null && priceDecimals is null)
+		if (priceDecimals is null)
+			WriteWarning(UnknownTickSizeMessage.Create());
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, bool isKnownSymbol)
+	{
+		if (instrument is not null && !isKnownSymbol)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 
@@ -215,5 +225,11 @@ internal sealed class ListSessionBarsView : ViewBase<ListSessionBarsViewModel>
 	{
 		if (instrument is not null && overriddenInstrument is not null)
 			WriteWarning(OverriddenInstrumentMessage.Create(overriddenInstrument, instrument));
+	}
+
+	private void WarnOfOverriddenTickSize(decimal? overriddenTickSize, decimal? tickSize)
+	{
+		if (overriddenTickSize is not null && tickSize is not null)
+			WriteWarning(OverriddenTickSizeMessage.Create(overriddenTickSize.Value, tickSize.Value));
 	}
 }

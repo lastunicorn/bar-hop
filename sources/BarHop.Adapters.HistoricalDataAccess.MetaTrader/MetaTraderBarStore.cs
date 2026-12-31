@@ -16,9 +16,11 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.MetaTrader;
 /// <para>
 /// MetaTrader writes the times on the clock of the broker's server, which the export does not record, so the
 /// conventions name it: the store reads and saves no export without a clock, and gives the times in UTC. A time the
-/// clock skips or reads twice, when daylight saving time starts or ends, is malformed: the FX market is closed then. The
-/// spreads are taken from points to the unit of the prices with the point size of the conventions, the smallest change
-/// of the price at the broker, so that an export with a column for the spread is not read without one.
+/// clock skips or reads twice, when daylight saving time starts or ends, is malformed: the FX market is closed then.
+/// MetaTrader counts the spreads in points, its name for the tick, the smallest change of the price at the broker,
+/// which the export does not record either, so they are taken to the unit of the prices with the tick size of the
+/// conventions, and an export with a column for the spread is not read without one. That tick is the one the prices
+/// are quoted in, as the store gives it, the format knowing none of its own.
 /// </para>
 /// <para>
 /// The location of the data is the path of the export or of the folder. A file is an export when its extension is
@@ -43,10 +45,10 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.MetaTrader;
 /// Bars are saved as an export of MetaTrader 5's shape, so that they are read back: a header naming its columns, then
 /// one line per bar, its values separated by tabs and its lines ended as MetaTrader ends them, by a carriage return and
 /// a line feed, with the times on the clock of the conventions, each one a time that clock reads once, and with the
-/// volumes, a volume that is <c>null</c> being left blank. Its spreads are counted in points of the size the conventions
-/// give, rounded to whole points, as MetaTrader counts them, so that a spread that is not a whole number of points is
-/// read back rounded. Without a point size, the export has no column for the spread, and bars with a spread are not
-/// saved. The path must have the extension of an export, and, when its name gives a timeframe, the bars must be of
+/// volumes, a volume that is <c>null</c> being left blank. Its spreads are counted in points of the tick size the
+/// conventions give, rounded to whole points, as MetaTrader counts them, so that a spread that is not a whole number of
+/// points is read back rounded. Without a tick size, the export has no column for the spread, and bars with a spread
+/// are not saved. The path must have the extension of an export, and, when its name gives a timeframe, the bars must be of
 /// that timeframe, when it is given, which a name without a fixed length, such as <c>MN1</c>, never is. The period of
 /// the name, if any, is not checked.
 /// </para>
@@ -61,7 +63,7 @@ public sealed class MetaTraderBarStore : IBarStore
 	private const MetaTraderField EighthHeaderlessField = MetaTraderField.Spread;
 
 	/// <summary>
-	/// The fields of the exports saved with a point size: those MetaTrader 5 writes.
+	/// The fields of the exports saved with a tick size: those MetaTrader 5 writes.
 	/// </summary>
 	private static readonly MetaTraderField[] FieldsWithSpread =
 	[
@@ -77,7 +79,7 @@ public sealed class MetaTraderBarStore : IBarStore
 	];
 
 	/// <summary>
-	/// The fields of the exports saved without a point size, which have no column for the spread.
+	/// The fields of the exports saved without a tick size, which have no column for the spread.
 	/// </summary>
 	private static readonly MetaTraderField[] FieldsWithoutSpread = FieldsWithSpread[..^1];
 
@@ -90,25 +92,27 @@ public sealed class MetaTraderBarStore : IBarStore
 		ServerClock clock = new(conventions.Clock);
 
 		if (File.Exists(location))
-			return GetFileBars(location, interval, clock, conventions.PointSize);
+			return GetFileBars(location, interval, clock, conventions.TickSize);
 
 		if (Directory.Exists(location))
-			return GetFolderBars(location, interval, clock, conventions.PointSize);
+			return GetFolderBars(location, interval, clock, conventions.TickSize);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
 	}
 
-	private static BarsResult GetFileBars(string path, TimeInterval interval, ServerClock clock, decimal? pointSize)
+	private static BarsResult GetFileBars(string path, TimeInterval interval, ServerClock clock, decimal? tickSize)
 	{
 		MetaTraderExport? export = FindExport(path);
 		if (export is null)
 			return BarsResult.NotRead(BarsFailure.UnknownFormat);
 
-		if (export.HasSpreadColumn && pointSize is null)
-			return BarsResult.NotRead(BarsFailure.PointSizeRequired);
+		if (export.HasSpreadColumn && tickSize is null)
+			return BarsResult.NotRead(BarsFailure.TickSizeRequired);
 
 		MetaTraderFile file = export.File;
-		return BarsResult.Success(file.Instrument, file.TimeframeDuration, ReadExport(file, interval, clock, pointSize));
+		IEnumerable<BarDto> bars = ReadExport(file, interval, clock, tickSize);
+
+		return BarsResult.Success(file.Instrument, file.TimeframeDuration, tickSize, bars);
 	}
 
 	/// <summary>
@@ -132,9 +136,9 @@ public sealed class MetaTraderBarStore : IBarStore
 
 	/// <summary>
 	/// Reads the bars of an export whose time is within the interval, with their times in UTC, and their spreads in the
-	/// unit of the prices.
+	/// unit of the prices, from points of the tick size.
 	/// </summary>
-	private static IEnumerable<BarDto> ReadExport(MetaTraderFile file, TimeInterval interval, ServerClock clock, decimal? pointSize)
+	private static IEnumerable<BarDto> ReadExport(MetaTraderFile file, TimeInterval interval, ServerClock clock, decimal? tickSize)
 	{
 		using StreamReader reader = File.OpenText(file.Path);
 
@@ -145,13 +149,13 @@ public sealed class MetaTraderBarStore : IBarStore
 			if (!interval.Contains(time))
 				continue;
 
-			decimal? spread = record.Spread * pointSize;
+			decimal? spread = record.Spread * tickSize;
 
 			yield return new BarDto(time, record.Open, record.High, record.Low, record.Close, record.TickVolume, record.RealVolume, spread);
 		}
 	}
 
-	private static BarsResult GetFolderBars(string path, TimeInterval interval, ServerClock clock, decimal? pointSize)
+	private static BarsResult GetFolderBars(string path, TimeInterval interval, ServerClock clock, decimal? tickSize)
 	{
 		EnumerationOptions options = new() { RecurseSubdirectories = true };
 
@@ -171,17 +175,17 @@ public sealed class MetaTraderBarStore : IBarStore
 		if (!FindCommonName(exports.Select(x => x.File.Timeframe), out string? timeframe))
 			return BarsResult.NotRead(BarsFailure.SeveralTimeframes);
 
-		if (exports.Any(x => x.HasSpreadColumn) && pointSize is null)
-			return BarsResult.NotRead(BarsFailure.PointSizeRequired);
+		if (exports.Any(x => x.HasSpreadColumn) && tickSize is null)
+			return BarsResult.NotRead(BarsFailure.TickSizeRequired);
 
 		IEnumerable<BarDto> bars = exports
-			.SelectMany(x => ReadExport(x.File, interval, clock, pointSize));
+			.SelectMany(x => ReadExport(x.File, interval, clock, tickSize));
 
 		TimeSpan? timeframeDuration = timeframe is null
 			? null
 			: exports.First(x => x.File.Timeframe == timeframe).File.TimeframeDuration;
 
-		return BarsResult.Success(instrument, timeframeDuration, bars);
+		return BarsResult.Success(instrument, timeframeDuration, tickSize, bars);
 	}
 
 	/// <summary>
@@ -231,7 +235,7 @@ public sealed class MetaTraderBarStore : IBarStore
 
 		try
 		{
-			SaveBarsResult result = WriteExport(writer, bars, new ServerClock(conventions.Clock), conventions.PointSize);
+			SaveBarsResult result = WriteExport(writer, bars, new ServerClock(conventions.Clock), conventions.TickSize);
 			writer.Dispose();
 
 			isSaved = result is SaveBarsResult.SuccessResult;
@@ -248,11 +252,12 @@ public sealed class MetaTraderBarStore : IBarStore
 
 	/// <summary>
 	/// Writes the header and the lines of an export of MetaTrader 5's shape, with the times of the bars on the clock of
-	/// the server and their spreads in whole points, or without a column for the spread when no point size is given.
+	/// the server and their spreads in whole points of the tick size, or without a column for the spread when no tick
+	/// size is given.
 	/// </summary>
-	private static SaveBarsResult WriteExport(TextWriter writer, IEnumerable<BarDto> bars, ServerClock clock, decimal? pointSize)
+	private static SaveBarsResult WriteExport(TextWriter writer, IEnumerable<BarDto> bars, ServerClock clock, decimal? tickSize)
 	{
-		MetaTraderField[] fields = pointSize is null ? FieldsWithoutSpread : FieldsWithSpread;
+		MetaTraderField[] fields = tickSize is null ? FieldsWithoutSpread : FieldsWithSpread;
 		MetaTraderCsvWriter.WriteHeader(writer, fields);
 
 		int barCount = 0;
@@ -264,10 +269,10 @@ public sealed class MetaTraderBarStore : IBarStore
 			if (clock.ReadsTwice(time))
 				return SaveBarsResult.NotSaved(SaveBarsFailure.AmbiguousTime);
 
-			if (bar.Spread is not null && pointSize is null)
-				return SaveBarsResult.NotSaved(SaveBarsFailure.PointSizeRequired);
+			if (bar.Spread is not null && tickSize is null)
+				return SaveBarsResult.NotSaved(SaveBarsFailure.TickSizeRequired);
 
-			long? spread = ToWholePoints(bar.Spread / pointSize);
+			long? spread = ToWholePoints(bar.Spread / tickSize);
 
 			MetaTraderRecord record = new(time, bar.Open, bar.High, bar.Low, bar.Close, bar.TickVolume, bar.RealVolume, spread);
 			MetaTraderCsvWriter.WriteRecord(writer, record, fields);

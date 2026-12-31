@@ -46,8 +46,8 @@ public enum BarsNotSavedReason
 	ClockRequired,
 
 	/// <summary>
-	/// The output format counts its spreads in points, as MetaTrader's exports do, some bar has a spread, and no point
-	/// size was given to count it in.
+	/// The output format counts its spreads in points, as MetaTrader's exports do, MetaTrader's name for the tick, some
+	/// bar has a spread, and the tick of the data is not known: none was given, and the data reports none.
 	/// </summary>
-	PointSizeRequired
+	TickSizeRequired
 }

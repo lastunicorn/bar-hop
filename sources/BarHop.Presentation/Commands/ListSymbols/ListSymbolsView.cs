@@ -7,8 +7,8 @@ using DustInTheWind.BarHop.UseCases.ListSymbols;
 namespace DustInTheWind.BarHop.Presentation.Commands.ListSymbols;
 
 /// <summary>
-/// Displays the symbols as a table, one row per symbol, with what it is, the size of its pip and of its tick, written
-/// with its own decimals, and the number of those decimals, or, on stderr, the names that no known symbol has.
+/// Displays the symbols as a table, one row per symbol, with what it is and the size of its pip, written as it is, or, on
+/// stderr, the names that no known symbol has. A symbol has no tick, which is the feed's.
 /// </summary>
 internal sealed class ListSymbolsView : ViewBase<ListSymbolsViewModel>
 {
@@ -39,20 +39,14 @@ internal sealed class ListSymbolsView : ViewBase<ListSymbolsViewModel>
 		dataGrid.Columns.Add(new Column("Description"));
 		dataGrid.Columns.Add(new Column("Category"));
 		dataGrid.Columns.Add(new Column("Pip size", HorizontalAlignment.Right));
-		dataGrid.Columns.Add(new Column("Tick size", HorizontalAlignment.Right));
-		dataGrid.Columns.Add(new Column("Decimals", HorizontalAlignment.Right));
 
 		foreach (SymbolRow symbol in symbols)
 		{
-			string sizeFormat = $"F{symbol.PriceDecimals}";
-
 			dataGrid.Rows.Add(
 				symbol.Name,
 				symbol.Description,
 				FormatCategory(symbol.Category),
-				symbol.PipSize.ToString(sizeFormat),
-				symbol.TickSize.ToString(sizeFormat),
-				symbol.PriceDecimals.ToString());
+				symbol.PipSize.ToString());
 		}
 
 		dataGrid.Display();

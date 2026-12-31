@@ -145,6 +145,11 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
 
 	/// <summary>
+	/// HistData's tick of EURUSD, the instrument <see cref="Store"/> names its download after.
+	/// </summary>
+	protected override decimal? StoredTickSize => 0.00001m;
+
+	/// <summary>
 	/// Keeps the bars in the one-minute and the five-minute downloads of EURUSD, in one folder, each one named after the
 	/// year of its bars.
 	/// </summary>
@@ -337,6 +342,55 @@ public sealed class HistDataBarStoreTests : BarStoreContract, IDisposable
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
+	}
+
+	[Fact]
+	public void GivesTheTickOfEurUsdRatherThanTheOneTheSixDecimalsOfItsPricesSuggest()
+	{
+		string location = WriteFile(JanuaryDownloadName, ["2026.01.02,08:00,1.104270,1.104290,1.104250,1.104290,0"]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(0.00001m, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickOfTheInstrumentOfTheDownloadsOfAFolder()
+	{
+		WriteFile(Path.Combine("a", JanuaryDownloadName), [JanuaryLine]);
+		WriteFile(Path.Combine("b", FebruaryDownloadName), [FebruaryLine]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(0.00001m, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesNoTickSizeForAnInstrumentWhoseTickItDoesNotKnow()
+	{
+		string location = WriteFile("DAT_MT_GBPJPY_M1_202601.csv", [JanuaryLine]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeOfTheConventionsForAnInstrumentWhoseTickItDoesNotKnow()
+	{
+		string location = WriteFile("DAT_MT_GBPJPY_M1_202601.csv", [JanuaryLine]);
+		HistDataBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None with { TickSize = 0.001m });
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(0.001m, success.TickSize);
 	}
 
 	[Theory]

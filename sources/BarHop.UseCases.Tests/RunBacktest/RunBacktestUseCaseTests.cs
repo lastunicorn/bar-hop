@@ -335,7 +335,7 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarStoreWithThePointSizeInTheInput()
+	public void AsksTheBarStoreWithTheTickSizeInTheInput()
 	{
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -343,11 +343,11 @@ public sealed class RunBacktestUseCaseTests
 		useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, 0.0001m, null, null, null));
 
 		BarsRequest request = Assert.Single(barStore.Requests);
-		Assert.Equal(0.0001m, request.Conventions.PointSize);
+		Assert.Equal(0.0001m, request.Conventions.TickSize);
 	}
 
 	[Fact]
-	public void ReturnsInvalidPointSizeWhenThePointSizeIsNotPositive()
+	public void ReturnsInvalidTickSizeWhenTheTickSizeIsNotPositive()
 	{
 		barStore.Store("eurusd", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -355,7 +355,7 @@ public sealed class RunBacktestUseCaseTests
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, -0.00001m, null,
 			null, null));
 
-		Assert.Equal(RunBacktestResult.InvalidPointSize(), result);
+		Assert.Equal(RunBacktestResult.InvalidTickSize(), result);
 		Assert.Empty(barStore.Requests);
 	}
 
@@ -372,27 +372,27 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithoutAPointSize()
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithoutATickSize()
 	{
 		barStore.Store("eurusd", [Bar1]);
-		barStore.RequirePointSize("eurusd");
+		barStore.RequireTickSize("eurusd");
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.TickSizeRequired), result);
 	}
 
 	[Fact]
-	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutAPointSize()
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutATickSize()
 	{
 		barStore.Store("xauusd", [Bar1]);
-		barStore.RequirePointSize("xauusd");
+		barStore.RequireTickSize("xauusd");
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "xauusd", Format, null, null, "XAUUSD", null, null, null, null));
 
-		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+		Assert.Equal(RunBacktestResult.BarsNotRead(BarsNotReadReason.TickSizeRequired), result);
 	}
 
 	[Fact]
@@ -514,7 +514,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, null, null, null, "1m", null, null));
 
-		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null, null), result);
 	}
 
 	[Fact]
@@ -538,7 +538,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, "5m", null, null, "1m", null, null));
 
-		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null, null), result);
 	}
 
 	[Fact]
@@ -575,7 +575,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "eurusd", Format, null, "5m", null, null, "1m", null, null));
 
-		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(1)), result);
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(1), null), result);
 	}
 
 	[Fact]
@@ -591,7 +591,7 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
+	public void GivesTheNameOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
 	{
 		barStore.Store("data", [Bar1], "xauusd");
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -600,11 +600,11 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
-		Assert.Equal(3, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 	}
 
 	[Fact]
-	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbolWithoutPriceDecimals()
+	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbol()
 	{
 		barStore.Store("data", [Bar1], "gbpjpy");
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -613,11 +613,11 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("gbpjpy", success.Instrument);
-		Assert.Null(success.PriceDecimals);
+		Assert.False(success.IsKnownSymbol);
 	}
 
 	[Fact]
-	public void GivesNeitherAnInstrumentNorPriceDecimalsWhenTheDataNamesNoInstrument()
+	public void GivesNoInstrumentWhenTheDataNamesNone()
 	{
 		barStore.Store("data", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -626,7 +626,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
-		Assert.Null(success.PriceDecimals);
+		Assert.False(success.IsKnownSymbol);
 	}
 
 	[Fact]
@@ -642,7 +642,7 @@ public sealed class RunBacktestUseCaseTests
 	}
 
 	[Fact]
-	public void GivesTheNameAndThePriceDecimalsOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
+	public void GivesTheNameOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
 	{
 		barStore.Store("data", [Bar1]);
 		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
@@ -651,7 +651,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
-		Assert.Equal(3, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Null(success.OverriddenInstrument);
 	}
 
@@ -665,7 +665,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
-		Assert.Equal(5, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Equal("USDJPY", success.OverriddenInstrument);
 	}
 
@@ -679,7 +679,7 @@ public sealed class RunBacktestUseCaseTests
 
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
-		Assert.Equal(5, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Equal("gbpjpy", success.OverriddenInstrument);
 	}
 
@@ -694,5 +694,102 @@ public sealed class RunBacktestUseCaseTests
 		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
 		Assert.Null(success.OverriddenInstrument);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeTheDataReports()
+	{
+		barStore.Store("data", [Bar1], "xauusd", null, 0.001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal(3, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNoPriceDecimalsWhenTheDataReportsNoTickSize()
+	{
+		barStore.Store("data", [Bar1], "xauusd");
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeTheDataReportsWhateverTheSymbolTheInputNames()
+	{
+		barStore.Store("data", [Bar1], "eurusd", null, 0.00001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, "XAUUSD", null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal(5, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeInTheInputOverTheOneTheDataReports()
+	{
+		barStore.Store("data", [Bar1], "eurusd", null, 0.00001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, 0.0001m, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal(4, success.PriceDecimals);
+		Assert.Equal(0.00001m, success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeInTheInputForDataReportingNone()
+	{
+		barStore.Store("data", [Bar1]);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, 0.01m, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Equal(2, success.PriceDecimals);
+		Assert.Null(success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenTickSizeWhenTheDataReportsTheTickSizeInTheInput()
+	{
+		barStore.Store("data", [Bar1], "eurusd", null, 0.00001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, 0.000010m, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenTickSizeWhenTheInputGivesNone()
+	{
+		barStore.Store("data", [Bar1], "eurusd", null, 0.00001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, null, null, null, null));
+
+		RunBacktestResult.SuccessResult success = Assert.IsType<RunBacktestResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataWithTheTickSizeTheDataReportsWhenTheOneInTheInputOverridesIt()
+	{
+		barStore.Store("data", [Bar1], "eurusd", TimeSpan.FromMinutes(5), 0.00001m);
+		RunBacktestUseCase useCase = new(strategyFactory, barStoreCatalog);
+
+		RunBacktestResult result = useCase.Execute(new RunBacktestInput("idle", "data", Format, null, null, null, 0.0001m, "1m", null, null));
+
+		Assert.Equal(RunBacktestResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null, 0.00001m), result);
 	}
 }

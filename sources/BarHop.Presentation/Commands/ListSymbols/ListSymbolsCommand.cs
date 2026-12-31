@@ -4,11 +4,10 @@ using DustInTheWind.BarHop.UseCases.ListSymbols;
 namespace DustInTheWind.BarHop.Presentation.Commands.ListSymbols;
 
 /// <summary>
-/// The <c>symbols</c> command: displays the known symbols, all of them or those named, with the size of their pip and of
-/// their tick, and the decimals their prices are written with. It is the only <c>symbols</c> command, so its optional
-/// <c>--symbols</c> ties with no other command.
+/// The <c>symbols</c> command: displays the known symbols, all of them or those named, with what they are and the size
+/// of their pip. It is the only <c>symbols</c> command, so its optional <c>--symbols</c> ties with no other command.
 /// </summary>
-[NamedCommand("symbols", Description = "Displays the known symbols, with their pip size, tick size and price decimals.")]
+[NamedCommand("symbols", Description = "Displays the known symbols, with their category and pip size.")]
 [CommandOrder(40)]
 public sealed class ListSymbolsCommand(ListSymbolsUseCase listSymbols) : IConsoleCommand<ListSymbolsViewModel>
 {

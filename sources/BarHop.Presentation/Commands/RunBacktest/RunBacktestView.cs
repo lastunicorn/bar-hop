@@ -8,11 +8,12 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 
 /// <summary>
 /// Displays the positions opened by the backtest as a table, one row per position,
-/// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, and the
-/// prices and the profits are written with the decimals of its symbol, or, with a warning on stderr, as the backtest
-/// gives them, when it is no known symbol. When the symbol given overrides another instrument the data names, a warning
-/// on stderr names both, even when no positions were opened, and so does one when the timeframe given of the data
-/// overrides another the data names, even when the backtest could not be run on it.
+/// or, on stderr, why the backtest could not be run. The title names the instrument of the data, when it does, with a
+/// warning on stderr when it is no known symbol, and the prices and the profits are written with the decimals of the tick
+/// of the data, or, with a warning on stderr, as the backtest gives them, when it is not known. When the symbol given
+/// overrides another instrument the data names, a warning on stderr names both, even when no positions were opened, and
+/// so does one when the timeframe or the tick size given of the data overrides another the data names or reports, even
+/// when the backtest could not be run on it.
 /// </summary>
 internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 {
@@ -28,8 +29,10 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		{
 			case RunBacktestResult.SuccessResult success:
 				DisplayPositions(success.Instrument, success.PriceDecimals, success.Positions);
+				WarnOfUnknownSymbol(success.Instrument, success.IsKnownSymbol);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
 				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(success.OverriddenTickSize, viewModel.TickSize);
 				break;
 
 			case RunBacktestResult.StrategyNotFoundResult strategyNotFound:
@@ -48,8 +51,8 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
 				break;
 
-			case RunBacktestResult.InvalidPointSizeResult:
-				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+			case RunBacktestResult.InvalidTickSizeResult:
+				WriteError(InvalidTickSizeMessage.Create(viewModel.TickSize));
 				break;
 
 			case RunBacktestResult.InvalidTimeframeResult:
@@ -71,6 +74,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 
 			case RunBacktestResult.TimeframeNotMultipleOfDataResult notMultiple:
 				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(notMultiple.OverriddenTickSize, viewModel.TickSize);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
@@ -109,7 +113,7 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		}
 
 		dataGrid.Display();
-		WarnOfUnknownSymbol(instrument, priceDecimals);
+		WarnOfUnknownTickSize(priceDecimals);
 	}
 
 	private static string FormatSide(PositionSide side)
@@ -122,9 +126,15 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 		};
 	}
 
-	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	private void WarnOfUnknownTickSize(int? priceDecimals)
 	{
-		if (instrument is not null && priceDecimals is null)
+		if (priceDecimals is null)
+			WriteWarning(UnknownTickSizeMessage.Create());
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, bool isKnownSymbol)
+	{
+		if (instrument is not null && !isKnownSymbol)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 
@@ -138,5 +148,11 @@ internal sealed class RunBacktestView : ViewBase<RunBacktestViewModel>
 	{
 		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
 			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
+	}
+
+	private void WarnOfOverriddenTickSize(decimal? overriddenTickSize, decimal? tickSize)
+	{
+		if (overriddenTickSize is not null && tickSize is not null)
+			WriteWarning(OverriddenTickSizeMessage.Create(overriddenTickSize.Value, tickSize.Value));
 	}
 }

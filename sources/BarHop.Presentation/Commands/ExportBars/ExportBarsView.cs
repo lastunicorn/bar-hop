@@ -5,8 +5,9 @@ using DustInTheWind.BarHop.UseCases.ExportBars;
 namespace DustInTheWind.BarHop.Presentation.Commands.ExportBars;
 
 /// <summary>
-/// Displays how many bars were saved, and where, or, on stderr, why they were not. When the timeframe given of the data
-/// overrides another the data names, a warning on stderr names both, even when the bars were not saved.
+/// Displays how many bars were saved, and where, or, on stderr, why they were not. When the timeframe or the tick size
+/// given of the data overrides another the data names or reports, a warning on stderr names both, even when the bars
+/// were not saved.
 /// </summary>
 internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 {
@@ -20,6 +21,7 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 			case ExportBarsResult.SuccessResult success:
 				Console.WriteLine(BarsSavedMessage.Create(success.BarCount, viewModel.OutputLocation));
 				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(success.OverriddenTickSize, viewModel.TickSize);
 				break;
 
 			case ExportBarsResult.FormatNotFoundResult formatNotFound:
@@ -39,8 +41,8 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(outputTimeZoneNotFound.TimeZone));
 				break;
 
-			case ExportBarsResult.InvalidPointSizeResult:
-				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+			case ExportBarsResult.InvalidTickSizeResult:
+				WriteError(InvalidTickSizeMessage.Create(viewModel.TickSize));
 				break;
 
 			case ExportBarsResult.InvalidTimeframeResult:
@@ -62,11 +64,13 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 
 			case ExportBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
 				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(notMultiple.OverriddenTickSize, viewModel.TickSize);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
 			case ExportBarsResult.BarsNotSavedResult barsNotSaved:
 				WarnOfOverriddenDataTimeframe(barsNotSaved.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(barsNotSaved.OverriddenTickSize, viewModel.TickSize);
 				WriteError(BarsNotSavedMessage.Create(viewModel.OutputLocation, viewModel.OutputFormat,
 					viewModel.OutputTimeZone, viewModel.Timeframe, barsNotSaved.Reason));
 				break;
@@ -80,5 +84,11 @@ internal sealed class ExportBarsView : ViewBase<ExportBarsViewModel>
 	{
 		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
 			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
+	}
+
+	private void WarnOfOverriddenTickSize(decimal? overriddenTickSize, decimal? tickSize)
+	{
+		if (overriddenTickSize is not null && tickSize is not null)
+			WriteWarning(OverriddenTickSizeMessage.Create(overriddenTickSize.Value, tickSize.Value));
 	}
 }

@@ -10,7 +10,9 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.Dukascopy;
 /// side gives. An export holds the prices of one side, bid or ask, of one instrument over one period, one row per bar:
 /// <c>timestamp,open,high,low,close</c>, plus <c>volume</c> when downloaded with volumes, which is ignored, so the bars
 /// have no volumes. The timestamp is the time the bar starts, in epoch milliseconds, UTC, so the exports are read and
-/// saved on no other clock: one whose time is not UTC's all year is refused.
+/// saved on no other clock: one whose time is not UTC's all year is refused. The tick the prices are quoted in is
+/// Dukascopy's tick of the instrument, which <see cref="DukascopyTickSizes"/> holds, whatever the tick size of the
+/// conventions, which is given for an instrument whose tick it does not hold.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -60,10 +62,10 @@ public sealed class DukascopyBarStore : IBarStore
 			return BarsResult.NotRead(BarsFailure.UnsupportedClock);
 
 		if (File.Exists(location))
-			return GetFileBars(location, interval);
+			return GetFileBars(location, interval, conventions.TickSize);
 
 		if (Directory.Exists(location))
-			return GetFolderBars(location, interval);
+			return GetFolderBars(location, interval, conventions.TickSize);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
 	}
@@ -77,7 +79,7 @@ public sealed class DukascopyBarStore : IBarStore
 		return clock is null || (clock.BaseUtcOffset == TimeSpan.Zero && !clock.SupportsDaylightSavingTime);
 	}
 
-	private static BarsResult GetFileBars(string path, TimeInterval interval)
+	private static BarsResult GetFileBars(string path, TimeInterval interval, decimal? statedTickSize)
 	{
 		DukascopyFile? file = DukascopyFile.Parse(path);
 		if (file is null)
@@ -87,7 +89,9 @@ public sealed class DukascopyBarStore : IBarStore
 			? ReadExport(file, interval)
 			: [];
 
-		return BarsResult.Success(file.Instrument, file.TimeframeDuration, bars);
+		decimal? tickSize = DukascopyTickSizes.Find(file.Instrument) ?? statedTickSize;
+
+		return BarsResult.Success(file.Instrument, file.TimeframeDuration, tickSize, bars);
 	}
 
 	/// <summary>
@@ -252,7 +256,7 @@ public sealed class DukascopyBarStore : IBarStore
 		return differences / 4;
 	}
 
-	private static BarsResult GetFolderBars(string path, TimeInterval interval)
+	private static BarsResult GetFolderBars(string path, TimeInterval interval, decimal? statedTickSize)
 	{
 		EnumerationOptions options = new() { RecurseSubdirectories = true };
 
@@ -289,7 +293,9 @@ public sealed class DukascopyBarStore : IBarStore
 			.Where(x => x.Overlaps(interval))
 			.SelectMany(x => ReadExport(x, interval));
 
-		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, bars);
+		decimal? tickSize = DukascopyTickSizes.Find(instruments[0]) ?? statedTickSize;
+
+		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, tickSize, bars);
 	}
 
 	/// <inheritdoc/>

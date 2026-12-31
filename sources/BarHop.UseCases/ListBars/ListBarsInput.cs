@@ -27,11 +27,14 @@ namespace DustInTheWind.BarHop.UseCases.ListBars;
 /// The name of the known symbol the data is of, case ignored, whatever the instrument the data names, or <c>null</c> to
 /// take the one the data names.
 /// </param>
-/// <param name="PointSize">
-/// The size of the points the historical data counts its spreads in, in the unit of the prices, such as <c>0.00001</c>
-/// for EURUSD, for a format counting them so, such as MetaTrader's, or <c>null</c> when it is not known, without which
-/// data counting its spreads so is not read. The tick size of the symbol named is not taken for it, since the point of
-/// a broker may differ, as for XAUUSD, whose tick is Dukascopy's 0.001, and whose point is 0.01 at many brokers.
+/// <param name="TickSize">
+/// The size of the tick the historical data is quoted in, the smallest change of its prices at the broker or the vendor
+/// it comes from, in the unit of the prices, such as <c>0.00001</c> for EURUSD, whose decimals the prices are written
+/// with, or <c>null</c> to take the one the data reports, if any. It overrides the one the data reports, which the
+/// outcome then gives. It is MetaTrader's point, which a format counting its spreads in points, such as MetaTrader's,
+/// takes them to the unit of the prices with, data counting its spreads so being read only with a tick. The symbol named
+/// gives none, since the tick of a feed may differ, as for XAUUSD, quoted in ticks of 0.001 by Dukascopy and of 0.01 by
+/// many brokers.
 /// </param>
 /// <param name="Timeframe">
 /// The timeframe to resample the bars to, as the user gave it, such as <c>5m</c>, <c>1h</c> or <c>1d</c>, or
@@ -40,4 +43,4 @@ namespace DustInTheWind.BarHop.UseCases.ListBars;
 /// <param name="StartTime">The first time a bar listed may start at, or <c>null</c> to list from the first bar.</param>
 /// <param name="EndTime">The time from which the bars are no longer listed, or <c>null</c> to list to the last bar.</param>
 public sealed record ListBarsInput(string DataLocation, string DataFormat, string? DataTimeZone, string? DataTimeframe,
-	string? SymbolName, decimal? PointSize, string? Timeframe, DateTime? StartTime, DateTime? EndTime);
+	string? SymbolName, decimal? TickSize, string? Timeframe, DateTime? StartTime, DateTime? EndTime);

@@ -24,7 +24,7 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	protected override string Store(IReadOnlyList<BarDto> bars)
 	{
 		const string location = "bars";
-		fakeBarStore.Store(location, bars, "EURUSD", TimeSpan.FromMinutes(1));
+		fakeBarStore.Store(location, bars, "EURUSD", TimeSpan.FromMinutes(1), 0.00001m);
 
 		return location;
 	}
@@ -32,6 +32,8 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	protected override string StoredInstrument => "EURUSD";
 
 	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
+
+	protected override decimal? StoredTickSize => 0.00001m;
 
 	protected override string StoreSeveralInstruments(IReadOnlyList<BarDto> firstBars, IReadOnlyList<BarDto> secondBars)
 	{
@@ -183,46 +185,66 @@ public sealed class FakeBarStoreTests : BarStoreContract
 	}
 
 	[Fact]
-	public void ReturnsPointSizeRequiredWithoutAPointSizeAtALocationRequiringOne()
+	public void ReturnsTickSizeRequiredWithoutATickSizeAtALocationRequiringOne()
 	{
 		fakeBarStore.Store("bars", [Bar]);
-		fakeBarStore.RequirePointSize("bars");
+		fakeBarStore.RequireTickSize("bars");
 
 		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None);
 
-		Assert.Equal(BarsResult.NotRead(BarsFailure.PointSizeRequired), result);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.TickSizeRequired), result);
 	}
 
 	[Fact]
-	public void GivesTheBarsOfALocationRequiringAPointSizeWithAPointSize()
+	public void GivesTheBarsOfALocationRequiringATickSizeWithATickSize()
 	{
 		BarDto barWithSpread = Bar with { Spread = 0.00002m };
 		fakeBarStore.Store("bars", [barWithSpread]);
-		fakeBarStore.RequirePointSize("bars");
+		fakeBarStore.RequireTickSize("bars");
 
-		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None with { PointSize = 0.00001m });
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None with { TickSize = 0.00001m });
 
 		Assert.Equal([barWithSpread], Assert.IsType<BarsResult.SuccessResult>(result).Bars);
 	}
 
 	[Fact]
-	public void ReturnsPointSizeRequiredForSavingBarsWithASpreadWithoutAPointSizeAtALocationRequiringOne()
+	public void ReturnsTickSizeRequiredForSavingBarsWithASpreadWithoutATickSizeAtALocationRequiringOne()
 	{
-		fakeBarStore.RequirePointSize("saved");
+		fakeBarStore.RequireTickSize("saved");
 
 		SaveBarsResult result = fakeBarStore.SaveBars("saved", null, [Bar, Bar with { Spread = 0.00002m }], DataConventions.None);
 
-		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.PointSizeRequired), result);
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TickSizeRequired), result);
 	}
 
 	[Fact]
-	public void SavesBarsWithoutASpreadWithoutAPointSizeAtALocationRequiringOne()
+	public void SavesBarsWithoutASpreadWithoutATickSizeAtALocationRequiringOne()
 	{
-		fakeBarStore.RequirePointSize("saved");
+		fakeBarStore.RequireTickSize("saved");
 
 		SaveBarsResult result = fakeBarStore.SaveBars("saved", null, [Bar], DataConventions.None);
 
 		Assert.Equal(SaveBarsResult.Success(1), result);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeOfTheConventionsForDataKeptWithoutOne()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None with { TickSize = 0.01m });
+
+		Assert.Equal(0.01m, Assert.IsType<BarsResult.SuccessResult>(result).TickSize);
+	}
+
+	[Fact]
+	public void GivesNoTickSizeForDataKeptWithoutOneWithoutOneInTheConventions()
+	{
+		fakeBarStore.Store("bars", [Bar]);
+
+		BarsResult result = fakeBarStore.GetBars("bars", TimeInterval.Unbounded, DataConventions.None);
+
+		Assert.Null(Assert.IsType<BarsResult.SuccessResult>(result).TickSize);
 	}
 
 	[Fact]

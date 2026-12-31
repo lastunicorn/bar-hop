@@ -18,12 +18,13 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	/// <summary>
 	/// Runs the backtest of the strategy named in the input, on the bars of the historical data at the location given
 	/// in the input, read with the bar store of the format named in the input, on the clock of the time zone named in
-	/// the input, if any, with the point size given in the input, if any, resampled to the timeframe given in the
-	/// input, if any, a whole multiple of the timeframe of the data the input gives, which overrides the one the data
-	/// names, or, without one, of the one the data names, if any, whose time is within the interval the input bounds, taken to be of the symbol named in the input,
-	/// if any, whatever the instrument the data names. When resampled, the bars run on are the resampled ones starting
-	/// within the interval, each one made of all its bars, even those after the end time. The positions still open
-	/// after the last of them are closed at its close.
+	/// the input, if any, resampled to the timeframe given in the input, if any, a whole multiple of the timeframe of the
+	/// data the input gives, which overrides the one the data names, or, without one, of the one the data names, if
+	/// any, whose time is within the interval the input bounds, taken to be of the symbol named in the input, if any,
+	/// whatever the instrument the data names, and quoted in the tick given in the input, if any, whatever the one the
+	/// data reports, or, without one, in the one the data reports, if any, whose decimals the prices are written with.
+	/// When resampled, the bars run on are the resampled ones starting within the interval, each one made of all its
+	/// bars, even those after the end time. The positions still open after the last of them are closed at its close.
 	/// </summary>
 	public RunBacktestResult Execute(RunBacktestInput input)
 	{
@@ -44,9 +45,10 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 
 		List<PositionRow> positions = RunBacktest(strategy, data.Bars);
 		InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, data.Instrument);
+		int? priceDecimals = TickSizeSteps.GetPriceDecimals(data.TickSize);
 
-		return RunBacktestResult.Success(instrument.Instrument, instrument.PriceDecimals, instrument.OverriddenInstrument,
-			data.OverriddenDataTimeframe, positions);
+		return RunBacktestResult.Success(instrument.Instrument, instrument.IsKnownSymbol, instrument.OverriddenInstrument,
+			data.OverriddenDataTimeframe, priceDecimals, data.OverriddenTickSize, positions);
 	}
 
 	private bool CreateStrategy(RunBacktestInput input, [NotNullWhen(true)] out IStrategy? strategy,
@@ -106,7 +108,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 	private static bool FindConventions(RunBacktestInput input, [NotNullWhen(true)] out DataConventions? conventions,
 		[NotNullWhen(false)] out RunBacktestResult? result)
 	{
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.TickSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;
@@ -118,9 +120,9 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 				result = RunBacktestResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
-			case FindConventionsResult.InvalidPointSizeResult:
+			case FindConventionsResult.InvalidTickSizeResult:
 				conventions = null;
-				result = RunBacktestResult.InvalidPointSize();
+				result = RunBacktestResult.InvalidTickSize();
 				return false;
 
 			default:
@@ -162,7 +164,7 @@ public sealed class RunBacktestUseCase(PluginFactory<IStrategy> strategyFactory,
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
 				data = null;
 				result = RunBacktestResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
-					timeframeNotMultipleOfData.OverriddenDataTimeframe);
+					timeframeNotMultipleOfData.OverriddenDataTimeframe, timeframeNotMultipleOfData.OverriddenTickSize);
 				return false;
 
 			default:

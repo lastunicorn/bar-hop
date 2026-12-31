@@ -42,11 +42,12 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	public string? DataTimeframe { get; set; }
 
 	/// <summary>
-	/// The size of the points the spreads are counted in, read and saved, or <c>null</c> when it is not known.
+	/// The size of the tick the historical data is quoted in, which overrides the one the data reports, or <c>null</c>
+	/// to take the one the data reports.
 	/// </summary>
-	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "none",
-		Description = "The size of the points the spreads are counted in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so, both read and saved.")]
-	public decimal? PointSize { get; set; }
+	[NamedParameter("tick-size", IsMandatory = false, DefaultValueText = "the one the format knows of the data",
+		Description = "The tick size of the historical data, the smallest price change of the instrument at the broker or the vendor, such as 0.00001 for EURUSD. It is MetaTrader's point, which metatrader exports count their spreads in, both read and saved: the bars are saved with it, or with the one the format knows of the data. It overrides the one the format knows of the data, with a warning when they differ.")]
+	public decimal? TickSize { get; set; }
 
 	/// <summary>
 	/// The timeframe to resample the bars to, or <c>null</c> to save them as the data holds them.
@@ -96,11 +97,11 @@ public sealed class ExportBarsCommand(ExportBarsUseCase exportBars) : IConsoleCo
 	/// </summary>
 	public Task<ExportBarsViewModel> Execute()
 	{
-		ExportBarsInput input = new(DataLocation, DataFormat, DataTimeZone, DataTimeframe, PointSize, Timeframe, StartTime,
+		ExportBarsInput input = new(DataLocation, DataFormat, DataTimeZone, DataTimeframe, TickSize, Timeframe, StartTime,
 			EndTime, OutputLocation, OutputFormat, OutputTimeZone);
 		ExportBarsResult result = exportBars.Execute(input);
 
-		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, DataTimeZone, DataTimeframe, PointSize,
+		return Task.FromResult(new ExportBarsViewModel(DataLocation, DataFormat, DataTimeZone, DataTimeframe, TickSize,
 			Timeframe, OutputLocation, OutputFormat ?? DataFormat, OutputTimeZone, result));
 	}
 }

@@ -55,7 +55,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.Success(3, null), result);
+		Assert.Equal(ExportBarsResult.Success(3, null, null), result);
 	}
 
 	[Fact]
@@ -156,7 +156,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, "1m", null, null, null, null,
 			"export", null, null));
 
-		Assert.Equal(ExportBarsResult.Success(1, TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(ExportBarsResult.Success(1, TimeSpan.FromMinutes(5), null), result);
 		BarsResult saved = barStore.GetBars("export", TimeInterval.Unbounded, DataConventions.None);
 		Assert.Equal(TimeSpan.FromMinutes(1), Assert.IsType<BarsResult.SuccessResult>(saved).Timeframe);
 	}
@@ -171,7 +171,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, "1m", null, null, null, null,
 			"export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TimeframeMismatch, TimeSpan.FromMinutes(5)), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TimeframeMismatch, TimeSpan.FromMinutes(5), null), result);
 	}
 
 	[Fact]
@@ -196,7 +196,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, "5m", null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TimeframeMismatch, null), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TimeframeMismatch, null, null), result);
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded, DataConventions.None));
 	}
 
@@ -221,7 +221,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null, null, "export", "OTHER", null));
 
-		Assert.Equal(ExportBarsResult.Success(2, null), result);
+		Assert.Equal(ExportBarsResult.Success(2, null, null), result);
 		BarsResult savedBars = otherBarStore.GetBars("export", TimeInterval.Unbounded, DataConventions.None);
 		Assert.Equal([Bar1, Bar2], Assert.IsType<BarsResult.SuccessResult>(savedBars).Bars);
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded, DataConventions.None));
@@ -324,7 +324,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, "America/New_York", null, null,
 			null, null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.Success(1, null), result);
+		Assert.Equal(ExportBarsResult.Success(1, null, null), result);
 	}
 
 	[Fact]
@@ -385,7 +385,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null,
 			null, "export", null, "ny-close"));
 
-		Assert.Equal(ExportBarsResult.Success(1, null), result);
+		Assert.Equal(ExportBarsResult.Success(1, null, null), result);
 	}
 
 	[Fact]
@@ -398,7 +398,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, "ny-close", null, null, null, null,
 			null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.ClockRequired, null), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.ClockRequired, null, null), result);
 	}
 
 	[Fact]
@@ -411,7 +411,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null,
 			null, "export", null, "Europe/London"));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.UnsupportedClock, null), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.UnsupportedClock, null, null), result);
 	}
 
 	[Fact]
@@ -450,45 +450,95 @@ public sealed class ExportBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarStoreWithThePointSizeInTheInput()
+	public void AsksTheBarStoreWithTheTickSizeInTheInput()
 	{
 		barStore.Store("eurusd", [Bar1]);
 		ExportBarsUseCase useCase = new(barStoreCatalog);
 
 		useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0.00001m, null, null, null, "export", null, null));
 
-		DataConventions conventions = DataConventions.None with { PointSize = 0.00001m };
+		DataConventions conventions = DataConventions.None with { TickSize = 0.00001m };
 		Assert.Equal(new BarsRequest("eurusd", TimeInterval.Unbounded, conventions), barStore.Requests[0]);
 	}
 
 	[Fact]
-	public void SavesTheSpreadsInPointsOfThePointSizeInTheInput()
+	public void SavesTheSpreadsInPointsOfTheTickSizeInTheInput()
 	{
 		barStore.Store("eurusd", [Bar1]);
-		barStore.RequirePointSize("export");
+		barStore.RequireTickSize("export");
 		ExportBarsUseCase useCase = new(barStoreCatalog);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0.00001m, null, null,
 			null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.Success(1, null), result);
+		Assert.Equal(ExportBarsResult.Success(1, null, null), result);
 	}
 
 	[Fact]
-	public void ReturnsBarsNotSavedWhenTheOutputFormatCountsTheSpreadsInPointsWithoutAPointSize()
+	public void SavesTheSpreadsInPointsOfTheTickSizeTheDataReportsWhenTheInputGivesNone()
 	{
-		barStore.Store("eurusd", [Bar1]);
-		barStore.RequirePointSize("export");
+		barStore.Store("eurusd", [Bar1], "eurusd", null, 0.00001m);
+		barStore.RequireTickSize("export");
 		ExportBarsUseCase useCase = new(barStoreCatalog);
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null,
 			null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.PointSizeRequired, null), result);
+		Assert.Equal(ExportBarsResult.Success(1, null, null), result);
 	}
 
 	[Fact]
-	public void ReturnsInvalidPointSizeAndSavesNothingWhenThePointSizeIsNotPositive()
+	public void GivesTheTickSizeTheDataReportsWhenTheOneInTheInputOverridesIt()
+	{
+		barStore.Store("eurusd", [Bar1], "eurusd", null, 0.00001m);
+		ExportBarsUseCase useCase = new(barStoreCatalog);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0.0001m, null, null,
+			null, "export", null, null));
+
+		Assert.Equal(ExportBarsResult.Success(1, null, 0.00001m), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotSavedWithTheTickSizeTheDataReportsWhenTheOneInTheInputOverridesIt()
+	{
+		barStore.Store("eurusd", [Bar1], "eurusd", null, 0.00001m);
+		barStore.RefuseSaving("export", SaveBarsFailure.AlreadyExists);
+		ExportBarsUseCase useCase = new(barStoreCatalog);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0.0001m, null, null,
+			null, "export", null, null));
+
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.AlreadyExists, null, 0.00001m), result);
+	}
+
+	[Fact]
+	public void ReturnsTimeframeNotMultipleOfDataWithTheTickSizeTheDataReportsWhenTheOneInTheInputOverridesIt()
+	{
+		barStore.Store("eurusd", [Bar1], "eurusd", TimeSpan.FromMinutes(5), 0.00001m);
+		ExportBarsUseCase useCase = new(barStoreCatalog);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0.0001m, "1m", null,
+			null, "export", null, null));
+
+		Assert.Equal(ExportBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null, 0.00001m), result);
+	}
+
+	[Fact]
+	public void ReturnsBarsNotSavedWhenTheOutputFormatCountsTheSpreadsInPointsWithoutATickSizeGivenOrReported()
+	{
+		barStore.Store("eurusd", [Bar1]);
+		barStore.RequireTickSize("export");
+		ExportBarsUseCase useCase = new(barStoreCatalog);
+
+		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null,
+			null, "export", null, null));
+
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.TickSizeRequired, null, null), result);
+	}
+
+	[Fact]
+	public void ReturnsInvalidTickSizeAndSavesNothingWhenTheTickSizeIsNotPositive()
 	{
 		barStore.Store("eurusd", [Bar1]);
 		ExportBarsUseCase useCase = new(barStoreCatalog);
@@ -496,7 +546,7 @@ public sealed class ExportBarsUseCaseTests
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, 0m, null, null, null,
 			"export", null, null));
 
-		Assert.Equal(ExportBarsResult.InvalidPointSize(), result);
+		Assert.Equal(ExportBarsResult.InvalidTickSize(), result);
 		Assert.Empty(barStore.Requests);
 	}
 
@@ -614,7 +664,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, "1m", null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null), result);
+		Assert.Equal(ExportBarsResult.TimeframeNotMultipleOfData(TimeSpan.FromMinutes(5), null, null), result);
 		Assert.Equal(BarsResult.NotRead(BarsFailure.NotFound), barStore.GetBars("export", TimeInterval.Unbounded, DataConventions.None));
 	}
 
@@ -627,7 +677,7 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.AlreadyExists, null), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(BarsNotSavedReason.AlreadyExists, null, null), result);
 		Assert.Equal([Bar3], ReadSavedBars("export"));
 	}
 
@@ -639,7 +689,7 @@ public sealed class ExportBarsUseCaseTests
 	[InlineData(SaveBarsFailure.TimeframeMismatch, BarsNotSavedReason.TimeframeMismatch)]
 	[InlineData(SaveBarsFailure.UnsupportedClock, BarsNotSavedReason.UnsupportedClock)]
 	[InlineData(SaveBarsFailure.ClockRequired, BarsNotSavedReason.ClockRequired)]
-	[InlineData(SaveBarsFailure.PointSizeRequired, BarsNotSavedReason.PointSizeRequired)]
+	[InlineData(SaveBarsFailure.TickSizeRequired, BarsNotSavedReason.TickSizeRequired)]
 	public void ReturnsBarsNotSavedWithWhyTheBarStoreDidNotSaveThem(SaveBarsFailure failure, BarsNotSavedReason reason)
 	{
 		barStore.Store("eurusd", [Bar1]);
@@ -648,6 +698,6 @@ public sealed class ExportBarsUseCaseTests
 
 		ExportBarsResult result = useCase.Execute(new ExportBarsInput("eurusd", Format, null, null, null, null, null, null, "export", null, null));
 
-		Assert.Equal(ExportBarsResult.BarsNotSaved(reason, null), result);
+		Assert.Equal(ExportBarsResult.BarsNotSaved(reason, null, null), result);
 	}
 }

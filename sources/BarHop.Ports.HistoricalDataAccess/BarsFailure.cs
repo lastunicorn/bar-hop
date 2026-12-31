@@ -41,8 +41,8 @@ public enum BarsFailure
 	ClockRequired,
 
 	/// <summary>
-	/// The data counts its spreads in points, as MetaTrader's exports do, and the conventions give no point size to take
-	/// them to the unit of the prices.
+	/// The data counts its spreads in points, as MetaTrader's exports do, its point being the tick of the broker, which
+	/// it does not record, and the conventions give no tick size to take them to the unit of the prices.
 	/// </summary>
-	PointSizeRequired
+	TickSizeRequired
 }

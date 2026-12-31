@@ -45,9 +45,10 @@ internal static class BarsNotSavedMessage
 			BarsNotSavedReason.ClockRequired => $"The bars are not saved to '{outputLocation}': the {outputFormat} format "
 				+ "writes its times on the clock of the broker's server, which its files do not record. Give it with "
 				+ "--output-timezone, such as ny-close, the New York close time many MetaTrader servers run on.",
-			BarsNotSavedReason.PointSizeRequired => $"The bars are not saved to '{outputLocation}': the {outputFormat} "
-				+ "format counts the spreads in points, the smallest price change of the instrument at the broker, and "
-				+ "some bar has a spread. Give the size of a point with --point-size, such as 0.00001 for EURUSD.",
+			BarsNotSavedReason.TickSizeRequired => $"The bars are not saved to '{outputLocation}': the {outputFormat} "
+				+ "format counts the spreads in points, MetaTrader's name for the tick, the smallest price change of the "
+				+ "instrument, some bar has a spread, and the tick of the historical data is not known. Give it with "
+				+ "--tick-size, such as 0.00001 for EURUSD.",
 			_ => throw new UnreachableException()
 		};
 	}

@@ -46,10 +46,10 @@ internal static class SymbolSteps
 		string? dataInstrumentName = dataSymbol?.Name ?? dataInstrument;
 
 		if (symbol is null)
-			return new InstrumentIdentification(dataInstrumentName, dataSymbol?.PriceDecimals, null);
+			return new InstrumentIdentification(dataInstrumentName, dataSymbol is not null, null);
 
 		string? overriddenInstrument = dataSymbol == symbol ? null : dataInstrumentName;
 
-		return new InstrumentIdentification(symbol.Name, symbol.PriceDecimals, overriddenInstrument);
+		return new InstrumentIdentification(symbol.Name, true, overriddenInstrument);
 	}
 }

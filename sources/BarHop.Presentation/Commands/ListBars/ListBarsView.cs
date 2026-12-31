@@ -9,10 +9,11 @@ namespace DustInTheWind.BarHop.Presentation.Commands.ListBars;
 /// <summary>
 /// Displays the historical data bars as a table, one row per bar, or, on stderr, why they could not be listed. The
 /// columns of the volumes and of the spread are displayed only when some bar has a value for them. The title names the
-/// instrument of the data, when it does, and the prices are written with the decimals of its symbol, or, with a warning
-/// on stderr, as the data writes them, when it is no known symbol. When the symbol given overrides another instrument the
-/// data names, a warning on stderr names both, even when there are no bars, and so does one when the timeframe given
-/// of the data overrides another the data names, even when the bars could not be listed.
+/// instrument of the data, when it does, with a warning on stderr when it is no known symbol, and the prices are written
+/// with the decimals of the tick of the data, or, with a warning on stderr, as the data writes them, when it is not
+/// known. When the symbol given overrides another instrument the data names, a warning on stderr names both, even when
+/// there are no bars, and so does one when the timeframe or the tick size given of the data overrides another the data
+/// names or reports, even when the bars could not be listed.
 /// </summary>
 internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 {
@@ -27,8 +28,10 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		{
 			case ListBarsResult.SuccessResult success:
 				DisplayBars(success.Instrument, success.PriceDecimals, success.Bars);
+				WarnOfUnknownSymbol(success.Instrument, success.IsKnownSymbol);
 				WarnOfOverriddenInstrument(success.Instrument, success.OverriddenInstrument);
 				WarnOfOverriddenDataTimeframe(success.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(success.OverriddenTickSize, viewModel.TickSize);
 				break;
 
 			case ListBarsResult.SymbolNotFoundResult symbolNotFound:
@@ -43,8 +46,8 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 				WriteError(TimeZoneNotFoundMessage.Create(timeZoneNotFound.TimeZone));
 				break;
 
-			case ListBarsResult.InvalidPointSizeResult:
-				WriteError(InvalidPointSizeMessage.Create(viewModel.PointSize));
+			case ListBarsResult.InvalidTickSizeResult:
+				WriteError(InvalidTickSizeMessage.Create(viewModel.TickSize));
 				break;
 
 			case ListBarsResult.InvalidTimeframeResult:
@@ -66,6 +69,7 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 
 			case ListBarsResult.TimeframeNotMultipleOfDataResult notMultiple:
 				WarnOfOverriddenDataTimeframe(notMultiple.OverriddenDataTimeframe, viewModel.DataTimeframe);
+				WarnOfOverriddenTickSize(notMultiple.OverriddenTickSize, viewModel.TickSize);
 				WriteError(TimeframeNotMultipleOfDataMessage.Create(viewModel.Timeframe, notMultiple.DataTimeframe));
 				break;
 
@@ -128,12 +132,18 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 		}
 
 		dataGrid.Display();
-		WarnOfUnknownSymbol(instrument, priceDecimals);
+		WarnOfUnknownTickSize(priceDecimals);
 	}
 
-	private void WarnOfUnknownSymbol(string? instrument, int? priceDecimals)
+	private void WarnOfUnknownTickSize(int? priceDecimals)
 	{
-		if (instrument is not null && priceDecimals is null)
+		if (priceDecimals is null)
+			WriteWarning(UnknownTickSizeMessage.Create());
+	}
+
+	private void WarnOfUnknownSymbol(string? instrument, bool isKnownSymbol)
+	{
+		if (instrument is not null && !isKnownSymbol)
 			WriteWarning(UnknownSymbolMessage.Create(instrument));
 	}
 
@@ -147,5 +157,11 @@ internal sealed class ListBarsView : ViewBase<ListBarsViewModel>
 	{
 		if (overriddenDataTimeframe is not null && dataTimeframe is not null)
 			WriteWarning(OverriddenDataTimeframeMessage.Create(overriddenDataTimeframe.Value, dataTimeframe));
+	}
+
+	private void WarnOfOverriddenTickSize(decimal? overriddenTickSize, decimal? tickSize)
+	{
+		if (overriddenTickSize is not null && tickSize is not null)
+			WriteWarning(OverriddenTickSizeMessage.Create(overriddenTickSize.Value, tickSize.Value));
 	}
 }

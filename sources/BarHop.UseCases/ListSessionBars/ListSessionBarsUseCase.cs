@@ -17,9 +17,10 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// <summary>
 	/// Lists the sessions named in the input, or every known session when it names none, in the bars of the historical
 	/// data at the location given in the input, read with the bar store of the format named in the input, on the clock
-	/// of the time zone named in the input, if any, with the point size given in the input, if any: the periods
-	/// starting within the interval the input bounds, each one made of all its bars, even those after the end time,
-	/// taken to be of the symbol named in the input, if any, whatever the instrument the data names.
+	/// of the time zone named in the input, if any: the periods starting within the interval the input bounds, each one
+	/// made of all its bars, even those after the end time, taken to be of the symbol named in the input, if any,
+	/// whatever the instrument the data names, and quoted in the tick given in the input, if any, whatever the one the
+	/// data reports, or, without one, in the one the data reports, if any, whose decimals the prices are written with.
 	/// </summary>
 	public ListSessionBarsResult Execute(ListSessionBarsInput input)
 	{
@@ -68,9 +69,11 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 					.ToList();
 
 				InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, success.Instrument);
+				TickSizeIdentification tickSize = TickSizeSteps.IdentifyTickSize(conventions.TickSize, success.TickSize);
+				int? priceDecimals = TickSizeSteps.GetPriceDecimals(tickSize.TickSize);
 
-				return ListSessionBarsResult.Success(instrument.Instrument, instrument.PriceDecimals,
-					instrument.OverriddenInstrument, sessionNames, rows);
+				return ListSessionBarsResult.Success(instrument.Instrument, instrument.IsKnownSymbol,
+					instrument.OverriddenInstrument, priceDecimals, tickSize.OverriddenTickSize, sessionNames, rows);
 
 			case BarsResult.NotReadResult notRead:
 				return ListSessionBarsResult.BarsNotRead(BarSteps.ToBarsNotReadReason(notRead.Reason));
@@ -123,7 +126,7 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 	private static bool FindConventions(ListSessionBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
 		[NotNullWhen(false)] out ListSessionBarsResult? result)
 	{
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.TickSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;
@@ -135,9 +138,9 @@ public sealed class ListSessionBarsUseCase(BarStoreCatalog barStoreCatalog)
 				result = ListSessionBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
-			case FindConventionsResult.InvalidPointSizeResult:
+			case FindConventionsResult.InvalidTickSizeResult:
 				conventions = null;
-				result = ListSessionBarsResult.InvalidPointSize();
+				result = ListSessionBarsResult.InvalidTickSize();
 				return false;
 
 			default:

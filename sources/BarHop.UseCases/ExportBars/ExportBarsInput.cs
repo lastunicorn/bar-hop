@@ -23,10 +23,13 @@ namespace DustInTheWind.BarHop.UseCases.ExportBars;
 /// in place of the one the data names, which the outcome then gives, or <c>null</c> to take the one the data names, if
 /// any.
 /// </param>
-/// <param name="PointSize">
-/// The size of the points the historical data counts its spreads in, and the bars saved count theirs in, in the unit
-/// of the prices, such as <c>0.00001</c> for EURUSD, for a format counting them so, such as MetaTrader's, or <c>null</c>
-/// when it is not known, without which such a format reads and saves no spreads.
+/// <param name="TickSize">
+/// The size of the tick the historical data is quoted in, the smallest change of its prices at the broker or the vendor
+/// it comes from, in the unit of the prices, such as <c>0.00001</c> for EURUSD, or <c>null</c> to take the one the data
+/// reports, if any. It overrides the one the data reports, which the outcome then gives. It is MetaTrader's point,
+/// which a format counting its spreads in points, such as MetaTrader's, reads and saves them in: the data is read with
+/// it, and the bars are saved with the tick of the data, this one, or, without one, the one the data reports, without
+/// which such a format reads and saves no spreads.
 /// </param>
 /// <param name="Timeframe">
 /// The timeframe to resample the bars to, as the user gave it, such as <c>5m</c>, <c>1h</c> or <c>1d</c>, or
@@ -47,9 +50,9 @@ namespace DustInTheWind.BarHop.UseCases.ExportBars;
 /// <param name="OutputTimeZone">
 /// The id of the time zone to write the times of the bars on, given as <paramref name="DataTimeZone"/> is, or
 /// <c>null</c> for the output format's own clock, whatever the clock they are read on, which a format without one, such
-/// as MetaTrader's, does not save on. Their spreads are saved in points of the point size given, for a format counting
+/// as MetaTrader's, does not save on. Their spreads are saved in points of the tick of the data, for a format counting
 /// them so.
 /// </param>
 public sealed record ExportBarsInput(string DataLocation, string DataFormat, string? DataTimeZone, string? DataTimeframe,
-	decimal? PointSize, string? Timeframe, DateTime? StartTime, DateTime? EndTime, string OutputLocation,
+	decimal? TickSize, string? Timeframe, DateTime? StartTime, DateTime? EndTime, string OutputLocation,
 	string? OutputFormat, string? OutputTimeZone);

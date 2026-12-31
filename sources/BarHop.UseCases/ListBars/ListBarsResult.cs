@@ -17,9 +17,9 @@ public abstract record ListBarsResult
 	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
 	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
-	/// <param name="PriceDecimals">
-	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or there is no instrument.
+	/// <param name="IsKnownSymbol">
+	/// Whether the instrument is a known symbol, the one named in the input or the one of the instrument the data names,
+	/// rather than a name no known symbol has, or no instrument.
 	/// </param>
 	/// <param name="OverriddenInstrument">
 	/// The instrument the data names, which the symbol named in the input overrides: the name of its known symbol, or,
@@ -30,12 +30,21 @@ public abstract record ListBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when the input gives none, or the data names none, or names that one.
 	/// </param>
+	/// <param name="PriceDecimals">
+	/// The number of decimals the prices are written with, those of the tick they are quoted in: the tick size given in
+	/// the input, or, without one, the one the data reports, or <c>null</c> when neither gives one.
+	/// </param>
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
+	/// </param>
 	/// <param name="Bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, string? OverriddenInstrument,
-		TimeSpan? OverriddenDataTimeframe, IReadOnlyList<BarRow> Bars) : ListBarsResult;
+	public sealed record SuccessResult(string? Instrument, bool IsKnownSymbol, string? OverriddenInstrument,
+		TimeSpan? OverriddenDataTimeframe, int? PriceDecimals, decimal? OverriddenTickSize, IReadOnlyList<BarRow> Bars)
+		: ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were listed: a <see cref="SuccessResult"/>.
@@ -45,9 +54,8 @@ public abstract record ListBarsResult
 	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
 	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
-	/// <param name="priceDecimals">
-	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or there is no instrument.
+	/// <param name="isKnownSymbol">
+	/// Whether the instrument is a known symbol, rather than a name no known symbol has, or no instrument.
 	/// </param>
 	/// <param name="overriddenInstrument">
 	/// The instrument the data names, which the symbol named in the input overrides, or <c>null</c> when it overrides none.
@@ -56,14 +64,23 @@ public abstract record ListBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when it overrides none.
 	/// </param>
+	/// <param name="priceDecimals">
+	/// The number of decimals the prices are written with, those of the tick they are quoted in, or <c>null</c> when it
+	/// is not known.
+	/// </param>
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
+	/// </param>
 	/// <param name="bars">
 	/// The bars within the time interval asked for, in the order the data holds them, resampled when a timeframe was
 	/// asked for.
 	/// </param>
-	public static ListBarsResult Success(string? instrument, int? priceDecimals, string? overriddenInstrument,
-		TimeSpan? overriddenDataTimeframe, IReadOnlyList<BarRow> bars)
+	public static ListBarsResult Success(string? instrument, bool isKnownSymbol, string? overriddenInstrument,
+		TimeSpan? overriddenDataTimeframe, int? priceDecimals, decimal? overriddenTickSize, IReadOnlyList<BarRow> bars)
 	{
-		return new SuccessResult(instrument, priceDecimals, overriddenInstrument, overriddenDataTimeframe, bars);
+		return new SuccessResult(instrument, isKnownSymbol, overriddenInstrument, overriddenDataTimeframe, priceDecimals,
+			overriddenTickSize, bars);
 	}
 
 	/// <summary>
@@ -118,16 +135,16 @@ public abstract record ListBarsResult
 	}
 
 	/// <summary>
-	/// The point size asked for, the size of the points the data counts its spreads in, is not positive.
+	/// The tick size asked for, the size of the tick the data is quoted in, is not positive.
 	/// </summary>
-	public sealed record InvalidPointSizeResult : ListBarsResult;
+	public sealed record InvalidTickSizeResult : ListBarsResult;
 
 	/// <summary>
-	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// Creates the outcome of a tick size that is not positive: an <see cref="InvalidTickSizeResult"/>.
 	/// </summary>
-	public static ListBarsResult InvalidPointSize()
+	public static ListBarsResult InvalidTickSize()
 	{
-		return new InvalidPointSizeResult();
+		return new InvalidTickSizeResult();
 	}
 
 	/// <summary>
@@ -197,8 +214,12 @@ public abstract record ListBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when the input gives none, or the data names none, or names that one.
 	/// </param>
-	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe)
-		: ListBarsResult;
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
+	/// </param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe,
+		decimal? OverriddenTickSize) : ListBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
@@ -211,8 +232,13 @@ public abstract record ListBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when it overrides none.
 	/// </param>
-	public static ListBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe)
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
+	/// </param>
+	public static ListBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe,
+		decimal? overriddenTickSize)
 	{
-		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe);
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe, overriddenTickSize);
 	}
 }

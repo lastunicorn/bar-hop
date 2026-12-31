@@ -13,13 +13,13 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 {
 	/// <summary>
 	/// Lists the bars of the historical data at the location given in the input, read with the bar store of the format
-	/// named in the input, on the clock of the time zone named in the input, if any, with the point size given in the
-	/// input, if any, resampled to the timeframe given in the input, if any, a whole multiple of the timeframe of the
-	/// data the input gives, which overrides the one the data names, or, without one, of the one the data names, if
-	/// any, whose time is within the interval the input
-	/// bounds, taken to be of the symbol named in the input, if any, whatever the instrument the data names. When
-	/// resampled, the bars listed are the resampled ones starting within the interval, each one made of all its bars,
-	/// even those after the end time.
+	/// named in the input, on the clock of the time zone named in the input, if any, resampled to the timeframe given in
+	/// the input, if any, a whole multiple of the timeframe of the data the input gives, which overrides the one the data
+	/// names, or, without one, of the one the data names, if any, whose time is within the interval the input bounds,
+	/// taken to be of the symbol named in the input, if any, whatever the instrument the data names, and quoted in the
+	/// tick given in the input, if any, whatever the one the data reports, or, without one, in the one the data reports,
+	/// if any, whose decimals the prices are written with. When resampled, the bars listed are the resampled ones
+	/// starting within the interval, each one made of all its bars, even those after the end time.
 	/// </summary>
 	public ListBarsResult Execute(ListBarsInput input)
 	{
@@ -41,9 +41,10 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 					.ToList();
 
 				InstrumentIdentification instrument = SymbolSteps.IdentifyInstrument(symbol, success.Instrument);
+				int? priceDecimals = TickSizeSteps.GetPriceDecimals(success.TickSize);
 
-				return ListBarsResult.Success(instrument.Instrument, instrument.PriceDecimals, instrument.OverriddenInstrument,
-					success.OverriddenDataTimeframe, rows);
+				return ListBarsResult.Success(instrument.Instrument, instrument.IsKnownSymbol, instrument.OverriddenInstrument,
+					success.OverriddenDataTimeframe, priceDecimals, success.OverriddenTickSize, rows);
 
 			case ReadBarsResult.InvalidTimeframeResult:
 				return ListBarsResult.InvalidTimeframe();
@@ -59,7 +60,7 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
 				return ListBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
-					timeframeNotMultipleOfData.OverriddenDataTimeframe);
+					timeframeNotMultipleOfData.OverriddenDataTimeframe, timeframeNotMultipleOfData.OverriddenTickSize);
 
 			default:
 				throw new UnreachableException();
@@ -109,7 +110,7 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 	private static bool FindConventions(ListBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
 		[NotNullWhen(false)] out ListBarsResult? result)
 	{
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.TickSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;
@@ -121,9 +122,9 @@ public sealed class ListBarsUseCase(BarStoreCatalog barStoreCatalog)
 				result = ListBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
-			case FindConventionsResult.InvalidPointSizeResult:
+			case FindConventionsResult.InvalidTickSizeResult:
 				conventions = null;
-				result = ListBarsResult.InvalidPointSize();
+				result = ListBarsResult.InvalidTickSize();
 				return false;
 
 			default:

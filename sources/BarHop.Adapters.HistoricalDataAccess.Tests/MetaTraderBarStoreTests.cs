@@ -39,9 +39,9 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	private static readonly BarDto SevenColumnBar = new(new DateTime(2026, 1, 5, 10, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, 10, null, null);
 
 	/// <summary>
-	/// The size of a point of EURUSD at most brokers: its smallest price change.
+	/// The size of the tick of EURUSD at most brokers, its smallest price change, which MetaTrader calls a point.
 	/// </summary>
-	private const decimal EurUsdPointSize = 0.00001m;
+	private const decimal EurUsdTickSize = 0.00001m;
 
 	/// <summary>
 	/// The clock of the broker's server the exports are on: Eastern European time, UTC+2 in winter, UTC+3 in summer.
@@ -51,15 +51,15 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	private static readonly TimeZoneInfo NewYorkTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
 	/// <summary>
-	/// The conventions of the exports: the clock of the server, without a point size.
+	/// The conventions of the exports: the clock of the server, without a tick size.
 	/// </summary>
 	private static readonly DataConventions ServerConventions = new(ServerTimeZone);
 
 	/// <summary>
-	/// The conventions of the exports with EURUSD's point size, which those having a column for the spread are read
+	/// The conventions of the exports with EURUSD's tick size, which those having a column for the spread are read
 	/// with.
 	/// </summary>
-	private static readonly DataConventions EurUsdConventions = ServerConventions with { PointSize = EurUsdPointSize };
+	private static readonly DataConventions EurUsdConventions = ServerConventions with { TickSize = EurUsdTickSize };
 
 	private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("barhop-tests-");
 
@@ -128,6 +128,11 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	/// One minute: <see cref="Store"/> names its export <c>M1</c>.
 	/// </summary>
 	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
+
+	/// <summary>
+	/// None: an export does not record the tick of the broker, which the conventions give when they do.
+	/// </summary>
+	protected override decimal? StoredTickSize => null;
 
 	/// <summary>
 	/// Keeps the bars in the one-minute and the five-minute exports of EURUSD, in one folder.
@@ -207,7 +212,7 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	[Fact]
-	public void ReadsTheVolumesAndTheSpreadOfAnExportOfMetaTrader5sShapeWithThePointSize()
+	public void ReadsTheVolumesAndTheSpreadOfAnExportOfMetaTrader5sShapeWithTheTickSize()
 	{
 		string location = WriteFile("EURUSD_M1_2026_07.csv", [MetaTrader5Header, "2026.07.01\t00:00:00\t1.14209\t1.14218\t1.14166\t1.14212\t17\t250\t20"]);
 		MetaTraderBarStore barStore = new();
@@ -218,6 +223,58 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		BarDto expectedBar = new(new DateTime(2026, 6, 30, 21, 0, 0), 1.14209m, 1.14218m, 1.14166m, 1.14212m, 17, 250, 0.0002m);
 		Assert.Equal([expectedBar], success.Bars);
+	}
+
+	[Fact]
+	public void ReadsTheSpreadsOfABrokerQuotingGoldInTicksOfACent()
+	{
+		string location = WriteFile("XAUUSD_M1_2026_07.csv", [MetaTrader5Header, "2026.07.01\t00:00:00\t2330.12\t2330.48\t2329.95\t2330.20\t17\t0\t25"]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, ServerConventions with { TickSize = 0.01m });
+
+		// 25 points of 0.01 are 0.25.
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		BarDto expectedBar = new(new DateTime(2026, 6, 30, 21, 0, 0), 2330.12m, 2330.48m, 2329.95m, 2330.20m, 17, 0, 0.25m);
+		Assert.Equal([expectedBar], success.Bars);
+		Assert.Equal(0.01m, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeOfTheConventions()
+	{
+		string location = WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, EurUsdConventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(EurUsdTickSize, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeOfTheConventionsForAFolder()
+	{
+		WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
+		WriteFile("EURUSD_2026_02.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10"]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, EurUsdConventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(EurUsdTickSize, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesNoTickSizeWithoutOneInTheConventions()
+	{
+		string location = WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
+		MetaTraderBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, ServerConventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.TickSize);
 	}
 
 	[Fact]
@@ -244,18 +301,18 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	[Fact]
-	public void ReturnsPointSizeRequiredForAnExportWithAColumnForTheSpreadWithoutAPointSize()
+	public void ReturnsTickSizeRequiredForAnExportWithAColumnForTheSpreadWithoutATickSize()
 	{
 		string location = WriteFile("EURUSD_M1_2026_07.csv", [MetaTrader5Header, "2026.07.01\t00:00:00\t1.14209\t1.14218\t1.14166\t1.14212\t17\t0\t20"]);
 		MetaTraderBarStore barStore = new();
 
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, ServerConventions);
 
-		Assert.Equal(BarsResult.NotRead(BarsFailure.PointSizeRequired), result);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.TickSizeRequired), result);
 	}
 
 	[Fact]
-	public void ReturnsPointSizeRequiredForAFolderHoldingAnExportWithAColumnForTheSpreadWithoutAPointSize()
+	public void ReturnsTickSizeRequiredForAFolderHoldingAnExportWithAColumnForTheSpreadWithoutATickSize()
 	{
 		WriteFile("EURUSD_2026_01.csv", [SevenColumnLine]);
 		WriteFile("EURUSD_2026_02.csv", ["2026.02.02,12:00,1.1,1.1,1.1,1.1,10,250,7"]);
@@ -263,7 +320,7 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 
 		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, ServerConventions);
 
-		Assert.Equal(BarsResult.NotRead(BarsFailure.PointSizeRequired), result);
+		Assert.Equal(BarsResult.NotRead(BarsFailure.TickSizeRequired), result);
 	}
 
 	[Theory]
@@ -473,7 +530,7 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	[Fact]
-	public void SavesNoColumnForTheSpreadWithoutAPointSize()
+	public void SavesNoColumnForTheSpreadWithoutATickSize()
 	{
 		string location = Path.Combine(directory.FullName, "EURUSD_M1.csv");
 		MetaTraderBarStore barStore = new();
@@ -488,7 +545,7 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	[InlineData("0.00002", 2)]
 	[InlineData("0.000025", 3)] // Half a point is rounded away from zero.
 	[InlineData("0.0001575", 16)]
-	public void SavesTheSpreadsInWholePointsOfThePointSize(string spread, long expectedPoints)
+	public void SavesTheSpreadsInWholePointsOfTheTickSize(string spread, long expectedPoints)
 	{
 		string location = Path.Combine(directory.FullName, "EURUSD_M1.csv");
 		BarDto bar = SevenColumnBar with { Spread = decimal.Parse(spread, CultureInfo.InvariantCulture) };
@@ -498,7 +555,7 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, EurUsdConventions);
 
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
-		Assert.Equal([expectedPoints * EurUsdPointSize], success.Bars.Select(x => x.Spread));
+		Assert.Equal([expectedPoints * EurUsdTickSize], success.Bars.Select(x => x.Spread));
 	}
 
 	[Fact]
@@ -516,14 +573,14 @@ public sealed class MetaTraderBarStoreTests : BarStoreContract, IDisposable
 	}
 
 	[Fact]
-	public void ReturnsPointSizeRequiredAndSavesNothingForABarWithASpreadWithoutAPointSize()
+	public void ReturnsTickSizeRequiredAndSavesNothingForABarWithASpreadWithoutATickSize()
 	{
 		string location = Path.Combine(directory.FullName, "EURUSD_M1.csv");
 		MetaTraderBarStore barStore = new();
 
 		SaveBarsResult result = barStore.SaveBars(location, OneMinute, [SevenColumnBar, SevenColumnBar with { Spread = 0.0002m }], ServerConventions);
 
-		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.PointSizeRequired), result);
+		Assert.Equal(SaveBarsResult.NotSaved(SaveBarsFailure.TickSizeRequired), result);
 		Assert.False(File.Exists(location));
 	}
 

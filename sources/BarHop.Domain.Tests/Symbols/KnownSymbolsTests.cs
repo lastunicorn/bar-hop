@@ -45,18 +45,16 @@ public sealed class KnownSymbolsTests
 	}
 
 	[Theory]
-	[InlineData("EURUSD", "0.0001", "0.00001", 5)]
-	[InlineData("USDJPY", "0.01", "0.001", 3)]
-	[InlineData("XAUUSD", "0.1", "0.001", 3)]
-	[InlineData("XAGUSD", "0.01", "0.001", 3)]
-	[InlineData("DEUIDXEUR", "1", "0.001", 3)]
-	public void HasThePipAndTheTickOfItsData(string name, string pipSize, string tickSize, int priceDecimals)
+	[InlineData("EURUSD", "0.0001")]
+	[InlineData("USDJPY", "0.01")]
+	[InlineData("XAUUSD", "0.1")]
+	[InlineData("XAGUSD", "0.01")]
+	[InlineData("DEUIDXEUR", "1")]
+	public void HasThePipOfItsMarket(string name, string pipSize)
 	{
 		Symbol symbol = KnownSymbols.All.Single(x => x.Name == name);
 
 		Assert.Equal(decimal.Parse(pipSize, CultureInfo.InvariantCulture), symbol.PipSize);
-		Assert.Equal(decimal.Parse(tickSize, CultureInfo.InvariantCulture), symbol.TickSize);
-		Assert.Equal(priceDecimals, symbol.PriceDecimals);
 	}
 
 	[Fact]

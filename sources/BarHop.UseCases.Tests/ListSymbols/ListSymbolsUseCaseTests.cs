@@ -28,8 +28,8 @@ public sealed class ListSymbolsUseCaseTests
 		ListSymbolsResult.SuccessResult success = Assert.IsType<ListSymbolsResult.SuccessResult>(result);
 		SymbolRow[] expectedSymbols =
 		[
-			new("EURUSD", "Euro / U.S. Dollar", SymbolRowCategory.Forex, 0.0001m, 0.00001m, 5),
-			new("XAUUSD", "Gold / U.S. Dollar", SymbolRowCategory.Commodity, 0.1m, 0.001m, 3)
+			new("EURUSD", "Euro / U.S. Dollar", SymbolRowCategory.Forex, 0.0001m),
+			new("XAUUSD", "Gold / U.S. Dollar", SymbolRowCategory.Commodity, 0.1m)
 		];
 		Assert.Equal(expectedSymbols, success.Symbols);
 	}

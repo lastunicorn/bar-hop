@@ -105,6 +105,11 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 	protected override TimeSpan? StoredTimeframe => TimeSpan.FromMinutes(1);
 
 	/// <summary>
+	/// Dukascopy's tick of EURUSD, the instrument <see cref="Store"/> names its export after.
+	/// </summary>
+	protected override decimal? StoredTickSize => 0.00001m;
+
+	/// <summary>
 	/// Keeps the bars in the one-minute and the five-minute bid exports of eurusd, in one folder, each one named after the
 	/// days of its bars.
 	/// </summary>
@@ -310,6 +315,59 @@ public sealed class DukascopyBarStoreTests : BarStoreContract, IDisposable
 		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
 		Assert.Equal("eurusd", success.Instrument);
 		Assert.Equal([Bid1], success.Bars);
+	}
+
+	[Theory]
+	[InlineData("eurusd", "0.00001")]
+	[InlineData("usdjpy", "0.001")]
+	[InlineData("xauusd", "0.001")]
+	[InlineData("deuidxeur", "0.001")]
+	public void GivesTheTickDukascopyQuotesTheInstrumentOfTheNameIn(string instrument, string expectedTickSize)
+	{
+		string location = WriteExport($"{instrument}-m1-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(decimal.Parse(expectedTickSize, CultureInfo.InvariantCulture), success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickDukascopyQuotesTheInstrumentOfTheBidExportsOfAFolderIn()
+	{
+		WriteExport("xauusd-m1-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		WriteExport(Path.Combine("february", "xauusd-m1-bid-2026-02-01-2026-03-01.csv"), [Bid2]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(directory.FullName, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(0.001m, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesNoTickSizeForAnInstrumentWhoseTickItDoesNotKnow()
+	{
+		string location = WriteExport("btcusd-m1-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Null(success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeOfTheConventionsForAnInstrumentWhoseTickItDoesNotKnow()
+	{
+		string location = WriteExport("btcusd-m1-bid-2026-01-01-2026-02-01.csv", [Bid1]);
+		DukascopyBarStore barStore = new();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, DataConventions.None with { TickSize = 0.01m });
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(0.01m, success.TickSize);
 	}
 
 	[Theory]

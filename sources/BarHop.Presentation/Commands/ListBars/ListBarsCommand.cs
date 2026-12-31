@@ -49,15 +49,16 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	/// data names.
 	/// </summary>
 	[NamedParameter("symbol", IsMandatory = false, DefaultValueText = "the instrument the data names",
-		Description = "The symbol the data is of, such as EURUSD, named in the title, its decimals those the prices are written with. It overrides the instrument the data names, with a warning when they differ.")]
+		Description = "The symbol the data is of, such as EURUSD, named in the title. It overrides the instrument the data names, with a warning when they differ.")]
 	public string? SymbolName { get; set; }
 
 	/// <summary>
-	/// The size of the points the historical data counts its spreads in, or <c>null</c> when it is not known.
+	/// The size of the tick the historical data is quoted in, which overrides the one the data reports, or <c>null</c>
+	/// to take the one the data reports.
 	/// </summary>
-	[NamedParameter("point-size", IsMandatory = false, DefaultValueText = "none",
-		Description = "The size of the points the historical data counts its spreads in, the smallest price change of the instrument at the broker, such as 0.00001 for EURUSD, for metatrader, whose exports count them so: required for an export with a column for the spread.")]
-	public decimal? PointSize { get; set; }
+	[NamedParameter("tick-size", IsMandatory = false, DefaultValueText = "the one the format knows of the data",
+		Description = "The tick size of the historical data, the smallest price change of the instrument at the broker or the vendor, such as 0.00001 for EURUSD, the prices being written with its decimals. It is MetaTrader's point, which metatrader exports count their spreads in: required for an export with a column for the spread. It overrides the one the format knows of the data, with a warning when they differ.")]
+	public decimal? TickSize { get; set; }
 
 	/// <summary>
 	/// The timeframe to resample the bars to, or <c>null</c> to display them as the data holds them.
@@ -86,11 +87,11 @@ public sealed class ListBarsCommand(ListBarsUseCase listBars) : IConsoleCommand<
 	/// </summary>
 	public Task<ListBarsViewModel> Execute()
 	{
-		ListBarsInput input = new(DataLocation, DataFormat, DataTimeZone, DataTimeframe, SymbolName, PointSize, Timeframe,
+		ListBarsInput input = new(DataLocation, DataFormat, DataTimeZone, DataTimeframe, SymbolName, TickSize, Timeframe,
 			StartTime, EndTime);
 		ListBarsResult result = listBars.Execute(input);
 
-		return Task.FromResult(new ListBarsViewModel(DataLocation, DataFormat, DataTimeZone, DataTimeframe, PointSize,
+		return Task.FromResult(new ListBarsViewModel(DataLocation, DataFormat, DataTimeZone, DataTimeframe, TickSize,
 			Timeframe, result));
 	}
 }

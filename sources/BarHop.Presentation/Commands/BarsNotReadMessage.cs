@@ -31,9 +31,9 @@ internal static class BarsNotReadMessage
 			BarsNotReadReason.ClockRequired => $"The {dataFormat} format writes its times on the clock of the broker's "
 				+ "server, which its files do not record. Give it with --data-timezone, such as ny-close, the New York "
 				+ "close time many MetaTrader servers run on.",
-			BarsNotReadReason.PointSizeRequired => $"The historical data at '{dataLocation}' counts its spreads in points, "
-				+ "the smallest price change of the instrument at the broker, whose size it does not record. Give the "
-				+ "size with --point-size, such as 0.00001 for EURUSD.",
+			BarsNotReadReason.TickSizeRequired => $"The historical data at '{dataLocation}' counts its spreads in points, "
+				+ "MetaTrader's name for the tick, the smallest price change of the instrument at the broker, whose size "
+				+ "it does not record. Give it with --tick-size, such as 0.00001 for EURUSD.",
 			_ => throw new UnreachableException()
 		};
 	}

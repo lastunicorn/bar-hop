@@ -19,9 +19,10 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 	/// timeframe given in the input, if any, whose time is within the interval the input bounds, as <see
 	/// cref="ListBars.ListBarsUseCase"/> lists them, as bars of their timeframe, the one they are resampled to, or,
 	/// without one, the one the input gives of the data, which overrides the one the data names, or, without one, the
-	/// one the data names, which an output location naming a timeframe must name. The point size given in the input, if any, is the one the spreads are read in and
-	/// saved in, for a format counting them in points. The bars are read as they are saved, so that they need not all be
-	/// in memory.
+	/// one the data names, which an output location naming a timeframe must name. The tick of the data, the one given in
+	/// the input, if any, whatever the one the data reports, or, without one, the one the data reports, if any, is the one
+	/// the spreads are read in and saved in, for a format counting them in points. The bars are read as they are saved,
+	/// so that they need not all be in memory.
 	/// </summary>
 	public ExportBarsResult Execute(ExportBarsInput input)
 	{
@@ -57,7 +58,7 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 
 			case ReadBarsResult.TimeframeNotMultipleOfDataResult timeframeNotMultipleOfData:
 				return ExportBarsResult.TimeframeNotMultipleOfData(timeframeNotMultipleOfData.DataTimeframe,
-					timeframeNotMultipleOfData.OverriddenDataTimeframe);
+					timeframeNotMultipleOfData.OverriddenDataTimeframe, timeframeNotMultipleOfData.OverriddenTickSize);
 
 			default:
 				throw new UnreachableException();
@@ -115,7 +116,7 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 	private static bool FindConventions(ExportBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
 		[NotNullWhen(false)] out ExportBarsResult? result)
 	{
-		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.PointSize))
+		switch (ConventionsSteps.FindConventions(input.DataTimeZone, input.TickSize))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;
@@ -127,9 +128,9 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 				result = ExportBarsResult.TimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
-			case FindConventionsResult.InvalidPointSizeResult:
+			case FindConventionsResult.InvalidTickSizeResult:
 				conventions = null;
-				result = ExportBarsResult.InvalidPointSize();
+				result = ExportBarsResult.InvalidTickSize();
 				return false;
 
 			default:
@@ -137,11 +138,11 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 		}
 	}
 
-	// The bars are saved in points of the point size they are read with, for a format counting its spreads so.
+	// No tick size is given, so none is refused: the bars are saved with the tick of the data, known once it is read.
 	private static bool FindOutputConventions(ExportBarsInput input, [NotNullWhen(true)] out DataConventions? conventions,
 		[NotNullWhen(false)] out ExportBarsResult? result)
 	{
-		switch (ConventionsSteps.FindConventions(input.OutputTimeZone, input.PointSize))
+		switch (ConventionsSteps.FindConventions(input.OutputTimeZone, null))
 		{
 			case FindConventionsResult.SuccessResult success:
 				conventions = success.Conventions;
@@ -153,29 +154,28 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 				result = ExportBarsResult.OutputTimeZoneNotFound(timeZoneNotFound.TimeZone);
 				return false;
 
-			case FindConventionsResult.InvalidPointSizeResult:
-				conventions = null;
-				result = ExportBarsResult.InvalidPointSize();
-				return false;
-
 			default:
 				throw new UnreachableException();
 		}
 	}
 
+	// Saved as bars of their timeframe, with the tick of the data, for a format counting its spreads in points.
 	private static ExportBarsResult SaveBars(IBarStore barStore, string outputLocation, ReadBarsResult.SuccessResult data,
 		DataConventions conventions)
 	{
 		IEnumerable<BarDto> barDtos = data.Bars
 			.Select(x => new BarDto(x.Time, x.Open, x.High, x.Low, x.Close, x.TickVolume, x.RealVolume, x.Spread));
 
-		switch (barStore.SaveBars(outputLocation, data.Timeframe, barDtos, conventions))
+		DataConventions conventionsWithTickSize = conventions with { TickSize = data.TickSize };
+
+		switch (barStore.SaveBars(outputLocation, data.Timeframe, barDtos, conventionsWithTickSize))
 		{
 			case SaveBarsResult.SuccessResult success:
-				return ExportBarsResult.Success(success.BarCount, data.OverriddenDataTimeframe);
+				return ExportBarsResult.Success(success.BarCount, data.OverriddenDataTimeframe, data.OverriddenTickSize);
 
 			case SaveBarsResult.NotSavedResult notSaved:
-				return ExportBarsResult.BarsNotSaved(ToBarsNotSavedReason(notSaved.Reason), data.OverriddenDataTimeframe);
+				return ExportBarsResult.BarsNotSaved(ToBarsNotSavedReason(notSaved.Reason), data.OverriddenDataTimeframe,
+					data.OverriddenTickSize);
 
 			default:
 				throw new UnreachableException();
@@ -193,7 +193,7 @@ public sealed class ExportBarsUseCase(BarStoreCatalog barStoreCatalog)
 			SaveBarsFailure.TimeframeMismatch => BarsNotSavedReason.TimeframeMismatch,
 			SaveBarsFailure.UnsupportedClock => BarsNotSavedReason.UnsupportedClock,
 			SaveBarsFailure.ClockRequired => BarsNotSavedReason.ClockRequired,
-			SaveBarsFailure.PointSizeRequired => BarsNotSavedReason.PointSizeRequired,
+			SaveBarsFailure.TickSizeRequired => BarsNotSavedReason.TickSizeRequired,
 			_ => throw new UnreachableException()
 		};
 	}

@@ -9,7 +9,9 @@ namespace DustInTheWind.BarHop.Adapters.HistoricalDataAccess.HistData;
 /// folder, searched recursively. A download holds the one-minute bars of one instrument over a year or a month, one per
 /// line, in the format of MetaTrader's exports, without a header:
 /// <c>2025.01.01,17:00,1.035030,1.035140,1.035030,1.035140,0</c>. Its last column, a volume, is always 0, so it is
-/// ignored, and there is no spread: the bars have no volumes and no spread.
+/// ignored, and there is no spread: the bars have no volumes and no spread. The tick the prices are quoted in is
+/// HistData's tick of the instrument, which <see cref="HistDataTickSizes"/> holds, not the one their six decimals
+/// suggest, whatever the tick size of the conventions, which is given for an instrument whose tick it does not hold.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -53,10 +55,10 @@ public sealed class HistDataBarStore : IBarStore
 		IDownloadClock clock = CreateClock(conventions);
 
 		if (File.Exists(location))
-			return GetFileBars(location, interval, clock);
+			return GetFileBars(location, interval, clock, conventions.TickSize);
 
 		if (Directory.Exists(location))
-			return GetFolderBars(location, interval, clock);
+			return GetFolderBars(location, interval, clock, conventions.TickSize);
 
 		return BarsResult.NotRead(BarsFailure.NotFound);
 	}
@@ -71,7 +73,7 @@ public sealed class HistDataBarStore : IBarStore
 			: new TimeZoneClock(conventions.Clock);
 	}
 
-	private static BarsResult GetFileBars(string path, TimeInterval interval, IDownloadClock clock)
+	private static BarsResult GetFileBars(string path, TimeInterval interval, IDownloadClock clock, decimal? statedTickSize)
 	{
 		HistDataFile? file = HistDataFile.Parse(path);
 		if (file is null)
@@ -81,7 +83,9 @@ public sealed class HistDataBarStore : IBarStore
 			? ReadDownload(file, interval, clock)
 			: [];
 
-		return BarsResult.Success(file.Instrument, file.TimeframeDuration, bars);
+		decimal? tickSize = HistDataTickSizes.Find(file.Instrument) ?? statedTickSize;
+
+		return BarsResult.Success(file.Instrument, file.TimeframeDuration, tickSize, bars);
 	}
 
 	/// <summary>
@@ -103,7 +107,7 @@ public sealed class HistDataBarStore : IBarStore
 		}
 	}
 
-	private static BarsResult GetFolderBars(string path, TimeInterval interval, IDownloadClock clock)
+	private static BarsResult GetFolderBars(string path, TimeInterval interval, IDownloadClock clock, decimal? statedTickSize)
 	{
 		EnumerationOptions options = new() { RecurseSubdirectories = true };
 
@@ -139,7 +143,9 @@ public sealed class HistDataBarStore : IBarStore
 			.Where(x => x.Overlaps(interval, clock))
 			.SelectMany(x => ReadDownload(x, interval, clock));
 
-		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, bars);
+		decimal? tickSize = HistDataTickSizes.Find(instruments[0]) ?? statedTickSize;
+
+		return BarsResult.Success(instruments[0], files[0].TimeframeDuration, tickSize, bars);
 	}
 
 	/// <inheritdoc/>

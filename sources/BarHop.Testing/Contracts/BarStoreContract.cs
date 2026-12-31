@@ -18,6 +18,12 @@ public abstract class BarStoreContract
 	/// </summary>
 	private static readonly TimeSpan FiveMinutes = TimeSpan.FromMinutes(5);
 
+	/// <summary>
+	/// A tick size the conventions give, of no store's own for the data <see cref="Store"/> keeps, so that the one the
+	/// store gives tells whether it took it.
+	/// </summary>
+	private const decimal StatedTickSize = 0.0001m;
+
 	private static readonly BarDto Bar1 = new(new DateTime(2026, 1, 5, 0, 0, 0), 1.10000m, 1.10020m, 1.09990m, 1.10010m, null, null, null);
 
 	private static readonly BarDto Bar2 = new(new DateTime(2026, 1, 5, 0, 1, 0), 1.10010m, 1.10035m, 1.10005m, 1.10030m, null, null, null);
@@ -65,6 +71,12 @@ public abstract class BarStoreContract
 	/// The timeframe the data <see cref="Store"/> keeps is of, the length of its bars, as the store gives it.
 	/// </summary>
 	protected abstract TimeSpan? StoredTimeframe { get; }
+
+	/// <summary>
+	/// The size of the tick the data <see cref="Store"/> keeps is quoted in, as the store knows it, or <c>null</c> when
+	/// the store knows none of that data, read with <see cref="Conventions"/>.
+	/// </summary>
+	protected abstract decimal? StoredTickSize { get; }
 
 	/// <summary>
 	/// Keeps the historical data of one instrument in two timeframes, each one holding its bars, where the store reads
@@ -334,6 +346,44 @@ public abstract class BarStoreContract
 		BarsResult result = barStore.GetBars(location, new TimeInterval(Bar1.Time, null), Conventions);
 
 		Assert.Equal(BarsResult.NotRead(BarsFailure.SeveralTimeframes), result);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeTheDataIsQuotedIn()
+	{
+		string location = Store([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, Conventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(StoredTickSize, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesTheTickSizeTheDataIsQuotedInForAnIntervalOutsideTheData()
+	{
+		string location = Store([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, new TimeInterval(new DateTime(2027, 1, 1, 0, 0, 0), null), Conventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(StoredTickSize, success.TickSize);
+	}
+
+	[Fact]
+	public void GivesItsOwnTickSizeOfTheDataOrWhenItKnowsNoneTheOneOfTheConventions()
+	{
+		DataConventions conventions = Conventions with { TickSize = StatedTickSize };
+		string location = Store([Bar1, Bar2, Bar3]);
+		IBarStore barStore = CreateBarStore();
+
+		BarsResult result = barStore.GetBars(location, TimeInterval.Unbounded, conventions);
+
+		BarsResult.SuccessResult success = Assert.IsType<BarsResult.SuccessResult>(result);
+		Assert.Equal(StoredTickSize ?? StatedTickSize, success.TickSize);
+		Assert.Equal([Bar1, Bar2, Bar3], success.Bars);
 	}
 
 	[Fact]

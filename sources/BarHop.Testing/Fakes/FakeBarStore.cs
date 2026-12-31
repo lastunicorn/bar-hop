@@ -34,9 +34,9 @@ public sealed class FakeBarStore : IBarStore
 	private readonly HashSet<string> clockRequiredLocations = [];
 
 	/// <summary>
-	/// The locations whose spreads are read and saved with a point size only, through <see cref="RequirePointSize"/>.
+	/// The locations whose spreads are read and saved with a tick size only, through <see cref="RequireTickSize"/>.
 	/// </summary>
-	private readonly HashSet<string> pointSizeRequiredLocations = [];
+	private readonly HashSet<string> tickSizeRequiredLocations = [];
 
 	/// <summary>
 	/// The locations, the intervals and the conventions the bars were asked for, in the order they were asked.
@@ -53,9 +53,15 @@ public sealed class FakeBarStore : IBarStore
 	/// The length of the bars, as the data names it, or <c>null</c> for data naming none. Nothing checks that the bars are
 	/// that long, as a real store does not.
 	/// </param>
-	public void Store(string location, IEnumerable<BarDto> bars, string? instrument = null, TimeSpan? timeframe = null)
+	/// <param name="tickSize">
+	/// The size of the tick the prices are quoted in, as the store knows it of the data, or <c>null</c> for data whose
+	/// tick it does not know, which is then given the one of the conventions. Nothing checks that the prices are whole
+	/// numbers of ticks, as a real store does not.
+	/// </param>
+	public void Store(string location, IEnumerable<BarDto> bars, string? instrument = null, TimeSpan? timeframe = null,
+		decimal? tickSize = null)
 	{
-		resultsByLocation[location] = BarsResult.Success(instrument, timeframe, bars.ToList());
+		resultsByLocation[location] = BarsResult.Success(instrument, timeframe, tickSize, bars.ToList());
 	}
 
 	/// <summary>
@@ -147,20 +153,21 @@ public sealed class FakeBarStore : IBarStore
 
 	/// <summary>
 	/// Makes a location count its spreads in points, as MetaTrader's exports do, so that <see cref="GetBars"/> refuses it
-	/// without a point size with <c>PointSizeRequired</c>, and <see cref="SaveBars"/> refuses bars with a spread there
-	/// without one. The spreads are kept in the unit of the prices, so that the point size changes nothing else.
+	/// without a tick size with <c>TickSizeRequired</c>, and <see cref="SaveBars"/> refuses bars with a spread there
+	/// without one. The spreads are kept in the unit of the prices, so that the tick size changes nothing else.
 	/// </summary>
 	/// <param name="location">The location.</param>
-	public void RequirePointSize(string location)
+	public void RequireTickSize(string location)
 	{
-		pointSizeRequiredLocations.Add(location);
+		tickSizeRequiredLocations.Add(location);
 	}
 
 	/// <summary>
-	/// Gives the bars kept at the location within the interval, recording what was asked. Their times are kept in UTC,
-	/// so that the clock of the conventions changes nothing, but at a location refused through <see cref="RefuseClocks"/>,
-	/// or through <see cref="RequireClock"/>, and so are their spreads, so that the point size changes nothing, but at a
-	/// location refused through <see cref="RequirePointSize"/>.
+	/// Gives the bars kept at the location within the interval, recording what was asked, with the tick kept with them,
+	/// or, without one, the one of the conventions. Their times are kept in UTC, so that the clock of the conventions
+	/// changes nothing, but at a location refused through <see cref="RefuseClocks"/>, or through
+	/// <see cref="RequireClock"/>, and so are their spreads, so that the tick size changes nothing else, but at a location
+	/// refused through <see cref="RequireTickSize"/>.
 	/// </summary>
 	public BarsResult GetBars(string location, TimeInterval interval, DataConventions conventions)
 	{
@@ -175,8 +182,8 @@ public sealed class FakeBarStore : IBarStore
 		if (!resultsByLocation.TryGetValue(location, out BarsResult? result))
 			return BarsResult.NotRead(BarsFailure.NotFound);
 
-		if (conventions.PointSize is null && pointSizeRequiredLocations.Contains(location))
-			return BarsResult.NotRead(BarsFailure.PointSizeRequired);
+		if (conventions.TickSize is null && tickSizeRequiredLocations.Contains(location))
+			return BarsResult.NotRead(BarsFailure.TickSizeRequired);
 
 		if (result is not BarsResult.SuccessResult success)
 			return result;
@@ -184,16 +191,17 @@ public sealed class FakeBarStore : IBarStore
 		IEnumerable<BarDto> bars = success.Bars
 			.Where(x => interval.Contains(x.Time));
 
-		return BarsResult.Success(success.Instrument, success.Timeframe, bars);
+		return BarsResult.Success(success.Instrument, success.Timeframe, success.TickSize ?? conventions.TickSize, bars);
 	}
 
 	/// <summary>
 	/// Keeps the bars at the location, with their volumes and their spreads, so that <see cref="GetBars"/> gives them
 	/// back, naming no instrument, and with their timeframe, the one given, or the one the location names, through
-	/// <see cref="NameTimeframe"/>, whatever the conventions. It refuses a clock at a location refused through
-	/// <see cref="RefuseClocks"/>, no clock at one refused through <see cref="RequireClock"/>, a location refused through
-	/// <see cref="RefuseSaving"/>, one naming another timeframe than the one given, one that holds data already, and
-	/// bars with a spread without a point size at one refused through <see cref="RequirePointSize"/>.
+	/// <see cref="NameTimeframe"/>, whatever the conventions, and without a tick of their own. It refuses a clock at a
+	/// location refused through <see cref="RefuseClocks"/>, no clock at one refused through <see cref="RequireClock"/>, a
+	/// location refused through <see cref="RefuseSaving"/>, one naming another timeframe than the one given, one that
+	/// holds data already, and bars with a spread without a tick size at one refused through
+	/// <see cref="RequireTickSize"/>.
 	/// </summary>
 	public SaveBarsResult SaveBars(string location, TimeSpan? timeframe, IEnumerable<BarDto> bars,
 		DataConventions conventions)
@@ -219,8 +227,8 @@ public sealed class FakeBarStore : IBarStore
 
 		List<BarDto> savedBars = bars.ToList();
 
-		if (conventions.PointSize is null && pointSizeRequiredLocations.Contains(location) && savedBars.Any(x => x.Spread is not null))
-			return SaveBarsResult.NotSaved(SaveBarsFailure.PointSizeRequired);
+		if (conventions.TickSize is null && tickSizeRequiredLocations.Contains(location) && savedBars.Any(x => x.Spread is not null))
+			return SaveBarsResult.NotSaved(SaveBarsFailure.TickSizeRequired);
 
 		resultsByLocation[location] = BarsResult.Success(null, timeframe ?? locationTimeframe, savedBars);
 

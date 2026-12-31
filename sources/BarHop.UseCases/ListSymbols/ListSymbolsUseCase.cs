@@ -4,8 +4,7 @@ using DustInTheWind.BarHop.Domain.Symbols;
 namespace DustInTheWind.BarHop.UseCases.ListSymbols;
 
 /// <summary>
-/// Lists the known symbols by their specification: the size of their pip and of their tick, and the decimals their
-/// prices are written with.
+/// Lists the known symbols by their specification: what they are, and the size of their pip.
 /// </summary>
 public sealed class ListSymbolsUseCase
 {
@@ -33,8 +32,7 @@ public sealed class ListSymbolsUseCase
 	private static List<SymbolRow> ToSymbolRows(IEnumerable<Symbol> symbols)
 	{
 		return symbols
-			.Select(x => new SymbolRow(x.Name, x.Description, ToSymbolRowCategory(x.Category), x.PipSize, x.TickSize,
-				x.PriceDecimals))
+			.Select(x => new SymbolRow(x.Name, x.Description, ToSymbolRowCategory(x.Category), x.PipSize))
 			.ToList();
 	}
 

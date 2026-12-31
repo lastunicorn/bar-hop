@@ -48,8 +48,8 @@ public enum SaveBarsFailure
 	ClockRequired,
 
 	/// <summary>
-	/// The format counts its spreads in points, as MetaTrader's exports do, one of the bars has a spread, and the
-	/// conventions give no point size to count it in.
+	/// The format counts its spreads in points, as MetaTrader's exports do, its point being the tick of the broker, one
+	/// of the bars has a spread, and the conventions give no tick size to count it in.
 	/// </summary>
-	PointSizeRequired
+	TickSizeRequired
 }

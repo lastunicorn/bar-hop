@@ -43,15 +43,15 @@ internal abstract record FindConventionsResult
 	}
 
 	/// <summary>
-	/// The point size asked for is not positive, so that it is the size of no point.
+	/// The tick size asked for is not positive, so that it is the size of no tick.
 	/// </summary>
-	public sealed record InvalidPointSizeResult : FindConventionsResult;
+	public sealed record InvalidTickSizeResult : FindConventionsResult;
 
 	/// <summary>
-	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// Creates the outcome of a tick size that is not positive: an <see cref="InvalidTickSizeResult"/>.
 	/// </summary>
-	public static FindConventionsResult InvalidPointSize()
+	public static FindConventionsResult InvalidTickSize()
 	{
-		return new InvalidPointSizeResult();
+		return new InvalidTickSizeResult();
 	}
 }

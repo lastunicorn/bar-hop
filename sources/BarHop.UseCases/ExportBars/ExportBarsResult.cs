@@ -17,7 +17,12 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when the input gives none, or the data names none, or names that one.
 	/// </param>
-	public sealed record SuccessResult(int BarCount, TimeSpan? OverriddenDataTimeframe) : ExportBarsResult;
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
+	/// </param>
+	public sealed record SuccessResult(int BarCount, TimeSpan? OverriddenDataTimeframe, decimal? OverriddenTickSize)
+		: ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that were exported: a <see cref="SuccessResult"/>.
@@ -27,9 +32,13 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when it overrides none.
 	/// </param>
-	public static ExportBarsResult Success(int barCount, TimeSpan? overriddenDataTimeframe)
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
+	/// </param>
+	public static ExportBarsResult Success(int barCount, TimeSpan? overriddenDataTimeframe, decimal? overriddenTickSize)
 	{
-		return new SuccessResult(barCount, overriddenDataTimeframe);
+		return new SuccessResult(barCount, overriddenDataTimeframe, overriddenTickSize);
 	}
 
 	/// <summary>
@@ -100,16 +109,16 @@ public abstract record ExportBarsResult
 	}
 
 	/// <summary>
-	/// The point size asked for, the size of the points the data counts its spreads in, is not positive.
+	/// The tick size asked for, the size of the tick the data is quoted in, is not positive.
 	/// </summary>
-	public sealed record InvalidPointSizeResult : ExportBarsResult;
+	public sealed record InvalidTickSizeResult : ExportBarsResult;
 
 	/// <summary>
-	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// Creates the outcome of a tick size that is not positive: an <see cref="InvalidTickSizeResult"/>.
 	/// </summary>
-	public static ExportBarsResult InvalidPointSize()
+	public static ExportBarsResult InvalidTickSize()
 	{
-		return new InvalidPointSizeResult();
+		return new InvalidTickSizeResult();
 	}
 
 	/// <summary>
@@ -179,8 +188,12 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when the input gives none, or the data names none, or names that one.
 	/// </param>
-	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe)
-		: ExportBarsResult;
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
+	/// </param>
+	public sealed record TimeframeNotMultipleOfDataResult(TimeSpan DataTimeframe, TimeSpan? OverriddenDataTimeframe,
+		decimal? OverriddenTickSize) : ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of a timeframe that is not a whole multiple of the data's: a
@@ -193,9 +206,14 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when it overrides none.
 	/// </param>
-	public static ExportBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe)
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
+	/// </param>
+	public static ExportBarsResult TimeframeNotMultipleOfData(TimeSpan dataTimeframe, TimeSpan? overriddenDataTimeframe,
+		decimal? overriddenTickSize)
 	{
-		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe);
+		return new TimeframeNotMultipleOfDataResult(dataTimeframe, overriddenDataTimeframe, overriddenTickSize);
 	}
 
 	/// <summary>
@@ -206,8 +224,12 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when the input gives none, or the data names none, or names that one.
 	/// </param>
-	public sealed record BarsNotSavedResult(BarsNotSavedReason Reason, TimeSpan? OverriddenDataTimeframe)
-		: ExportBarsResult;
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
+	/// </param>
+	public sealed record BarsNotSavedResult(BarsNotSavedReason Reason, TimeSpan? OverriddenDataTimeframe,
+		decimal? OverriddenTickSize) : ExportBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of bars that could not be saved: a <see cref="BarsNotSavedResult"/>.
@@ -217,8 +239,13 @@ public abstract record ExportBarsResult
 	/// The length of the bars as the data names it, which the timeframe of the data given in the input overrides, or
 	/// <c>null</c> when it overrides none.
 	/// </param>
-	public static ExportBarsResult BarsNotSaved(BarsNotSavedReason reason, TimeSpan? overriddenDataTimeframe)
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
+	/// </param>
+	public static ExportBarsResult BarsNotSaved(BarsNotSavedReason reason, TimeSpan? overriddenDataTimeframe,
+		decimal? overriddenTickSize)
 	{
-		return new BarsNotSavedResult(reason, overriddenDataTimeframe);
+		return new BarsNotSavedResult(reason, overriddenDataTimeframe, overriddenTickSize);
 	}
 }

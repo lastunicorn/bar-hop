@@ -17,14 +17,22 @@ public abstract record ListSessionBarsResult
 	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
 	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
-	/// <param name="PriceDecimals">
-	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or there is no instrument.
+	/// <param name="IsKnownSymbol">
+	/// Whether the instrument is a known symbol, the one named in the input or the one of the instrument the data names,
+	/// rather than a name no known symbol has, or no instrument.
 	/// </param>
 	/// <param name="OverriddenInstrument">
 	/// The instrument the data names, which the symbol named in the input overrides: the name of its known symbol, or,
 	/// when no known symbol has it, the name the data gives it, or <c>null</c> when the input names no symbol, or the data
 	/// names no instrument, or names that symbol.
+	/// </param>
+	/// <param name="PriceDecimals">
+	/// The number of decimals the prices are written with, those of the tick they are quoted in: the tick size given in
+	/// the input, or, without one, the one the data reports, or <c>null</c> when neither gives one.
+	/// </param>
+	/// <param name="OverriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when the
+	/// input gives none, or the data reports none, or reports that one.
 	/// </param>
 	/// <param name="SessionNames">
 	/// The names of the sessions selected, in the order of the known sessions, whether or not they have bars.
@@ -32,8 +40,9 @@ public abstract record ListSessionBarsResult
 	/// <param name="SessionBars">
 	/// The sessions starting within the time interval asked for that have bars, in the order they start, then end.
 	/// </param>
-	public sealed record SuccessResult(string? Instrument, int? PriceDecimals, string? OverriddenInstrument,
-		IReadOnlyList<string> SessionNames, IReadOnlyList<SessionBarRow> SessionBars) : ListSessionBarsResult;
+	public sealed record SuccessResult(string? Instrument, bool IsKnownSymbol, string? OverriddenInstrument,
+		int? PriceDecimals, decimal? OverriddenTickSize, IReadOnlyList<string> SessionNames,
+		IReadOnlyList<SessionBarRow> SessionBars) : ListSessionBarsResult;
 
 	/// <summary>
 	/// Creates the outcome of session bars that were listed: a <see cref="SuccessResult"/>.
@@ -43,12 +52,19 @@ public abstract record ListSessionBarsResult
 	/// symbol of the instrument the data names, such as EURUSD, or, when no known symbol has it, the name the data gives
 	/// it, or <c>null</c> if the data does not name it.
 	/// </param>
-	/// <param name="priceDecimals">
-	/// The number of decimals the prices of the instrument are written with, those of its known symbol, or <c>null</c> if
-	/// it is no known symbol, or there is no instrument.
+	/// <param name="isKnownSymbol">
+	/// Whether the instrument is a known symbol, rather than a name no known symbol has, or no instrument.
 	/// </param>
 	/// <param name="overriddenInstrument">
 	/// The instrument the data names, which the symbol named in the input overrides, or <c>null</c> when it overrides none.
+	/// </param>
+	/// <param name="priceDecimals">
+	/// The number of decimals the prices are written with, those of the tick they are quoted in, or <c>null</c> when it
+	/// is not known.
+	/// </param>
+	/// <param name="overriddenTickSize">
+	/// The size of the tick the data reports, which the tick size given in the input overrides, or <c>null</c> when it
+	/// overrides none.
 	/// </param>
 	/// <param name="sessionNames">
 	/// The names of the sessions selected, in the order of the known sessions, whether or not they have bars.
@@ -56,10 +72,12 @@ public abstract record ListSessionBarsResult
 	/// <param name="sessionBars">
 	/// The sessions starting within the time interval asked for that have bars, in the order they start, then end.
 	/// </param>
-	public static ListSessionBarsResult Success(string? instrument, int? priceDecimals, string? overriddenInstrument,
-		IReadOnlyList<string> sessionNames, IReadOnlyList<SessionBarRow> sessionBars)
+	public static ListSessionBarsResult Success(string? instrument, bool isKnownSymbol, string? overriddenInstrument,
+		int? priceDecimals, decimal? overriddenTickSize, IReadOnlyList<string> sessionNames,
+		IReadOnlyList<SessionBarRow> sessionBars)
 	{
-		return new SuccessResult(instrument, priceDecimals, overriddenInstrument, sessionNames, sessionBars);
+		return new SuccessResult(instrument, isKnownSymbol, overriddenInstrument, priceDecimals, overriddenTickSize,
+			sessionNames, sessionBars);
 	}
 
 	/// <summary>
@@ -132,16 +150,16 @@ public abstract record ListSessionBarsResult
 	}
 
 	/// <summary>
-	/// The point size asked for, the size of the points the data counts its spreads in, is not positive.
+	/// The tick size asked for, the size of the tick the data is quoted in, is not positive.
 	/// </summary>
-	public sealed record InvalidPointSizeResult : ListSessionBarsResult;
+	public sealed record InvalidTickSizeResult : ListSessionBarsResult;
 
 	/// <summary>
-	/// Creates the outcome of a point size that is not positive: an <see cref="InvalidPointSizeResult"/>.
+	/// Creates the outcome of a tick size that is not positive: an <see cref="InvalidTickSizeResult"/>.
 	/// </summary>
-	public static ListSessionBarsResult InvalidPointSize()
+	public static ListSessionBarsResult InvalidTickSize()
 	{
-		return new InvalidPointSizeResult();
+		return new InvalidTickSizeResult();
 	}
 
 	/// <summary>

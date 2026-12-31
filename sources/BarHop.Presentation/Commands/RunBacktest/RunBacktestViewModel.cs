@@ -15,18 +15,18 @@ namespace DustInTheWind.BarHop.Presentation.Commands.RunBacktest;
 /// <param name="DataTimeframe">
 /// The length of the bars of the historical data, as the user gave it, or <c>null</c> for none.
 /// </param>
-/// <param name="PointSize">
-/// The size of the points the historical data counts its spreads in, as the user gave it, or <c>null</c> for none.
+/// <param name="TickSize">
+/// The size of the tick the historical data is quoted in, as the user gave it, or <c>null</c> for none.
 /// </param>
 /// <param name="Timeframe">The timeframe the bars were to be resampled to, as the user gave it, or <c>null</c>.</param>
 /// <param name="Result">The outcome of the backtest.</param>
 public sealed record RunBacktestViewModel(string StrategyName, string DataLocation, string DataFormat,
-	string? DataTimeZone, string? DataTimeframe, decimal? PointSize, string? Timeframe, RunBacktestResult Result)
+	string? DataTimeZone, string? DataTimeframe, decimal? TickSize, string? Timeframe, RunBacktestResult Result)
 	: IHasExitCode
 {
 	/// <summary>
 	/// The exit code of the process: 1 when no strategy has the name given, no known symbol has the name given, no bar
-	/// store has the format given, no time zone has the id given, the point size is not positive, the timeframe or the
+	/// store has the format given, no time zone has the id given, the tick size is not positive, the timeframe or the
 	/// data's is not one, the end time is not after the start time, the bars of the historical data could not be read,
 	/// or the timeframe is not a whole multiple of the data's, and 0 when the backtest ran, even with a warning.
 	/// </summary>

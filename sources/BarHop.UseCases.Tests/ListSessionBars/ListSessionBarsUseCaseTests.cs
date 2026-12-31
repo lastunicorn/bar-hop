@@ -388,7 +388,7 @@ public sealed class ListSessionBarsUseCaseTests
 	}
 
 	[Fact]
-	public void AsksTheBarStoreWithThePointSizeInTheInput()
+	public void AsksTheBarStoreWithTheTickSizeInTheInput()
 	{
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
@@ -396,30 +396,30 @@ public sealed class ListSessionBarsUseCaseTests
 		useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, 0.0001m, [], null, null));
 
 		BarsRequest request = Assert.Single(barStore.Requests);
-		Assert.Equal(0.0001m, request.Conventions.PointSize);
+		Assert.Equal(0.0001m, request.Conventions.TickSize);
 	}
 
 	[Fact]
-	public void ReturnsInvalidPointSizeWhenThePointSizeIsNotPositive()
+	public void ReturnsInvalidTickSizeWhenTheTickSizeIsNotPositive()
 	{
 		barStore.Store("eurusd", []);
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, 0m, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.InvalidPointSize(), result);
+		Assert.Equal(ListSessionBarsResult.InvalidTickSize(), result);
 		Assert.Empty(barStore.Requests);
 	}
 
 	[Fact]
-	public void ReturnsInvalidPointSizeWhenTheEndTimeIsNotAfterTheStartTimeEither()
+	public void ReturnsInvalidTickSizeWhenTheEndTimeIsNotAfterTheStartTimeEither()
 	{
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, 0m, [],
 			Utc(2026, 1, 16, 0, 0), Utc(2026, 1, 15, 0, 0)));
 
-		Assert.Equal(ListSessionBarsResult.InvalidPointSize(), result);
+		Assert.Equal(ListSessionBarsResult.InvalidTickSize(), result);
 	}
 
 	[Fact]
@@ -435,27 +435,27 @@ public sealed class ListSessionBarsUseCaseTests
 	}
 
 	[Fact]
-	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithoutAPointSize()
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithoutATickSize()
 	{
 		barStore.Store("eurusd", []);
-		barStore.RequirePointSize("eurusd");
+		barStore.RequireTickSize("eurusd");
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("eurusd", Format, null, null, null, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.TickSizeRequired), result);
 	}
 
 	[Fact]
-	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutAPointSize()
+	public void ReturnsBarsNotReadWhenTheDataCountsItsSpreadsInPointsWithASymbolButWithoutATickSize()
 	{
 		barStore.Store("xauusd", []);
-		barStore.RequirePointSize("xauusd");
+		barStore.RequireTickSize("xauusd");
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
 
 		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("xauusd", Format, null, "XAUUSD", null, [], null, null));
 
-		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.PointSizeRequired), result);
+		Assert.Equal(ListSessionBarsResult.BarsNotRead(BarsNotReadReason.TickSizeRequired), result);
 	}
 
 	[Fact]
@@ -525,7 +525,7 @@ public sealed class ListSessionBarsUseCaseTests
 	}
 
 	[Fact]
-	public void GivesTheNameAndThePriceDecimalsOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
+	public void GivesTheNameOfTheKnownSymbolOfTheInstrumentTheDataNamesIgnoringCase()
 	{
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "xauusd");
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
@@ -534,11 +534,11 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
-		Assert.Equal(3, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 	}
 
 	[Fact]
-	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbolWithoutPriceDecimals()
+	public void GivesTheNameTheDataGivesAnInstrumentThatIsNoKnownSymbol()
 	{
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "gbpjpy");
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
@@ -547,11 +547,11 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("gbpjpy", success.Instrument);
-		Assert.Null(success.PriceDecimals);
+		Assert.False(success.IsKnownSymbol);
 	}
 
 	[Fact]
-	public void GivesNeitherAnInstrumentNorPriceDecimalsWhenTheDataNamesNoInstrument()
+	public void GivesNoInstrumentWhenTheDataNamesNone()
 	{
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
@@ -560,7 +560,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Null(success.Instrument);
-		Assert.Null(success.PriceDecimals);
+		Assert.False(success.IsKnownSymbol);
 	}
 
 	[Fact]
@@ -576,7 +576,7 @@ public sealed class ListSessionBarsUseCaseTests
 	}
 
 	[Fact]
-	public void GivesTheNameAndThePriceDecimalsOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
+	public void GivesTheNameOfTheSymbolTheInputNamesIgnoringCaseWhenTheDataNamesNoInstrument()
 	{
 		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
 		ListSessionBarsUseCase useCase = new(barStoreCatalog);
@@ -585,7 +585,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("XAUUSD", success.Instrument);
-		Assert.Equal(3, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Null(success.OverriddenInstrument);
 	}
 
@@ -599,7 +599,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
-		Assert.Equal(5, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Equal("USDJPY", success.OverriddenInstrument);
 	}
 
@@ -613,7 +613,7 @@ public sealed class ListSessionBarsUseCaseTests
 
 		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
 		Assert.Equal("EURUSD", success.Instrument);
-		Assert.Equal(5, success.PriceDecimals);
+		Assert.True(success.IsKnownSymbol);
 		Assert.Equal("gbpjpy", success.OverriddenInstrument);
 	}
 
@@ -638,5 +638,91 @@ public sealed class ListSessionBarsUseCaseTests
 	private static DateTime Utc(int year, int month, int day, int hour, int minute)
 	{
 		return new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeTheDataReports()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "xauusd", null, 0.001m);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, null, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(3, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesNoPriceDecimalsWhenTheDataReportsNoTickSize()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "xauusd");
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, null, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Null(success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeTheDataReportsWhateverTheSymbolTheInputNames()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "eurusd", null, 0.00001m);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, "XAUUSD", null, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(5, success.PriceDecimals);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeInTheInputOverTheOneTheDataReports()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "eurusd", null, 0.00001m);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, 0.0001m, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(4, success.PriceDecimals);
+		Assert.Equal(0.00001m, success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesThePriceDecimalsOfTheTickSizeInTheInputForDataReportingNone()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)]);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, 0.01m, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Equal(2, success.PriceDecimals);
+		Assert.Null(success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenTickSizeWhenTheDataReportsTheTickSizeInTheInput()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "eurusd", null, 0.00001m);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, 0.000010m, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenTickSize);
+	}
+
+	[Fact]
+	public void GivesNoOverriddenTickSizeWhenTheInputGivesNone()
+	{
+		barStore.Store("data", [CreateBar(Utc(2026, 1, 15, 9, 0), 1.1000m, 1.1000m, 1.1000m, 1.1000m)], "eurusd", null, 0.00001m);
+		ListSessionBarsUseCase useCase = new(barStoreCatalog);
+
+		ListSessionBarsResult result = useCase.Execute(new ListSessionBarsInput("data", Format, null, null, null, [], null, null));
+
+		ListSessionBarsResult.SuccessResult success = Assert.IsType<ListSessionBarsResult.SuccessResult>(result);
+		Assert.Null(success.OverriddenTickSize);
 	}
 }
